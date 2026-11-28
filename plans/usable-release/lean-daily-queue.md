@@ -78,6 +78,12 @@ added. An unfilled part of the request expires on completion. Card titles,
 provenance labels, Study board state and recent grades' presentation do not
 decide eligibility. The ordinary queue consumes the resulting slots.
 
+The schema-20 cutover hold applies when the current day matches the migration
+date and both regular allowances were suppressed at day opening. A retained
+day with a saved regular allowance can accept additions even when its date
+matches the marker. On an ordinary day, a zero Settings allowance still permits
+an explicit addition. The live opening intake pause continues to apply.
+
 The application admits an immutable request ID, dataset, day, card type and
 quantity at `POST /api/study/add-new`. It accepts up to eight pending requests
 and returns pending or the exact receipt. The normal daily worker completes

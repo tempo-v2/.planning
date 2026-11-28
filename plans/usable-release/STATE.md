@@ -1,5 +1,20 @@
 # Tempo V2 usable release
 
+## Study Add more recovery
+
+Tempo [#155](https://github.com/tempo-v2/tempo/pull/155) merged as
+`1beacf06d339fc4d2031adb72054d371ae271942` with independently reviewed tree
+`cd0195f72466d40e2a66f83f911e3c9cac059e1d`. The candidate uses schema 28
+and Core Components 0.2.2. Add more honors the persisted day-opening
+allowances when a migration marker matches an already-open Study day.
+
+The 27 focused daily queue tests and hosted Lean checks passed. On a
+disposable backup of the installed database, phone WebKit added five opening
+moves, increasing new cards from 10 to 15 while retaining 85 reviews and the
+active attempt. Reload after a lost response replayed the same command and
+produced one successful receipt. A disposable migration from the retained
+schema-19 backup still held both introduction lanes on its first day.
+
 ## Installed Study and Games isolation
 
 Tempo [#154](https://github.com/tempo-v2/tempo/pull/154) merged as
