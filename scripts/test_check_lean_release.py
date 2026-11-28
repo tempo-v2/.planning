@@ -1,35 +1,54 @@
 import copy
+from contextlib import contextmanager
 import hashlib
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
-from check_lean_release import ARTIFACTS, MANIFEST, verify_candidate
+from check_lean_release import BINARIES, ENTRY_ASSETS, MANIFEST, verify_candidate
+
+
+AUDIO = "ui/dist/assets/move-self.mp3"
+PIECE = "ui/dist/assets/bB-fixture.svg"
+
+
+@contextmanager
+def staged_release():
+    commit, tree = "a" * 40, "b" * 40
+    predecessor = "c" * 40
+    receipt = {
+        "commit": predecessor, "schema": 27, "binary_sha256": "old", "assets": {},
+        "board_audio_assets": {"move-self.mp3": "old-audio"},
+        "private_web": {"listener": "127.0.0.1:41824", "html_sha256": "old-private"},
+        "tactic_worker": {"release": predecessor, "binary_sha256": "old-worker", "verified_pid": 1},
+        "daily_queue_worker": {"release": predecessor, "binary_sha256": "old", "verified_pid": 2},
+    }
+    installed = {**copy.deepcopy(receipt), "sqlite_schema": receipt["schema"]}
+    installed["daily_queue_worker"]["verified_pid"] = 3
+    core = "0.2.2"
+    inputs = {"Cargo.lock", "ui/package-lock.json", f"ui/vendor/tempo-v2-core-components-{core}.tgz"}
+    artifacts = BINARIES | ENTRY_ASSETS | {AUDIO, PIECE}
+    with tempfile.TemporaryDirectory() as root:
+        release = Path(root) / commit
+        for name in artifacts | inputs:
+            path = release / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(name)
+        (release / "staged-source-tree").write_text(tree)
+        hashes = {name: hashlib.sha256(name.encode()).hexdigest() for name in artifacts | inputs}
+        artifact_hashes = {name: hashes[name] for name in artifacts}
+        (release / "artifact-hashes.json").write_text(json.dumps(artifact_hashes))
+        candidate = {"commit": commit, "reviewed_tree": tree, "predecessor": predecessor,
+                     "sqlite_schema": 28, "core_version": core, "artifacts": artifact_hashes,
+                     "inputs": {name: hashes[name] for name in inputs}}
+        yield {"profile": "lean", "installed": installed, "candidate": candidate}, receipt, release, commit, tree
 
 
 class LeanReleaseTest(unittest.TestCase):
     def test_pending_release_and_installed_transition(self):
-        commit, tree = "a" * 40, "b" * 40
-        receipt = {"commit": "c" * 40, "schema": 27, "binary_sha256": "old", "assets": {}}
-        installed = {**receipt, "sqlite_schema": 27}
-        core = "0.2.2"
-        inputs = {"Cargo.lock", "ui/package-lock.json", f"ui/vendor/tempo-v2-core-components-{core}.tgz"}
-        with tempfile.TemporaryDirectory() as root:
-            release = Path(root) / commit
-            for name in ARTIFACTS | inputs:
-                path = release / name
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(name)
-            (release / "staged-source-tree").write_text(tree)
-            hashes = {name: hashlib.sha256(name.encode()).hexdigest() for name in ARTIFACTS | inputs}
-            artifacts = {name: hashes[name] for name in ARTIFACTS}
-            (release / "artifact-hashes.json").write_text(json.dumps(artifacts))
-            candidate = {"commit": commit, "reviewed_tree": tree, "predecessor": receipt["commit"],
-                         "sqlite_schema": 28, "core_version": core, "artifacts": artifacts,
-                         "inputs": {name: hashes[name] for name in inputs}}
-            manifest = {"profile": "lean", "installed": installed, "candidate": candidate}
-            self.assertEqual(verify_candidate(manifest, receipt, release, commit, tree), candidate)
+        with staged_release() as (manifest, receipt, release, commit, tree):
+            self.assertEqual(verify_candidate(manifest, receipt, release, commit, tree), manifest["candidate"])
             for field, wrong in (("predecessor", "d" * 40), ("sqlite_schema", 20), ("reviewed_tree", "e" * 40)):
                 with self.subTest(field=field):
                     stale = copy.deepcopy(manifest)
@@ -44,6 +63,71 @@ class LeanReleaseTest(unittest.TestCase):
                 verify_candidate(manifest, receipt, release, commit, tree)
             with self.assertRaisesRegex(ValueError, "no pending"):
                 verify_candidate({**manifest, "candidate": None}, receipt, release, commit, tree)
+
+    def test_stage_rejects_unpinned_or_altered_files(self):
+        for missing in (AUDIO, PIECE):
+            with self.subTest(missing=missing), staged_release() as args:
+                manifest, _, release, _, _ = args
+                # Even matching hash manifests cannot omit a staged asset.
+                hashes = manifest["candidate"]["artifacts"]
+                del hashes[missing]
+                (release / "artifact-hashes.json").write_text(json.dumps(hashes))
+                with self.assertRaisesRegex(ValueError, "Staged artifact manifest differs"):
+                    verify_candidate(*args)
+        for name in (AUDIO, PIECE):
+            with self.subTest(altered=name), staged_release() as args:
+                release = args[2]
+                path = release / name
+                path.write_text("altered")
+                with self.assertRaisesRegex(ValueError, f"Staged file differs: {name}"):
+                    verify_candidate(*args)
+                path.unlink()
+                with self.assertRaisesRegex(ValueError, "Staged artifact manifest differs"):
+                    verify_candidate(*args)
+        with staged_release() as args:
+            (args[2] / "bin/helper").write_text("extra")
+            with self.assertRaisesRegex(ValueError, "Staged binaries differ"):
+                verify_candidate(*args)
+
+    def test_stage_rejects_symlinked_files_and_directories(self):
+        for name in (PIECE, "ui/dist/assets", "ui/vendor", "bin/tempo", "staged-source-tree"):
+            with self.subTest(symlink=name), staged_release() as args:
+                release = args[2]
+                path = release / name
+                outside = release.parent / "outside"
+                path.rename(outside)
+                path.symlink_to(outside)
+                with self.assertRaisesRegex(ValueError, "not a regular release file"):
+                    verify_candidate(*args)
+
+    def test_installed_surface_drift_prevents_cutover(self):
+        with staged_release() as args:
+            manifest, receipt, release, commit, tree = args
+            for surface, field in (
+                ("private_web", "listener"),
+                ("private_web", "html_sha256"),
+                ("tactic_worker", "release"),
+                ("tactic_worker", "binary_sha256"),
+                ("daily_queue_worker", "release"),
+                ("daily_queue_worker", "binary_sha256"),
+                ("board_audio_assets", "move-self.mp3"),
+            ):
+                with self.subTest(surface=surface, field=field):
+                    changed = copy.deepcopy(receipt)
+                    changed[surface][field] = "different"
+                    with self.assertRaisesRegex(ValueError, "installed .*differs"):
+                        verify_candidate(manifest, changed, release, commit, tree)
+
+    def test_full_installed_inventory_matches_once_recorded(self):
+        with staged_release() as (manifest, receipt, release, commit, tree):
+            manifest["installed"]["artifact_hashes"] = {AUDIO: "old-audio"}
+            with self.assertRaisesRegex(ValueError, "installed record differs"):
+                verify_candidate(manifest, receipt, release, commit, tree)
+            receipt["artifact_hashes"] = {AUDIO: "altered"}
+            with self.assertRaisesRegex(ValueError, "installed record differs"):
+                verify_candidate(manifest, receipt, release, commit, tree)
+            receipt["artifact_hashes"][AUDIO] = "old-audio"
+            self.assertEqual(verify_candidate(manifest, receipt, release, commit, tree), manifest["candidate"])
 
     def test_superseded_lean_candidate_keeps_its_historical_record(self):
         records = json.loads(MANIFEST.with_name("manifest.json").read_text())

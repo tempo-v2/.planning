@@ -19,7 +19,12 @@ target/release/tempo serve /path/to/disposable.sqlite3 42823 --no-worker
 Run migration checks against a consistent copy of the predecessor database
 and its staged upload directory. The registered service and retained dataset
 belong to the managed release. Before stopping the service, verify the staged
-artifacts against the published Planning candidate and the runtime receipt:
+artifacts against the published Planning candidate and the runtime receipt.
+Both manifests must pin the two supported binaries and every regular file in
+`ui/dist`, including piece artwork and board sounds. Extra files, missing
+files, and symlinked paths within the release fail preflight. The installed receipt must
+match the recorded private listener and HTML, both worker releases and
+binaries, board audio hashes, and the full artifact inventory once recorded:
 
 ```sh
 python3 -B scripts/check_lean_release.py RELEASE_DIR INSTALLED_JSON MERGE_COMMIT REVIEWED_TREE
