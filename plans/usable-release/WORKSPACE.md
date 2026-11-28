@@ -12,7 +12,9 @@ checkout with the UI and packaged Core inside it.
 
 From a workspace with published Planning at `.planning`, run
 `python3 -B .planning/scripts/manage_lean.py setup` once to install the root Make
-targets. Root `make start` owns the existing macOS Lean registration. It reads the
+targets. In an assembled workspace, `make build-ui` and `make init-dev`
+still invoke the historical tools. Root `make start` owns the existing macOS
+Lean registration. It reads the
 qualified candidate and installed receipt, then activates the exact staged
 candidate or restarts the verified installed release. Its authority is the
 registered Lean service and its two workers, the retained database and
@@ -20,8 +22,9 @@ the published artifact pins. A historical checkout or a local development
 build does not select managed artifacts. A stale candidate, conflicting
 listener or mismatched registration stops preflight before shutdown.
 Keep the workspace's Planning checkout current with
-`git -C .planning pull --ff-only`. Managed start checks that its selection
-matches published Planning main before stopping the registered service.
+`git -C .planning pull --ff-only`. Preflight verifies published Planning
+main and checks the loaded registration, private web profile and Stockfish
+engine against the retained installation.
 
 Stage a reviewed merge from the workspace with
 `python3 -B .planning/scripts/manage_lean.py stage TEMPO_CHECKOUT COMMIT REVIEWED_TREE`.
@@ -29,9 +32,13 @@ Publish the resulting artifact and input hashes in the Planning candidate.
 The staging and startup commands share the installation lock. Before a
 schema upgrade, the launcher rehearses migration and startup on a copy.
 It preserves the stopped database, staged uploads and registrations before
-migration. A failed cutover before activation restores the paired predecessor.
-Once an upgraded service may have accepted work, recovery retains the
-migrated database and the cutover journal.
+migration. A failed atomic migration leaves the predecessor database in place.
+Before restoring an upgraded database, recovery takes the exclusive database
+lock and verifies that the predecessor rows and retained attempt still match
+the stopped backup. Once an upgraded service may have accepted work, recovery
+retains the migrated database and the cutover journal. After boot, the Study
+read-back records the retained and observed active attempts. An advance
+during verification requires the retained attempt's durable result.
 
 ### Development
 

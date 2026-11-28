@@ -2,6 +2,7 @@
 
 from contextlib import closing
 from dataclasses import dataclass
+import fcntl
 import hashlib
 import http.client
 import json
@@ -144,6 +145,12 @@ def sqlite_backup(source, destination):
     sync_directory(destination.parent)
 
 
+def enable_wal(database):
+    with closing(sqlite3.connect(database)) as db:
+        require(db.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",),
+                "Could not enable WAL for the Lean database copy")
+
+
 def upload_inventory(directory):
     require(not directory.is_symlink(), "Staged upload directory must not be a symlink")
     if not directory.exists():
@@ -190,6 +197,7 @@ def rehearse(installation, binary, schema, directory):
     trial = directory / "trial.sqlite3"
     sqlite_backup(installation.database, before)
     sqlite_backup(before, trial)
+    enable_wal(trial)
     backup_uploads(installation.database, trial, stopped=False)
     migrate(binary, trial)
     result = compare_database(before, trial, schema)
@@ -222,26 +230,43 @@ def rehearse(installation, binary, schema, directory):
     return result
 
 
-def restore(installation, saved, evidence, expected_uploads):
-    uploads = installation.database.with_suffix(".uploads")
-    saved_uploads = saved.with_suffix(".uploads")
-    require(upload_inventory(saved_uploads) == expected_uploads, "Backup upload inventory differs")
-    temporary = installation.database.with_suffix(".restore")
-    sqlite_backup(saved, temporary)
-    compare_database(saved, temporary, identity(saved)["schema"])
-    evidence.mkdir(mode=0o700)
-    for suffix in ("", "-wal", "-shm", "-journal"):
-        live = Path(str(installation.database) + suffix)
-        if live.exists():
-            os.replace(live, evidence / live.name)
-    os.replace(temporary, installation.database)
-    if upload_inventory(uploads) != expected_uploads:
-        if uploads.exists():
-            os.replace(uploads, evidence / uploads.name)
-        if expected_uploads is not None:
-            backup_uploads(saved, installation.database, stopped=True)
-    sync_directory(installation.state)
-    compare_database(saved, installation.database, identity(saved)["schema"])
+def restore(installation, saved, evidence, expected_uploads, upgraded_schema):
+    database = regular_file(installation.state, installation.database.name)
+    fd = os.open(database.with_suffix(".worker.lock"), os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "w") as lock:
+        try:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise ValueError("Another writer owns the stopped Lean database") from error
+        original = identity(saved)
+        current = identity(database)
+        require(current["dataset"] == original["dataset"], "The stopped Lean dataset changed")
+        if current["schema"] == original["schema"]:
+            # A failed atomic migration left the predecessor in place.
+            return
+        require(current["schema"] == upgraded_schema, "The stopped Lean database has an unexpected schema")
+        compare_database(saved, database, upgraded_schema)
+
+        uploads = database.with_suffix(".uploads")
+        saved_uploads = saved.with_suffix(".uploads")
+        require(upload_inventory(saved_uploads) == expected_uploads, "Backup upload inventory differs")
+        temporary = database.with_suffix(".restore")
+        sqlite_backup(saved, temporary)
+        enable_wal(temporary)
+        compare_database(saved, temporary, original["schema"])
+        evidence.mkdir(mode=0o700)
+        for suffix in ("", "-wal", "-shm", "-journal"):
+            live = Path(str(database) + suffix)
+            if live.exists():
+                os.replace(live, evidence / live.name)
+        os.replace(temporary, database)
+        if upload_inventory(uploads) != expected_uploads:
+            if uploads.exists():
+                os.replace(uploads, evidence / uploads.name)
+            if expected_uploads is not None:
+                backup_uploads(saved, database, stopped=True)
+        sync_directory(installation.state)
+        compare_database(saved, database, original["schema"])
 
 
 def registrations(installation, release):
@@ -313,8 +338,16 @@ def registrations_match_live(records, release):
             continue
         spec = plistlib.loads(raw)
         args = re.search(r"^\targuments = \{\n(.*?)^\t\}", state, re.MULTILINE | re.DOTALL)
+        environment = re.search(r"^\tenvironment = \{\n(.*?)^\t\}", state, re.MULTILINE | re.DOTALL)
+        loaded_env = dict(line.lstrip().split(" => ", 1) for line in environment[1].splitlines()
+                          if " => " in line) if environment else {}
+        saved_env = spec.get("EnvironmentVariables", {})
+        # launchd supplies these keys even when the plist leaves them out.
+        for key in ("OSLogRateLimit", "XPC_SERVICE_NAME"):
+            if key not in saved_env:
+                loaded_env.pop(key, None)
         require(args and [arg.strip() for arg in args[1].splitlines()] == spec["ProgramArguments"]
-                and f"\tworking directory = {release}\n" in state,
+                and f"\tworking directory = {release}\n" in state and loaded_env == saved_env,
                 f"Loaded Lean registration differs for {label}")
         pid = re.search(r"^\s+pid = (\d+)$", state, re.MULTILINE)
         if pid:
@@ -377,9 +410,25 @@ def get_json(route, port=PORT):
     return json.loads(body) if status == 200 else None
 
 
+def private_environment(records):
+    env = plistlib.loads(records[SERVER]).get("EnvironmentVariables", {})
+    origin, login = env.get("TEMPO_LEAN_WEB_ORIGIN"), env.get("TEMPO_LEAN_WEB_TAILSCALE_LOGIN")
+    require(isinstance(origin, str) and origin.startswith("https://")
+            and isinstance(login, str) and login.strip(), "The registered private Lean profile is incomplete")
+    return origin, login
+
+
+def verify_registered_profile(records, receipt):
+    origin, _ = private_environment(records)
+    require(origin == receipt["private_web"]["origin"], "The registered private Lean origin differs from its receipt")
+    engine = plistlib.loads(records[TACTICS])["ProgramArguments"][6]
+    lines = command(engine, input="uci\nquit\n", timeout=5).stdout.splitlines()
+    require(lines and lines[0] == receipt["tactic_worker"]["engine"] and "uciok" in lines,
+            "The registered Stockfish engine differs from its receipt")
+
+
 def verify_private(records, hashes):
-    env = plistlib.loads(records[SERVER])["EnvironmentVariables"]
-    origin, login = env["TEMPO_LEAN_WEB_ORIGIN"], env["TEMPO_LEAN_WEB_TAILSCALE_LOGIN"]
+    origin, login = private_environment(records)
     host = origin.removeprefix("https://")
     headers = {"Host": host, "X-Forwarded-Host": host, "X-Forwarded-Proto": "https",
                "Tailscale-User-Login": login}
@@ -390,6 +439,26 @@ def verify_private(records, hashes):
     for route in ("/api/games/jobs", "/api/settings/book-misses", "/api/openings/book-backfill"):
         require(get(route, PRIVATE_PORT, headers)[0] == 404, f"Desktop route exposed privately: {route}")
     return {"origin": origin, "listener": f"127.0.0.1:{PRIVATE_PORT}", "html_sha256": digest}
+
+
+def observed_study(database, expected):
+    status, body = get("/api/study")
+    if status != 200:
+        return None
+    view = json.loads(body)
+    active = None if view is None else view["attempt"]
+    require(view is None or view["dataset"] == expected["dataset"], "The Study view has a different dataset")
+    retained = expected["active"]
+    with closing(read_db(database)) as db:
+        saved, found, settled = db.execute(
+            "SELECT s.active,a.id,a.result IS NOT NULL FROM study s "
+            "LEFT JOIN attempts a ON a.id=? WHERE s.singleton=1", (retained,)
+        ).fetchone()
+    if saved != active:
+        return None
+    require(retained is None or (found == retained and (active == retained or settled)),
+            "Study lost its retained attempt or advanced it without a durable result")
+    return {"retained_attempt": retained, "observed_active_attempt": active}
 
 
 def readiness(installation, release, records, hashes, expected):
@@ -410,12 +479,15 @@ def readiness(installation, release, records, hashes, expected):
     private = verify_private(records, hashes)
     counts = wait_for(lambda: (c if (c := get_json("/api/study/counts"))
                                and c["preparing"] is False else None), "Study queue did not become ready")
+    running_identity = identity(installation.database)
     require(counts["dataset"] == expected["dataset"]
-            and all(identity(installation.database)[key] == expected[key] for key in ("schema", "dataset")),
+            and all(running_identity[key] == expected[key] for key in ("schema", "dataset")),
             "Running Study dataset or schema differs")
+    study = wait_for(lambda: observed_study(installation.database, expected),
+                     "Study read-back did not verify the retained attempt")
     workers = json.loads(command(release / EXECUTABLES[TACTICS][1], "status", installation.database).stdout)
     require(all(type(workers.get(key)) is int and workers[key] >= 0 for key in
                 ("kept", "narrowed", "published", "removed", "rejected_unpublished", "unresolved", "retrying")),
             "Tactic worker status is incomplete")
     require(registrations_match_live(records, release) == running, "Lean processes changed during verification")
-    return running, workers, private
+    return running, workers, private, study

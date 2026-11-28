@@ -23,6 +23,7 @@ TEMPO_REMOTE = "https://github.com/tempo-v2/tempo.git"
 PLANNING_REMOTE = "https://github.com/tempo-v2/.planning.git"
 INCLUDE = b"include .planning/scripts/lean.mk"
 LEGACY_INCLUDE = b"include tempo/tools/local.mk"
+MIGRATED_INCLUDE = INCLUDE + b" .planning/scripts/lean-historical.mk"
 
 
 @dataclass(frozen=True)
@@ -76,12 +77,18 @@ def setup(workspace):
     lines = original.splitlines()
     require(not re.search(br"(?m)^\s*(start|start-dev)\s*:", original),
             "The workspace has custom start targets. Resolve those targets before setup")
-    if lines.count(INCLUDE) == 1 and LEGACY_INCLUDE not in lines:
+    installed_includes = lines.count(INCLUDE) + lines.count(MIGRATED_INCLUDE)
+    if installed_includes == 1 and LEGACY_INCLUDE not in lines:
         return
-    require(lines.count(LEGACY_INCLUDE) <= 1 and INCLUDE not in lines,
+    require(lines.count(LEGACY_INCLUDE) <= 1 and not installed_includes,
             "Resolve conflicting root Makefile includes before setup")
-    updated = (original.replace(LEGACY_INCLUDE, INCLUDE, 1) if LEGACY_INCLUDE in lines
-               else (original.rstrip(b"\n") + b"\n" if original else b"") + INCLUDE + b"\n")
+    if LEGACY_INCLUDE in lines:
+        updated = b"".join(MIGRATED_INCLUDE + line[len(LEGACY_INCLUDE):]
+                           if line.rstrip(b"\r\n") == LEGACY_INCLUDE else line
+                           for line in original.splitlines(keepends=True))
+    else:
+        separator = b"\n" if original and not original.endswith(b"\n") else b""
+        updated = original + separator + INCLUDE + b"\n"
     mode = root_make.stat().st_mode & 0o777 if root_make.exists() else 0o644
     require((root_make.read_bytes() if root_make.exists() else b"") == original,
             "The workspace Makefile changed during setup")
@@ -95,20 +102,23 @@ def remote_main(url):
     return value[0]
 
 
-def clean_planning_checkout():
+def published_planning():
     planning = MANIFEST.parents[2]
     require(not host.command("git", "-C", planning, "status", "--porcelain").stdout,
             "Use a clean published Planning checkout for managed start")
     require(host.command("git", "-C", planning, "remote", "get-url", "origin").stdout.strip()
             in (PLANNING_REMOTE, "git@github.com:tempo-v2/.planning.git"),
             "Planning does not identify its published repository")
-    return planning
+    head = host.command("git", "-C", planning, "rev-parse", "HEAD").stdout.strip()
+    require(head == remote_main(PLANNING_REMOTE),
+            "Planning main advanced. Run git -C .planning pull --ff-only origin main before retrying make start")
+    manifest = MANIFEST.read_bytes()
+    tracked = host.command("git", "-C", planning, "show", f"{head}:{MANIFEST.relative_to(planning)}")
+    require(manifest == tracked.stdout.encode(), "The assembly manifest changed during preflight")
+    return head, manifest
 
 
 def verify_published_candidate(candidate):
-    planning = MANIFEST.parents[2]
-    require(host.command("git", "-C", planning, "rev-parse", "HEAD").stdout.strip() == remote_main(PLANNING_REMOTE),
-            "Planning main advanced before cutover")
     require(remote_main(TEMPO_REMOTE) == candidate.commit, "Tempo main differs from the qualified candidate")
 
 
@@ -207,11 +217,11 @@ def stage(installation, source, commit, tree, workspace):
 
 
 def live_receipt(receipt, release, observed):
-    pids, status, private = observed
+    pids, status, private, study = observed
     return dict(receipt, commit=release.commit, schema=release.schema, verified_pid=pids[host.SERVER],
                 binary_sha256=release.hashes["bin/tempo"], assets=release.entries(),
                 ui_assets=release.entries(), ui_sha256=release.entries()["assets/app.js"],
-                artifact_hashes=release.hashes, private_web=private,
+                artifact_hashes=release.hashes, private_web=private, study_readback=study,
                 board_audio_assets={name: release.hashes[f"ui/dist/assets/{name}"]
                                     for name in receipt["board_audio_assets"]},
                 tactic_worker=dict(receipt["tactic_worker"], release=release.commit,
@@ -235,12 +245,15 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     with TemporaryDirectory(prefix="tl-", dir="/tmp") as directory:
         rehearsal = host.rehearse(installation, binary, candidate.schema, Path(directory).resolve())
     print(f"Verified disposable rehearsal for {rehearsal['predecessor_rows']} predecessor rows", flush=True)
-    receipt_bytes, running = context
+    receipt_bytes, running, publication = context
+    require(published_planning() == publication, "Published Planning changed during rehearsal")
+    verify_published_candidate(candidate)
     require(installation.receipt.read_bytes() == receipt_bytes
             and host.registrations(installation, old_path) == old_specs
             and host.registrations_match_live(old_specs, old_path) == running,
             "Installation changed during rehearsal")
     candidate.verify(installation)
+    host.verify_registered_profile(old_specs, receipt)
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     backups = installation.state / "backups"
@@ -260,10 +273,14 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     migration_attempted = False
     activation_attempted = False
     inventory = None
+    retained = None
     record("stopping")
     try:
         host.stop(old_specs, old_path)
         host.sqlite_backup(installation.database, backup)
+        retained = host.identity(backup)
+        require(retained["dataset"] == expected["dataset"] and retained["schema"] == installed.schema,
+                "Stopped backup differs from the preflight dataset or schema")
         host.compare_database(installation.database, backup, installed.schema)
         inventory = host.backup_uploads(installation.database, backup, stopped=True)
         record("backup_verified")
@@ -277,7 +294,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
         activation_attempted = True
         host.boot(installation)
         observed = host.readiness(installation, new_path, new_specs, candidate.hashes,
-                                  {**expected, "schema": candidate.schema})
+                                  {**retained, "schema": candidate.schema})
         updated = live_receipt(receipt, candidate, observed)
         updated.update(previous_commit=installed.commit, previous_database_backup=str(backup), preservation=preserved)
         host.write_json(installation.receipt, updated)
@@ -295,10 +312,12 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
             else:
                 host.stop(old_specs, old_path)
                 if migration_attempted:
-                    host.restore(installation, backup, directory / "failed-migration", inventory)
+                    host.restore(installation, backup, directory / "failed-migration", inventory, candidate.schema)
             use_registrations(installation, old_specs)
+            if retained is None:
+                retained = host.identity(installation.database)
             host.boot(installation)
-            observed = host.readiness(installation, old_path, old_specs, installed.hashes, expected)
+            observed = host.readiness(installation, old_path, old_specs, installed.hashes, retained)
             host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
             record("restored")
         raise
@@ -312,22 +331,28 @@ def start(installation):
         pending = json.loads(installation.journal.read_bytes())
         require(pending["phase"] in ("verified", "restored"),
                 f"An interrupted cutover requires recovery from {installation.journal}")
-    clean_planning_checkout()
+    publication = published_planning()
     receipt_bytes = regular_file(installation.state, installation.receipt.name).read_bytes()
     receipt = json.loads(receipt_bytes)
-    installed, candidate = read_selection(installation, json.loads(MANIFEST.read_bytes()), receipt)
+    installed, candidate = read_selection(installation, json.loads(publication[1]), receipt)
     old_path = installation.release(installed.commit)
     old_specs = host.registrations(installation, old_path)
     running = host.registrations_match_live(old_specs, old_path)
+    host.verify_registered_profile(old_specs, receipt)
     database = regular_file(installation.state, installation.database.name)
     expected = host.identity(database)
     require(expected["schema"] == installed.schema, "The retained database schema differs from its registered release")
     if candidate is not None:
-        cutover(installation, receipt, installed, candidate, old_specs, expected, (receipt_bytes, running))
+        cutover(installation, receipt, installed, candidate, old_specs, expected,
+                (receipt_bytes, running, publication))
         return
+    require(published_planning() == publication, "Published Planning changed during preflight")
     host.stop(old_specs, old_path)
+    retained = host.identity(database)
+    require(retained["dataset"] == expected["dataset"] and retained["schema"] == installed.schema,
+            "Stopped database differs from the preflight dataset or schema")
     host.boot(installation)
-    observed = host.readiness(installation, old_path, old_specs, installed.hashes, expected)
+    observed = host.readiness(installation, old_path, old_specs, installed.hashes, retained)
     host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
     print(f"Restarted verified Tempo Lean {installed.commit} on schema {installed.schema}")
 
