@@ -1,5 +1,32 @@
 # Tempo V2 usable release
 
+## Installed Lean private web access
+
+[Tempo #150](https://github.com/tempo-v2/tempo/pull/150) merged at
+`2c05cf740a5335a961db0ae94584ed8c811ab1e8`. The merge tree matches the independently reviewed
+head `ae3facbd47ebd1f99e89104bbf04d985a73dceae`.
+The managed installation uses the same schema 24 database and the packaged
+Core 0.2.2. The stopped backup verified 244,808 rows across
+53 tables, SQLite integrity, foreign keys, and retained
+Study attempt 957.
+
+[Tailnet-only Lean](https://andrews-macbook-air.tail925a84.ts.net:10000/) exposes Study,
+Tactics, and Capture to the configured owner. Both loopback listeners share the
+same process and writer. The live Serve smoke matched the packaged private HTML,
+confirmed the same active Study attempt as desktop, loaded tactic packs, accepted
+a same-origin Capture options request, and rejected a foreign write Origin and
+the Games route. The existing Serve mappings on 443 and 8443 retained their
+original targets. Both older targets returned 502 during verification.
+
+The packaged Chromium and phone-sized WebKit journeys completed a pack puzzle
+and captured Chess.com and Lichess PGN on disposable copies of the retained
+database. Chromium also tested public Lichess puzzle ID lookup. The journeys
+verified original command replay before and after commit, one durable effect,
+Next-only retry, and desktop visibility of the saved capture. The local Study
+regression covered both delivery states of a predecessor Answer, title
+invariance, and exact repertoire-edit recovery. Actual iPhone cellular
+acceptance remains pending.
+
 ## Lean optional daily rank isolation candidate
 
 [Tempo #149](https://github.com/tempo-v2/tempo/pull/149) separates Maia
