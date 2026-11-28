@@ -1,5 +1,38 @@
 # Tempo V2 usable release
 
+## Installed Lean external opening miss recovery
+
+Tempo [#151](https://github.com/tempo-v2/tempo/pull/151) merged as
+`a3bb9eb9ca5a621132fa5179bac8cd19d3cec478` with reviewed tree
+`593fff34438d9769e7a8b4498f5383d51e799b0e`. The API and sequential Python
+client accept selected manual or archived-game misses. Introduced targets use
+ordinary Again. Durable priority promotes missing authored parents and unseen
+targets through ordinary Study. The local miss API is excluded from the
+private Web router. [Planning #132](https://github.com/tempo-v2/.planning/pull/132)
+records the operation and queue contracts. [Planning #130](https://github.com/tempo-v2/.planning/pull/130)
+records standing permission for managed updates of the current Lean profile.
+
+The exact integrated head passed the locked repository gate, strict Clippy,
+hosted Lean checks, and independent focused review. Native checks exercised
+real Study through parents to the target, known-target Again with new unseen
+parents, and a restart across two study days with two then one introduction
+charges. HTTP and Python recovery covered a lost response, torn journal,
+same-card coalescence, selected repertoire isolation and repeated positions.
+The actual schema-24 predecessor passed both delivery-loss states for
+single-answer and full-line Study. A disposable copy with 7,918 active opening
+cards prepared a 21-card priority goal in 1.02 seconds. Duplicate obligations
+and persistent deck overlap each blocked their injected migrations before
+changing retained identities.
+
+The managed schema-25 cutover on November 28 preserved 244,815 predecessor
+rows across 53 tables and active Study attempt 968. The compatible package uses
+Core 0.2.2. Server, tactic worker, daily queue worker, private entry point,
+desktop assets, health, and Study readiness were verified. The server SHA-256
+is `bb9010271ad7b7d4244dc987a4a3dd8a5f9576baf9df3ba0b9cbb7b142eeba28`.
+Live smoke checks were read-only. The stopped backup is
+`20261128T172641.227883Z-before-schema25-external-opening-miss/tempo.sqlite3`
+inside the Lean backups directory.
+
 ## Lean optional daily rank isolation candidate
 
 [Tempo #149](https://github.com/tempo-v2/tempo/pull/149) separates Maia

@@ -3,14 +3,21 @@
   "repository": "tempo-v2/tempo",
   "core_version": "0.2.2",
   "installed": {
-    "commit": "9ac6752731687e7089769c8754e01c70ba422847",
-    "binary_sha256": "c0f6dcad86727b0ab4c0e4cd6ab864a507c4b954f14134d15e5d4f94148783cc",
+    "commit": "a3bb9eb9ca5a621132fa5179bac8cd19d3cec478",
+    "previous_commit": "2c05cf740a5335a961db0ae94584ed8c811ab1e8",
+    "pull_request": "https://github.com/tempo-v2/tempo/pull/151",
+    "reviewed_tree": "593fff34438d9769e7a8b4498f5383d51e799b0e",
+    "binary_sha256": "bb9010271ad7b7d4244dc987a4a3dd8a5f9576baf9df3ba0b9cbb7b142eeba28",
     "assets": {
-      "index.html": "9eb74aa7566752a1fafcb36c04d6c62cc73153b1bea3ada621cec46d0a9a40a6",
-      "assets/app.js": "6b9b7970389e96a2d16d7ad3be68db24fbfbecfb7b923b737c254a9f8d6c3e31",
-      "assets/app.css": "bfc3c3f47a216c9eef280830b8c82eb0eef2154d4b5e51423374738e43a407e2"
+      "index.html": "b0e93e81c561d0e69ab69b37dd5383bf9bd01e7ae4d2ee02d5c09ea2188ca159",
+      "assets/app.js": "b0c7c9aa7d31972909fae37e1a48298b45af682e1417184dd1e7d9fb110305bc",
+      "assets/app.css": "5c3a78746252fcf00840819885770b03e087530fcc9622a3748aa94885c775e1"
     },
-    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261128T075835.285825Z-before-schema20/tempo.sqlite3",
+    "private_web": {
+      "listener": "127.0.0.1:41824",
+      "html_sha256": "c549a4c7ab4c4ea7080971c4d903526b56d174d6ee2edca58924cf80d639862c"
+    },
+    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261128T172641.227883Z-before-schema25-external-opening-miss/tempo.sqlite3",
     "tactic_worker": {
       "label": "com.tempo-v2.lean.tactics",
       "binary_sha256": "490b7113b65a500b8b14a27895554743e5d5c147698e0f7e1e2080346005e0cc",
@@ -24,8 +31,14 @@
         "retrying": 3,
         "unresolved": 3
       },
-      "verified_pid": 22589,
-      "release": "9ac6752731687e7089769c8754e01c70ba422847"
+      "verified_pid": 77211,
+      "release": "a3bb9eb9ca5a621132fa5179bac8cd19d3cec478"
+    },
+    "daily_queue_worker": {
+      "label": "com.tempo-v2.lean.daily-queue",
+      "release": "a3bb9eb9ca5a621132fa5179bac8cd19d3cec478",
+      "verified_pid": 77214,
+      "binary_sha256": "bb9010271ad7b7d4244dc987a4a3dd8a5f9576baf9df3ba0b9cbb7b142eeba28"
     },
     "lichess_catalog": {
       "artifact_sha256": "eb116a0a08076e314a8edb820c9e77973094bcde6d3846b1864029e3921bec6c",
@@ -42,41 +55,29 @@
       ],
       "weights_sha256": "ba14208b2992d85502f5fb501934abf6aaaeb355e9f3fdf90e326911f562524f"
     },
-    "verified_pid": 22586,
-    "daily_queue_worker": {
-      "label": "com.tempo-v2.lean.daily-queue",
-      "release": "9ac6752731687e7089769c8754e01c70ba422847",
-      "verified_pid": 22625,
-      "binary_sha256": "c0f6dcad86727b0ab4c0e4cd6ab864a507c4b954f14134d15e5d4f94148783cc"
+    "board_audio_assets": {
+      "move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
+      "move-opponent.mp3": "0931855637e50e4edbc7916ec7a66cca2f0eee763e1c791ff774a9945517ea61",
+      "capture.mp3": "7158a77f3eb9a763fe723e9c9291819de8748444a1192d10383159fd8175709b",
+      "check.mp3": "ef4764a74d19d0db1659e413e8afadc25f1e8cfba83a4a76e6e64f28f3077d52",
+      "castle.mp3": "da05719e6b3f0d04a2ac1a551e643ab14f4e840ae3b9410c0ea15ba4bcac5010",
+      "promote.mp3": "69219212aa2dce6031d6a641f8813779809bdff33562a8418d8e003eea465815",
+      "illegal.mp3": "3224eb7a6d93e52229ddcb49c62e584764d1474c123d25c91ecb2c74aa6291f9"
     },
-    "sqlite_schema": 20,
+    "verified_pid": 77208,
+    "sqlite_schema": 25,
     "migration": {
-      "predecessor_tables": 45,
-      "predecessor_rows": 236314
+      "predecessor_tables": 53,
+      "predecessor_rows": 244815,
+      "retained_study_attempt": 968
     },
     "daily_queue_smoke": {
       "counts": {
         "day": "2026-11-28",
-        "new": 0,
+        "new": 14,
         "opening_order": "maia",
         "preparing": false,
-        "reviews": 346
-      },
-      "ranking": {
-        "day": "2026-11-28",
-        "mode": "maia",
-        "source": "maia",
-        "profile": "maia3-5m-1500-authored-history-v2",
-        "forecast_finished": 0,
-        "ranked_cards": 7893,
-        "estimated": 7465,
-        "unscored": 428
-      },
-      "worker": {
-        "label": "com.tempo-v2.lean.daily-queue",
-        "release": "9ac6752731687e7089769c8754e01c70ba422847",
-        "verified_pid": 22625,
-        "binary_sha256": "c0f6dcad86727b0ab4c0e4cd6ab864a507c4b954f14134d15e5d4f94148783cc"
+        "reviews": 58
       }
     }
   },
