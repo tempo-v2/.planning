@@ -2,7 +2,7 @@
 
 ## Study additions candidate
 
-Tempo candidate `723e95bc9cf95dd2de5ce7346501620a68bca0ae` adds opening moves
+Tempo candidate `2278ddeaf20efe562c3d4c0e110a78b02a9132ef` adds opening moves
 or tactics to today's Study queue. Schema 26 keeps the current study day and
 publishes the additional allowance, prepared lane and receipt together.
 The candidate uses Core Components 0.2.2. [Tempo #152](https://github.com/tempo-v2/tempo/pull/152) · [Daily queue contract](lean-daily-queue.md#add-new-cards-for-today)
@@ -19,7 +19,9 @@ one receipt for 11,980 extra tactics and served ordinary Next from the
 12,000-card fixture. The final review follow-up verifies repeated opening
 grades and priority refreshes retain the prepared lane generation. Its
 fanout fixture also verifies that a reserved opening keeps its place while
-the daily worker unlocks the remaining children.
+the daily worker unlocks the remaining children. The goal-65 fixture inserts
+one worker turn between Answer and Next and verifies that the rest of the
+priority chain is served before an ordinary opening.
 
 ## Installed Lean external opening miss recovery
 

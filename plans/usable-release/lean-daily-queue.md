@@ -104,5 +104,7 @@ unlocks up to 32 more per transaction. While a wider unlock is pending, fresh
 opening selection waits for the complete priority order. Previously committed
 openings keep their route certificate, and due reviews and tactics can
 continue. A priority progress refresh retains the active lane when its exact
-ordered slots and remaining dependencies agree. Authoring, priority, and
-ranking keep their existing owners.
+ordered slots and remaining dependencies agree. When only the commitment
+count changes, the previous lane remains available until the worker has
+revisited the goals covered by its published frontier or exhausted the
+remaining goals. Authoring, priority, and ranking keep their existing owners.
