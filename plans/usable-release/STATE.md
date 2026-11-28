@@ -1,5 +1,42 @@
 # Tempo V2 usable release
 
+## Installed Study and Games isolation
+
+Tempo [#154](https://github.com/tempo-v2/tempo/pull/154) merged as
+`d19139d73ad0b6df439c67fa5db34e66b1bfbf18` and serves Lean schema 28 with
+Core Components 0.2.2. The merged source tree matches the independently
+cleared tree `6de652eae5d7d1a555bf7d424def4af1f2bcab0a`.
+[Planning #138](https://github.com/tempo-v2/.planning/pull/138) records the
+contract and full staged release preflight.
+
+The managed cutover preserved 248,031 rows across all 70 predecessor tables,
+Study attempt 1000, and all 459 linked external assessment identities. The
+stopped schema-27 backup is
+`20261128T224532.413297Z-before-schema28-architecture/tempo.sqlite3`.
+The retained dataset and automatic book-recovery preference were verified.
+The [assembly manifest](current-assembly.json) records the installed
+executables, Core package, all served assets, and the cleared candidate.
+
+The exact staged build passed HTTP migration and fault checks and packaged
+Chromium for metadata invariance, malformed replies, and independent Next
+retry. The installed schema-27 predecessor passed both delivery-loss states
+for single-answer and full-line commands against the candidate on retained
+copies. Locked workspace tests, strict Clippy, native Stockfish 19, and the
+[hosted gate](https://github.com/tempo-v2/tempo/actions/runs/46197846080)
+passed. The disposable replay emitted a Daily Study preparation thread
+shutdown diagnostic. Browser replay completed successfully, and the managed
+cutover and readiness checks passed.
+
+| Assessed boundary | Grade | Verification |
+| --- | --- | --- |
+| Study Answer and replay | A | Ordinary Answer, exact replay and context worked when opening-miss receipts were unavailable. Migrated and new external assessments kept typed rejection and one durable effect per accepted intent. |
+| Queue and Learning | A | The prepared mix, due/new and Again behavior, active-attempt resume, and reconstructed Study queue passed. The live queue returned ready while preserving the active attempt. |
+| Games intake, comparison, and recovery | A | Real HTTP import and comparison published while recovery was held or failed. Restart preserved the exact interrupted Apply, and shutdown retired queued recovery writes while the claimed transaction settled. |
+| Book recovery acceptance and Settings | A | The packaged journey covered the frozen window, restart, duplicate import and disable. The installed preference and completed backfill were retained. |
+| Optional analysis and browse reads | A | Native checks held the forecast handoff while Study worked. Bounded read and cancellation checks passed, and both managed analysis workers verified against the installed release. |
+| UI, Core, and private routes | A | The packaged Core and every served asset matched their pins. Mounted Chromium paths passed, and read-only live checks verified the private entry point and desktop-only route boundary. |
+| Release identity and handoff | A | The reviewed tree, published main, both binaries, registered processes, retained database, stopped backup and installed manifest matched. All 25 staged artifact hashes and three build input hashes were verified. |
+
 ## Installed opening-book recovery
 
 Tempo [#153](https://github.com/tempo-v2/tempo/pull/153) merged as
