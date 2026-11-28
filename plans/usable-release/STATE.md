@@ -14,7 +14,9 @@ attempt across response loss and reload, as well as an empty queue that
 continued through Check deck. A disposable copy of the installed schema 25
 database migrated twice with 244,815 predecessor rows across 58 tables
 preserved. Both schema 25 single-answer delivery-loss states recovered on
-retained disposable data. Independent Astra review cleared the candidate.
+retained disposable data. A process interrupted during slot staging recovered
+one receipt for 11,980 extra tactics and served ordinary Next from the
+12,000-card fixture. Independent Astra review and hosted Lean checks passed.
 
 ## Installed Lean external opening miss recovery
 
