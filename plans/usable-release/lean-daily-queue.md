@@ -38,3 +38,31 @@ Required preparation owns day rollover, due work, tactics, and opening eligibili
 The application reserves the exact daily claim before reading the authored catalog. An oversized, expired, or interrupted input capture consumes that optional claim for the day and leaves fallback in effect. Ordinary preparation and Study commands read published order and lane state. Only forecast operations read their private capture, delivery, and staging state.
 
 The worker has no database capability. The existing database writer admits at most one pending optional proposal outside ordinary capacity and selects it when ordinary work is absent. All staging, selection and publication retain the existing short-transaction limit of 128 affected rows. Model inputs and outcomes have separate 32 MiB limits. Work expires 300 seconds after claim admission and validated results have a separate 60-second publication window. An identical redelivery resumes the same stage or returns the durable outcome; a different result cannot replace the original. An incomplete predecessor forecast is retired at cutover while the latest complete order remains usable.
+
+### Explicit opening introduction priority
+
+An accepted external miss may create or join a durable goal keyed by the exact
+target lifecycle. Queue uses current authored prerequisites and actual Learning
+to resolve one sufficient route, even for a known target with unseen parents.
+Prefer a satisfied route. Otherwise try alternatives by unintroduced member
+count and sorted canonical IDs, expand dependencies before children, and use
+first-acceptance order across goals. Retain a blocked goal with a reason and
+continue to later goals. Fulfillment and cancellation are terminal.
+
+Required opening preparation owns the priority prefix and its dependency proof.
+The ordinary draft and Maia publication use the same overlay ahead of ordinary
+uncommitted selections. Preserve committed work, active Study, pause, kind
+alternation and review mixing. Use the normal daily charge and genuine first
+Good or Again to introduce each card. The unintroduced remainder survives
+rollover, restart and exhausted quota. Allow an exact validated priority closure
+past the ordinary availability cutoff, while preserving the schedule-version
+cutoff and cutover allowance. First grades unlock selected children immediately
+and wake bounded goal-status housekeeping.
+
+Use coherent 32 MiB capture, 15-second planning slices, 64 roots per page and
+per-goal limits of 4,096 examined cards and 8,192 alternatives. Keep the
+accumulated prefix and cursor fenced by dataset, day, opening and priority
+generations and commitments. A new slice or process restart retains a compatible
+published prefix while reconstructing from durable goals. Structural exhaustion
+blocks that goal. Time exhaustion keeps unfinished work available for another
+turn. Publication stays within 128 affected rows per writer turn.
