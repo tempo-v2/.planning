@@ -1,0 +1,396 @@
+"""Stage, activate or restart the qualified Tempo Lean release."""
+
+import argparse
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import fcntl
+import json
+import os
+from pathlib import Path
+import plistlib
+import re
+import shutil
+import sqlite3
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+from check_lean_release import MANIFEST, artifact_inventory, regular_file, require, verify_artifacts
+from check_lean_release import verify_candidate, verify_installed_identity
+import lean_installation as host
+
+TEMPO_REMOTE = "https://github.com/tempo-v2/tempo.git"
+PLANNING_REMOTE = "https://github.com/tempo-v2/.planning.git"
+INCLUDE = b"include .planning/scripts/lean.mk"
+LEGACY_INCLUDE = b"include tempo/tools/local.mk"
+
+
+@dataclass(frozen=True)
+class Release:
+    commit: str
+    tree: str
+    schema: int
+    core: str
+    hashes: dict
+    inputs: dict
+
+    @classmethod
+    def candidate(cls, record):
+        return cls(record["commit"], record["reviewed_tree"], record["sqlite_schema"],
+                   record["core_version"], record["artifacts"], record["inputs"])
+
+    @classmethod
+    def installed(cls, manifest):
+        record = manifest["installed"]
+        return cls(record["commit"], record["reviewed_tree"], record["sqlite_schema"],
+                   manifest["core_version"], record["artifact_hashes"], record["inputs"])
+
+    def verify(self, installation):
+        verify_artifacts(installation.release(self.commit), self.commit, self.tree, self.hashes,
+                         self.core, self.inputs)
+
+    def verify_receipt(self, receipt):
+        require(self.commit == receipt["commit"] and self.schema == receipt["schema"]
+                and self.hashes == receipt["artifact_hashes"], "Installed receipt differs from the release pin")
+        require(receipt["binary_sha256"] == self.hashes["bin/tempo"]
+                and receipt["assets"] == self.entries()
+                and receipt["private_web"]["html_sha256"] == self.hashes["ui/dist/private.html"],
+                "Installed server or UI receipt differs")
+        for key, name in (("tactic_worker", "bin/tempo-tactic-worker"), ("daily_queue_worker", "bin/tempo")):
+            require(receipt[key]["release"] == self.commit
+                    and receipt[key]["binary_sha256"] == self.hashes[name],
+                    f"Installed {key} receipt differs")
+
+    def entries(self):
+        return {name: self.hashes["ui/dist/" + name]
+                for name in ("index.html", "assets/app.js", "assets/app.css")}
+
+
+def setup(workspace):
+    planning = workspace / ".planning"
+    require(planning.resolve() == MANIFEST.parents[2] and (planning / "scripts/lean.mk").is_file(),
+            "Run setup with the Planning checkout at .planning in the workspace")
+    root_make = workspace / "Makefile"
+    require(not root_make.is_symlink(), "The workspace Makefile must be a regular file")
+    original = root_make.read_bytes() if root_make.exists() else b""
+    lines = original.splitlines()
+    require(not re.search(br"(?m)^\s*(start|start-dev)\s*:", original),
+            "The workspace has custom start targets. Resolve those targets before setup")
+    if lines.count(INCLUDE) == 1 and LEGACY_INCLUDE not in lines:
+        return
+    require(lines.count(LEGACY_INCLUDE) <= 1 and INCLUDE not in lines,
+            "Resolve conflicting root Makefile includes before setup")
+    updated = (original.replace(LEGACY_INCLUDE, INCLUDE, 1) if LEGACY_INCLUDE in lines
+               else (original.rstrip(b"\n") + b"\n" if original else b"") + INCLUDE + b"\n")
+    mode = root_make.stat().st_mode & 0o777 if root_make.exists() else 0o644
+    require((root_make.read_bytes() if root_make.exists() else b"") == original,
+            "The workspace Makefile changed during setup")
+    host.atomic_write(root_make, updated, mode)
+
+
+def remote_main(url):
+    value = host.command("git", "ls-remote", "--exit-code", url, "refs/heads/main").stdout.split()
+    require(len(value) == 2 and value[1] == "refs/heads/main" and re.fullmatch(r"[0-9a-f]{40}", value[0]),
+            f"Could not verify main at {url}")
+    return value[0]
+
+
+def clean_planning_checkout():
+    planning = MANIFEST.parents[2]
+    require(not host.command("git", "-C", planning, "status", "--porcelain").stdout,
+            "Use a clean published Planning checkout for managed start")
+    require(host.command("git", "-C", planning, "remote", "get-url", "origin").stdout.strip()
+            in (PLANNING_REMOTE, "git@github.com:tempo-v2/.planning.git"),
+            "Planning does not identify its published repository")
+    return planning
+
+
+def verify_published_candidate(candidate):
+    planning = MANIFEST.parents[2]
+    require(host.command("git", "-C", planning, "rev-parse", "HEAD").stdout.strip() == remote_main(PLANNING_REMOTE),
+            "Planning main advanced before cutover")
+    require(remote_main(TEMPO_REMOTE) == candidate.commit, "Tempo main differs from the qualified candidate")
+
+
+def read_selection(installation, manifest, receipt):
+    require(manifest["profile"] == "lean" and receipt["service"] == host.SERVER
+            and receipt["database"] == str(installation.database), "Receipt does not identify the managed Lean installation")
+    record = manifest["candidate"]
+    candidate = Release.candidate(record) if record is not None else None
+    if candidate is not None and candidate.commit == receipt["commit"]:
+        # Activation completed and Planning still carries the pending record.
+        installed = candidate
+        candidate = None
+    else:
+        verify_installed_identity(manifest["installed"], receipt)
+        installed = Release.installed(manifest)
+    installed.verify_receipt(receipt)
+    installed.verify(installation)
+    if candidate is not None:
+        verify_candidate(manifest, receipt, installation.release(candidate.commit),
+                         candidate.commit, candidate.tree)
+        verify_published_candidate(candidate)
+    return installed, candidate
+
+
+def locked_installation(installation):
+    require(sys.platform == "darwin", "The managed Lean registration requires macOS")
+    require(installation.state.resolve(strict=True) == installation.state and installation.state.is_dir(),
+            "The managed Lean state directory is missing or redirected")
+    fd = os.open(installation.state / ".managed-cutover.lock",
+                 os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+    lock = os.fdopen(fd, "w")
+    try:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        lock.close()
+        raise
+    return lock
+
+
+def build(source, target, *, release):
+    target = target.resolve()
+    for relative in ("ui", "ui/dist", "ui/node_modules"):
+        output = source / relative
+        require(output.resolve() == output, f"Build output is redirected: {output}")
+    subprocess.run(["npm", "--prefix", "ui", "ci"], cwd=source, check=True, timeout=240)
+    subprocess.run(["npm", "--prefix", "ui", "run", "build"], cwd=source, check=True, timeout=120)
+    bins = ["--workspace", "--bins"] if release else ["--bin", "tempo"]
+    env = {**os.environ, "CARGO_TARGET_DIR": str(target), "CARGO_INCREMENTAL": "0"}
+    subprocess.run(["cargo", "build", "--locked", "--release", *bins],
+                   cwd=source, env=env, check=True, timeout=600)
+    return target / "release"
+
+
+def stage(installation, source, commit, tree, workspace):
+    require(re.fullmatch(r"[0-9a-f]{40}", tree), "Expected a full reviewed tree")
+    require(remote_main(TEMPO_REMOTE) == commit, "Stage the reviewed Tempo main commit")
+    path = installation.release(commit)
+    require(path.parent.resolve(strict=True) == path.parent, "The managed releases directory is redirected")
+    target = (workspace / "target/lean-managed-release").resolve()
+    require(not target.is_relative_to(installation.state), "Build cache is inside the managed installation")
+    source = source.resolve(strict=True)
+    actual = host.command("git", "-C", source, "rev-parse", f"{commit}^{{tree}}").stdout.strip()
+    require(tree == actual, "Source differs from the reviewed tree")
+    receipt = json.loads(installation.receipt.read_bytes())
+    require(commit != receipt["commit"], "The requested release is already installed")
+    if not path.exists():
+        path.mkdir(mode=0o700)
+        try:
+            with TemporaryDirectory(prefix="tempo-source-") as directory:
+                archive = Path(directory) / "source.tar"
+                subprocess.run(["git", "-C", source, "archive", "--format=tar",
+                                f"--output={archive}", commit], check=True, timeout=30)
+                host.command("tar", "-xf", archive, "-C", path)
+            built = build(path, target, release=True)
+            (path / "bin").mkdir()
+            for name in ("tempo", "tempo-tactic-worker"):
+                shutil.copy2(built / name, path / "bin" / name)
+            host.atomic_write(path / "staged-source-tree", (tree + "\n").encode())
+            host.write_json(path / "artifact-hashes.json", {
+                name: host.sha256(regular_file(path, name)) for name in sorted(artifact_inventory(path))
+            })
+        except BaseException:
+            # Only the newly created, unregistered directory belongs to this stage.
+            shutil.rmtree(path)
+            raise
+    require(not path.is_symlink(), "The staged release directory is redirected")
+    hashes = json.loads(regular_file(path, "artifact-hashes.json").read_bytes())
+    package = json.loads(regular_file(path, "ui/package-lock.json").read_bytes())["packages"]
+    core = package["node_modules/@tempo-v2/core-components"]["version"]
+    inputs = {name: host.sha256(regular_file(path, name)) for name in (
+        "Cargo.lock", "ui/package-lock.json", f"ui/vendor/tempo-v2-core-components-{core}.tgz"
+    )}
+    verify_artifacts(path, commit, tree, hashes, core, inputs)
+    print(json.dumps({"commit": commit, "reviewed_tree": tree, "predecessor": receipt["commit"],
+                      "artifacts": hashes, "core_version": core, "inputs": inputs}, indent=2))
+
+
+def live_receipt(receipt, release, observed):
+    pids, status, private = observed
+    return dict(receipt, commit=release.commit, schema=release.schema, verified_pid=pids[host.SERVER],
+                binary_sha256=release.hashes["bin/tempo"], assets=release.entries(),
+                ui_assets=release.entries(), ui_sha256=release.entries()["assets/app.js"],
+                artifact_hashes=release.hashes, private_web=private,
+                board_audio_assets={name: release.hashes[f"ui/dist/assets/{name}"]
+                                    for name in receipt["board_audio_assets"]},
+                tactic_worker=dict(receipt["tactic_worker"], release=release.commit,
+                                   binary_sha256=release.hashes["bin/tempo-tactic-worker"],
+                                   verified_pid=pids[host.TACTICS], activation_counts=status),
+                daily_queue_worker=dict(receipt["daily_queue_worker"], release=release.commit,
+                                        binary_sha256=release.hashes["bin/tempo"], verified_pid=pids[host.QUEUE]))
+
+
+def use_registrations(installation, records):
+    for label, data in records.items():
+        host.atomic_write(installation.registration(label), data)
+        host.command("/usr/bin/plutil", "-lint", installation.registration(label))
+
+
+def cutover(installation, receipt, installed, candidate, old_specs, expected, context):
+    old_path = installation.release(installed.commit)
+    new_path = installation.release(candidate.commit)
+    binary = new_path / "bin/tempo"
+    new_specs = host.replacement_registrations(old_specs, new_path)
+    with TemporaryDirectory(prefix="tl-", dir="/tmp") as directory:
+        rehearsal = host.rehearse(installation, binary, candidate.schema, Path(directory).resolve())
+    print(f"Verified disposable rehearsal for {rehearsal['predecessor_rows']} predecessor rows", flush=True)
+    receipt_bytes, running = context
+    require(installation.receipt.read_bytes() == receipt_bytes
+            and host.registrations(installation, old_path) == old_specs
+            and host.registrations_match_live(old_specs, old_path) == running,
+            "Installation changed during rehearsal")
+    candidate.verify(installation)
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+    backups = installation.state / "backups"
+    require(backups.resolve(strict=True) == backups and backups.is_dir(), "Managed backup directory is redirected")
+    directory = backups / (stamp + "-before-managed-cutover")
+    directory.mkdir(mode=0o700)
+    host.sync_directory(backups)
+    backup = directory / installation.database.name
+    host.atomic_write(directory / "installed.json", receipt_bytes)
+    for label, data in old_specs.items():
+        host.atomic_write(directory / f"{label}.plist", data)
+
+    def record(phase):
+        host.write_json(installation.journal, {"phase": phase, "backup": str(backup),
+                                              "candidate": candidate.commit, "predecessor": installed.commit})
+
+    migration_attempted = False
+    activation_attempted = False
+    inventory = None
+    record("stopping")
+    try:
+        host.stop(old_specs, old_path)
+        host.sqlite_backup(installation.database, backup)
+        host.compare_database(installation.database, backup, installed.schema)
+        inventory = host.backup_uploads(installation.database, backup, stopped=True)
+        record("backup_verified")
+        migration_attempted = True
+        host.migrate(binary, installation.database)
+        preserved = host.compare_database(backup, installation.database, candidate.schema)
+        require(host.upload_inventory(installation.database.with_suffix(".uploads")) == inventory,
+                "Staged uploads changed during migration")
+        use_registrations(installation, new_specs)
+        record("candidate_may_accept_writes")
+        activation_attempted = True
+        host.boot(installation)
+        observed = host.readiness(installation, new_path, new_specs, candidate.hashes,
+                                  {**expected, "schema": candidate.schema})
+        updated = live_receipt(receipt, candidate, observed)
+        updated.update(previous_commit=installed.commit, previous_database_backup=str(backup), preservation=preserved)
+        host.write_json(installation.receipt, updated)
+        record("verified")
+    except BaseException:
+        if activation_attempted and candidate.schema != installed.schema:
+            try:
+                host.stop(new_specs, new_path)
+            finally:
+                record("retained_after_possible_acceptance")
+                print(f"Preserved the migrated database and verified predecessor backup {backup}", file=sys.stderr)
+        else:
+            if activation_attempted:
+                host.stop(new_specs, new_path)
+            else:
+                host.stop(old_specs, old_path)
+                if migration_attempted:
+                    host.restore(installation, backup, directory / "failed-migration", inventory)
+            use_registrations(installation, old_specs)
+            host.boot(installation)
+            observed = host.readiness(installation, old_path, old_specs, installed.hashes, expected)
+            host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
+            record("restored")
+        raise
+    print(f"Installed Tempo Lean {candidate.commit} on schema {candidate.schema}. Backup {backup}")
+
+
+def start(installation):
+    require(not any(os.environ.get(key) for key in ("TEMPO_DB", "TEMPO_PORT", "TEMPO_SOURCE")),
+            "Use make start-dev for a checkout, database or port override")
+    if installation.journal.exists():
+        pending = json.loads(installation.journal.read_bytes())
+        require(pending["phase"] in ("verified", "restored"),
+                f"An interrupted cutover requires recovery from {installation.journal}")
+    clean_planning_checkout()
+    receipt_bytes = regular_file(installation.state, installation.receipt.name).read_bytes()
+    receipt = json.loads(receipt_bytes)
+    installed, candidate = read_selection(installation, json.loads(MANIFEST.read_bytes()), receipt)
+    old_path = installation.release(installed.commit)
+    old_specs = host.registrations(installation, old_path)
+    running = host.registrations_match_live(old_specs, old_path)
+    database = regular_file(installation.state, installation.database.name)
+    expected = host.identity(database)
+    require(expected["schema"] == installed.schema, "The retained database schema differs from its registered release")
+    if candidate is not None:
+        cutover(installation, receipt, installed, candidate, old_specs, expected, (receipt_bytes, running))
+        return
+    host.stop(old_specs, old_path)
+    host.boot(installation)
+    observed = host.readiness(installation, old_path, old_specs, installed.hashes, expected)
+    host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
+    print(f"Restarted verified Tempo Lean {installed.commit} on schema {installed.schema}")
+
+
+def development(installation, workspace):
+    selected = os.environ.get("TEMPO_SOURCE")
+    require(selected, "Set TEMPO_SOURCE to a separate Lean checkout")
+    source = Path(selected).resolve(strict=True)
+    database = Path(os.environ.get("TEMPO_DB") or workspace / ".local/lean-dev.sqlite3").resolve()
+    port = int(os.environ.get("TEMPO_PORT") or "42823")
+    managed = installation.state.resolve()
+    target = (workspace / ".local/lean-dev-build").resolve()
+    require(0 < port <= 65535 and port not in (host.PORT, host.PRIVATE_PORT)
+            and all(not path.is_relative_to(managed) for path in (source, database, target)),
+            "Development must use resources separate from the managed Lean installation")
+    def resources(path):
+        return [path, *(path.with_suffix(ext) for ext in (".dq", ".tq", ".uploads", ".worker.lock")),
+                *(Path(str(path) + ext) for ext in ("-wal", "-shm", "-journal"))]
+
+    protected = resources(installation.database)
+    for path in resources(database):
+        require(not path.is_symlink() and not path.resolve().is_relative_to(managed)
+                and not (path.exists() and any(old.exists() and path.samefile(old) for old in protected)),
+                f"Development database resource overlaps managed Lean: {path}")
+    require((source / "src/daily_store.rs").is_file() and (source / "ui/package-lock.json").is_file(),
+            "The selected checkout is not Lean")
+    binaries = build(source, target, release=False)
+    database.parent.mkdir(parents=True, exist_ok=True)
+    env = {key: value for key, value in os.environ.items()
+           if key not in ("TEMPO_LEAN_WEB_ORIGIN", "TEMPO_LEAN_WEB_TAILSCALE_LOGIN")}
+    args = [str(binaries / "tempo"), "serve", str(database), str(port), "--no-worker"]
+    os.execve(args[0], args, env)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="operation", required=True)
+    for operation in ("setup", "start", "start-dev"):
+        commands.add_parser(operation)
+    staging = commands.add_parser("stage")
+    staging.add_argument("source", type=Path)
+    staging.add_argument("commit")
+    staging.add_argument("tree")
+    options = parser.parse_args()
+    workspace = Path.cwd().resolve()
+    installation = host.Installation(Path.home() / "Library/Application Support/Tempo Lean",
+                                     Path.home() / "Library/LaunchAgents")
+    if options.operation == "setup":
+        setup(workspace)
+    elif options.operation == "start-dev":
+        development(installation, workspace)
+    else:
+        os.umask(0o077)
+        with locked_installation(installation):
+            if options.operation == "start":
+                start(installation)
+            else:
+                stage(installation, options.source, options.commit, options.tree, workspace)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError, RuntimeError, sqlite3.Error, plistlib.InvalidFileException,
+            subprocess.SubprocessError) as error:
+        sys.exit(f"Tempo Lean: {error}")

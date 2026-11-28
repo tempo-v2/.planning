@@ -6,8 +6,36 @@ The [assembly manifest](current-assembly.json) records the observed managed
 installation. Its `candidate` is either the exact merged Lean release staged
 for cutover or `null` when no release is pending. Superseded candidates are
 kept in the [historical manifest](manifest.json). Lean builds from one Tempo
-checkout with the UI and packaged Core inside it. For development, check out
-the intended revision in a separate worktree and run:
+checkout with the UI and packaged Core inside it.
+
+### Managed start
+
+From a workspace with published Planning at `.planning`, run
+`python3 -B .planning/scripts/manage_lean.py setup` once to install the root Make
+targets. Root `make start` owns the existing macOS Lean registration. It reads the
+qualified candidate and installed receipt, then activates the exact staged
+candidate or restarts the verified installed release. Its authority is the
+registered Lean service and its two workers, the retained database and
+the published artifact pins. A historical checkout or a local development
+build does not select managed artifacts. A stale candidate, conflicting
+listener or mismatched registration stops preflight before shutdown.
+
+Stage a reviewed merge from the workspace with
+`python3 -B .planning/scripts/manage_lean.py stage TEMPO_CHECKOUT COMMIT REVIEWED_TREE`.
+Publish the resulting artifact and input hashes in the Planning candidate.
+The staging and startup commands share the installation lock. Before a
+schema upgrade, the launcher rehearses migration and startup on a copy.
+It preserves the stopped database, staged uploads and registrations before
+migration. A failed cutover before activation restores the paired predecessor.
+Once an upgraded service may have accepted work, recovery retains the
+migrated database and the cutover journal.
+
+### Development
+
+Use `make start-dev TEMPO_SOURCE=/path/to/lean-checkout` for a separate
+checkout and disposable database. It defaults to port 42823 and
+`.local/lean-dev.sqlite3`. Set `TEMPO_DB` or `TEMPO_PORT` to select other
+development resources. The equivalent standalone commands are:
 
 ```sh
 npm --prefix ui ci
