@@ -95,28 +95,7 @@
       }
     }
   },
-  "candidate": {
-    "commit": "87c8bc83e8f808b6a9f1de7ea0a89a0e3c87e3f4",
-    "predecessor": "40b87f4df0881e3f57b6d6a7278ad692202b57d0",
-    "sqlite_schema": 20,
-    "core_version": "0.2.2",
-    "pull_request": "https://github.com/tempo-v2/tempo/pull/142",
-    "qualification": "Fresh Astra cleared the reviewed tree. Hosted CI, strict Clippy, packaged Chromium and installed schema-19 replay passed. Native Maia and worker-stop rollover passed on a disposable retained database. The merged artifact preserved the stopped database and prepared Study before its separate daily worker started.",
-    "merged_commit": "9ac6752731687e7089769c8754e01c70ba422847",
-    "reviewed_tree": "5f441c2dd2482595a27479879ec20658a83ce086",
-    "planning_commit": "94310e9512dc455e8873a9f4335736146d709b0c",
-    "cargo_lock_sha256": "3d401525fc44fdbf919bbf81f520d4a2adb6272d62884e052de5dd49c0c481ba",
-    "ui_lock_sha256": "c15717f93ba11bd0b5e0637715d74f996f41c95c5b6f54e683fea2116e6c762c",
-    "core_package": "ui/vendor/tempo-v2-core-components-0.2.2.tgz",
-    "core_package_sha256": "4413023594936e57196bdd3864e83968fcfb7d753017bff46ee98cd1cf510ca4",
-    "artifacts": {
-      "bin/tempo": "c0f6dcad86727b0ab4c0e4cd6ab864a507c4b954f14134d15e5d4f94148783cc",
-      "bin/tempo-tactic-worker": "490b7113b65a500b8b14a27895554743e5d5c147698e0f7e1e2080346005e0cc",
-      "ui/dist/index.html": "9eb74aa7566752a1fafcb36c04d6c62cc73153b1bea3ada621cec46d0a9a40a6",
-      "ui/dist/assets/app.js": "6b9b7970389e96a2d16d7ad3be68db24fbfbecfb7b923b737c254a9f8d6c3e31",
-      "ui/dist/assets/app.css": "bfc3c3f47a216c9eef280830b8c82eb0eef2154d4b5e51423374738e43a407e2"
-    }
-  },
+  "candidate": null,
   "predecessor_assembly": {
     "role": "One source manifest for the current review assembly and the separate running baseline",
     "components": {

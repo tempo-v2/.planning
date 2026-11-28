@@ -2,10 +2,12 @@
 
 ## Tempo Lean
 
-The [assembly manifest](current-assembly.json) pins the current Lean candidate
-and the separately observed managed installation. Lean builds from one Tempo
-checkout with the UI and packaged Core inside it. Check out the candidate
-commit in a separate worktree and run:
+The [assembly manifest](current-assembly.json) records the observed managed
+installation. Its `candidate` is either the exact merged Lean release staged
+for cutover or `null` when no release is pending. Superseded candidates are
+kept in the [historical manifest](manifest.json). Lean builds from one Tempo
+checkout with the UI and packaged Core inside it. For development, check out
+the intended revision in a separate worktree and run:
 
 ```sh
 npm --prefix ui ci
@@ -16,8 +18,16 @@ target/release/tempo serve /path/to/disposable.sqlite3 42823 --no-worker
 
 Run migration checks against a consistent copy of the predecessor database
 and its staged upload directory. The registered service and retained dataset
-belong to the managed release. The instructions below reconstruct the retired
-multi-repository runtime in isolation.
+belong to the managed release. Before stopping the service, verify the staged
+artifacts against the published Planning candidate and the runtime receipt:
+
+```sh
+python3 -B scripts/check_lean_release.py RELEASE_DIR INSTALLED_JSON MERGE_COMMIT REVIEWED_TREE
+```
+
+After verifying the running release, publish the observed `installed` record
+and clear the matching `candidate` in the same Planning change. The
+instructions below reconstruct the retired multi-repository runtime in isolation.
 
 ## Historical multi-repository tooling
 
