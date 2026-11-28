@@ -1,12 +1,21 @@
 # Tempo V2 usable release
 
-## Study Add more recovery
+## Installed Study Add more recovery
 
 Tempo [#155](https://github.com/tempo-v2/tempo/pull/155) merged as
 `1beacf06d339fc4d2031adb72054d371ae271942` with independently reviewed tree
 `cd0195f72466d40e2a66f83f911e3c9cac059e1d`. The candidate uses schema 28
 and Core Components 0.2.2. Add more honors the persisted day-opening
 allowances when a migration marker matches an already-open Study day.
+
+The managed same-schema update preserved 248,032 rows across 70 tables and
+active Study attempt 1000. The stopped backup is
+`20261128T230314.891489Z-before-study-add-more-fix/tempo.sqlite3`.
+The registered server and both workers, private Study entry point, full
+served asset inventory, retained dataset and ready Study counts were verified.
+[Planning #140](https://github.com/tempo-v2/.planning/pull/140) pins the
+qualified release. The [assembly manifest](current-assembly.json) records
+the running combination.
 
 The 27 focused daily queue tests and hosted Lean checks passed. On a
 disposable backup of the installed database, phone WebKit added five opening
