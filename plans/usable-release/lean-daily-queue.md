@@ -108,3 +108,13 @@ ordered slots and remaining dependencies agree. When only the commitment
 count changes, the previous lane remains available until the worker has
 revisited the goals covered by its published frontier or exhausted the
 remaining goals. Authoring, priority, and ranking keep their existing owners.
+
+### Archived book recovery
+
+A uniquely identified first departure can use the normal external opening-miss
+acceptance. Known targets use ordinary Again. Unseen targets and required
+parents use normal queued introductions. The archive worker cannot choose
+another card when that exact target or its Learning basis becomes stale.
+Partial backfill progress is durable. Accepted outcomes share the Learning
+and queue transaction with the corresponding receipt. Settings owns the
+forward opt-in. Merely importing a game remains independent of the result.

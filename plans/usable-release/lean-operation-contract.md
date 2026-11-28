@@ -279,3 +279,12 @@ The schema migration inventories duplicate card obligations and persistent
 deck/obligation overlap before changing queue constraints. A restore may omit
 later accepted receipts. Stop stale manifest replay and reconcile against the
 retained ledger before explicitly preparing unresolved events again.
+
+## Opening book miss recovery
+
+| Operation and owner | Semantic inputs | Result and lifetime |
+| --- | --- | --- |
+| Evaluate a book departure, Games adapter and Chess | Canonical mainline with archived learner side, exact authored line prefixes for that side, and active versioned replies | A matching reply on any remaining line follows the book. An unfamiliar opponent move ends the walk. Only the first learner departure is eligible, and only when one reply identifies one exact active card. Repertoire titles, comparator reports and later transpositions do not decide the result. |
+| Prepare a thirty-day backfill, Games worker | Fixed study-local calendar window, preparation time, archive ordinal cutoff, and authoring generation | Read bounded archive pages and persist outcomes and exact candidate previews. Unknown dates are counted separately. A changed book invalidates an unfinished preparation. Status is a bounded read. |
+| Apply a book miss, existing application, Learning, Queue and Store | Exactly selected book event and current target, authoring, Learning and Study preconditions through the existing opening-miss command | Reuse archived game, repertoire and position receipt identity. Persist one terminal book disposition per game. Ordinary Again and introduction priority keep their existing owners and retry semantics. An active question or stale Learning is reported for human review. |
+| Automatic processing, Settings and Games worker | Explicit saved opt-in, frozen archive boundary and current book, restricted to newly archived games within the forward date rule | Prepare and apply through the same commands. Disable stops new automatic acceptance. Neither import nor its comparison publication depends on Learning or recovery. Existing explicit miss APIs remain available. |
