@@ -1,6 +1,13 @@
 # Tempo V2 usable release
 
-## Study additions candidate
+## Installed Lean Study additions
+
+The managed Tempo Lean server and both workers run `2e0513f126ed18e3c7644f49c593d3a429936fe8`
+with schema 26. The cutover retained 244,815 rows across 58
+predecessor tables and checked the serving database identity, Study readiness,
+asset hashes, and the addition receipt route. [Tempo #152](https://github.com/tempo-v2/tempo/pull/152) · [Assembly manifest](current-assembly.json)
+
+## Study additions qualification
 
 Tempo candidate `2278ddeaf20efe562c3d4c0e110a78b02a9132ef` adds opening moves
 or tactics to today's Study queue. Schema 26 keeps the current study day and
@@ -23,7 +30,7 @@ the daily worker unlocks the remaining children. The goal-65 fixture inserts
 one worker turn between Answer and Next and verifies that the rest of the
 priority chain is served before an ordinary opening.
 
-## Installed Lean external opening miss recovery
+## Prior Lean external opening miss installation
 
 Tempo [#151](https://github.com/tempo-v2/tempo/pull/151) merged as
 `a3bb9eb9ca5a621132fa5179bac8cd19d3cec478` with reviewed tree

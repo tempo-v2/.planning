@@ -3,21 +3,20 @@
   "repository": "tempo-v2/tempo",
   "core_version": "0.2.2",
   "installed": {
-    "commit": "a3bb9eb9ca5a621132fa5179bac8cd19d3cec478",
-    "previous_commit": "2c05cf740a5335a961db0ae94584ed8c811ab1e8",
-    "pull_request": "https://github.com/tempo-v2/tempo/pull/151",
-    "reviewed_tree": "593fff34438d9769e7a8b4498f5383d51e799b0e",
-    "binary_sha256": "bb9010271ad7b7d4244dc987a4a3dd8a5f9576baf9df3ba0b9cbb7b142eeba28",
+    "commit": "2e0513f126ed18e3c7644f49c593d3a429936fe8",
+    "previous_commit": "a3bb9eb9ca5a621132fa5179bac8cd19d3cec478",
+    "binary_sha256": "48f6bb938720ac9d07c457031cfe18b8b2b48c04e764ffc4a934119c22a65a17",
     "assets": {
-      "index.html": "b0e93e81c561d0e69ab69b37dd5383bf9bd01e7ae4d2ee02d5c09ea2188ca159",
-      "assets/app.js": "b0c7c9aa7d31972909fae37e1a48298b45af682e1417184dd1e7d9fb110305bc",
+      "index.html": "d45acc13018c385f53486ce1272d48d3494cfa146542b052331bcf2497a2f912",
+      "assets/app.js": "c956ad21a494cd98b829a83a6eb51581113e3de98bc820f45400f3e8eb83650e",
       "assets/app.css": "5c3a78746252fcf00840819885770b03e087530fcc9622a3748aa94885c775e1"
     },
     "private_web": {
+      "origin": "https://andrews-macbook-air.tail925a84.ts.net:10000",
       "listener": "127.0.0.1:41824",
-      "html_sha256": "c549a4c7ab4c4ea7080971c4d903526b56d174d6ee2edca58924cf80d639862c"
+      "html_sha256": "3a4dff3c7d064e69b66fd1640593aa123070d8a7dbc95d8fbbe33e38874cc3a9"
     },
-    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261128T172641.227883Z-before-schema25-external-opening-miss/tempo.sqlite3",
+    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261128T204324.178591Z-before-schema26-study-add-new/tempo.sqlite3",
     "tactic_worker": {
       "label": "com.tempo-v2.lean.tactics",
       "binary_sha256": "490b7113b65a500b8b14a27895554743e5d5c147698e0f7e1e2080346005e0cc",
@@ -31,14 +30,14 @@
         "retrying": 3,
         "unresolved": 3
       },
-      "verified_pid": 77211,
-      "release": "a3bb9eb9ca5a621132fa5179bac8cd19d3cec478"
+      "verified_pid": 83534,
+      "release": "2e0513f126ed18e3c7644f49c593d3a429936fe8"
     },
     "daily_queue_worker": {
       "label": "com.tempo-v2.lean.daily-queue",
-      "release": "a3bb9eb9ca5a621132fa5179bac8cd19d3cec478",
-      "verified_pid": 77214,
-      "binary_sha256": "bb9010271ad7b7d4244dc987a4a3dd8a5f9576baf9df3ba0b9cbb7b142eeba28"
+      "release": "2e0513f126ed18e3c7644f49c593d3a429936fe8",
+      "verified_pid": 83537,
+      "binary_sha256": "48f6bb938720ac9d07c457031cfe18b8b2b48c04e764ffc4a934119c22a65a17"
     },
     "lichess_catalog": {
       "artifact_sha256": "eb116a0a08076e314a8edb820c9e77973094bcde6d3846b1864029e3921bec6c",
@@ -64,44 +63,46 @@
       "promote.mp3": "69219212aa2dce6031d6a641f8813779809bdff33562a8418d8e003eea465815",
       "illegal.mp3": "3224eb7a6d93e52229ddcb49c62e584764d1474c123d25c91ecb2c74aa6291f9"
     },
-    "verified_pid": 77208,
-    "sqlite_schema": 25,
+    "verified_pid": 83531,
+    "pull_request": "https://github.com/tempo-v2/tempo/pull/152",
+    "reviewed_tree": "3fffc09a047f442d6ae9cd4e852a397bd974d9c3",
+    "sqlite_schema": 26,
     "migration": {
-      "predecessor_tables": 53,
-      "predecessor_rows": 244815,
-      "retained_study_attempt": 968
+      "tables": 58,
+      "rows": 244815
     },
     "daily_queue_smoke": {
-      "counts": {
-        "day": "2026-11-28",
-        "new": 14,
-        "opening_order": "maia",
-        "preparing": false,
-        "reviews": 58
-      }
-    }
+      "dataset": "0162a514fa332c8f7e0489c524244d77",
+      "day": "2026-11-28",
+      "new": 14,
+      "opening_order": "maia",
+      "preparing": false,
+      "reviews": 56
+    },
+    "retained_study_attempt": 970
   },
   "candidate": {
-    "commit": "87c8bc83e8f808b6a9f1de7ea0a89a0e3c87e3f4",
-    "predecessor": "40b87f4df0881e3f57b6d6a7278ad692202b57d0",
-    "sqlite_schema": 20,
+    "commit": "2278ddeaf20efe562c3d4c0e110a78b02a9132ef",
+    "merged_commit": "2e0513f126ed18e3c7644f49c593d3a429936fe8",
+    "planning_commit": "6bb39f328a4455dde618531e9dc010e02c3df4e8",
+    "reviewed_tree": "3fffc09a047f442d6ae9cd4e852a397bd974d9c3",
+    "predecessor": "a3bb9eb9ca5a621132fa5179bac8cd19d3cec478",
+    "sqlite_schema": 26,
     "core_version": "0.2.2",
-    "pull_request": "https://github.com/tempo-v2/tempo/pull/142",
-    "qualification": "Fresh Astra cleared the reviewed tree. Hosted CI, strict Clippy, packaged Chromium and installed schema-19 replay passed. Native Maia and worker-stop rollover passed on a disposable retained database. The merged artifact preserved the stopped database and prepared Study before its separate daily worker started.",
-    "merged_commit": "9ac6752731687e7089769c8754e01c70ba422847",
-    "reviewed_tree": "5f441c2dd2482595a27479879ec20658a83ce086",
-    "planning_commit": "94310e9512dc455e8873a9f4335736146d709b0c",
-    "cargo_lock_sha256": "3d401525fc44fdbf919bbf81f520d4a2adb6272d62884e052de5dd49c0c481ba",
-    "ui_lock_sha256": "c15717f93ba11bd0b5e0637715d74f996f41c95c5b6f54e683fea2116e6c762c",
-    "core_package": "ui/vendor/tempo-v2-core-components-0.2.2.tgz",
-    "core_package_sha256": "4413023594936e57196bdd3864e83968fcfb7d753017bff46ee98cd1cf510ca4",
+    "pull_request": "https://github.com/tempo-v2/tempo/pull/152",
     "artifacts": {
-      "bin/tempo": "c0f6dcad86727b0ab4c0e4cd6ab864a507c4b954f14134d15e5d4f94148783cc",
+      "bin/tempo": "48f6bb938720ac9d07c457031cfe18b8b2b48c04e764ffc4a934119c22a65a17",
+      "ui/dist/index.html": "d45acc13018c385f53486ce1272d48d3494cfa146542b052331bcf2497a2f912",
       "bin/tempo-tactic-worker": "490b7113b65a500b8b14a27895554743e5d5c147698e0f7e1e2080346005e0cc",
-      "ui/dist/index.html": "9eb74aa7566752a1fafcb36c04d6c62cc73153b1bea3ada621cec46d0a9a40a6",
-      "ui/dist/assets/app.js": "6b9b7970389e96a2d16d7ad3be68db24fbfbecfb7b923b737c254a9f8d6c3e31",
-      "ui/dist/assets/app.css": "bfc3c3f47a216c9eef280830b8c82eb0eef2154d4b5e51423374738e43a407e2"
-    }
+      "ui/dist/assets/app.js": "c956ad21a494cd98b829a83a6eb51581113e3de98bc820f45400f3e8eb83650e",
+      "ui/dist/assets/app.css": "5c3a78746252fcf00840819885770b03e087530fcc9622a3748aa94885c775e1",
+      "ui/dist/private.html": "3a4dff3c7d064e69b66fd1640593aa123070d8a7dbc95d8fbbe33e38874cc3a9"
+    },
+    "core_package": "ui/vendor/tempo-v2-core-components-0.2.2.tgz",
+    "qualification": "Fresh Astra review, hosted Lean checks, Chromium, interrupted staging recovery and previous-release Answer recovery passed.",
+    "cargo_lock_sha256": "d10656363a0fac2ee11714a77b22b9c173707693525ed0c39ebbe86e0939c5fc",
+    "ui_lock_sha256": "c15717f93ba11bd0b5e0637715d74f996f41c95c5b6f54e683fea2116e6c762c",
+    "core_package_sha256": "4413023594936e57196bdd3864e83968fcfb7d753017bff46ee98cd1cf510ca4"
   },
   "predecessor_assembly": {
     "role": "One source manifest for the current review assembly and the separate running baseline",
