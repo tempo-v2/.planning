@@ -66,3 +66,45 @@ generations and commitments. A new slice or process restart retains a compatible
 published prefix while reconstructing from durable goals. Structural exhaustion
 blocks that goal. Time exhaustion keeps unfinished work available for another
 turn. Publication stays within 128 affected rows per writer turn.
+
+### Add new cards for today
+
+The Study form submits a positive quantity for opening moves or tactics. Queue
+uses the current dataset and server study day, existing cutoff, saved order,
+opening pause, priority goals, prerequisites, candidate availability and
+already charged work. It uses the ordinary lane planner with room for the
+requested additional cards. Only slots above the existing allowance count as
+added. An unfilled part of the request expires on completion. Card titles,
+provenance labels, Study board state and recent grades' presentation do not
+decide eligibility. The ordinary queue consumes the resulting slots.
+
+The application admits an immutable request ID, dataset, day, card type and
+quantity at `POST /api/study/add-new`. It accepts up to eight pending requests
+and returns pending or the exact receipt. The normal daily worker completes
+requests in admission order and rechecks the dataset day, content versions,
+charges, lane head and opening priority/ranking before publication. A bounded
+preparation slice runs for up to 15 seconds, and a request has a 60-second
+lease before it ends without a grant. The UI checks the addressed receipt
+through a passive GET while visible and retains the original request in its tab
+for retry. A pending request cannot grant anything after
+midnight. Accepted receipts can be read after midnight.
+
+Store stages larger introduction plans in batches of up to 64 slots, with one
+aggregate update per slot. It publishes the new lane head, today's actual
+allowance increase and the receipt in one transaction. When carryover
+commitments already exceed today's regular cap, the new total includes those
+existing commitments plus the added slots. Committed introductions remain
+addressable independently of the generation. The published generation's
+ready and total counts support indexed Next and Study counts. Priority
+completion evidence is saved before its cards can be issued. Expanded
+priority prefixes stage in 32 KiB chunks and switch with the lane head.
+An opening grade on a staged lane uses the parent-to-child index to unlock
+up to 12 children in the acceptance transaction. The ordinary daily worker
+unlocks up to 32 more per transaction. While a wider unlock is pending, fresh
+opening selection waits for the complete priority order. Previously committed
+openings keep their route certificate, and due reviews and tactics can
+continue. A priority progress refresh retains the active lane when its exact
+ordered slots and remaining dependencies agree. When only the commitment
+count changes, the previous lane remains available until the worker has
+revisited the goals covered by its published frontier or exhausted the
+remaining goals. Authoring, priority, and ranking keep their existing owners.
