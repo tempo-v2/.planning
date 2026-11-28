@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Verify the published Lean candidate against its staged release and predecessor."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+from stat import S_ISDIR, S_ISREG
+
+
+MANIFEST = Path(__file__).resolve().parents[1] / "plans/usable-release/current-assembly.json"
+BINARIES = {"bin/tempo", "bin/tempo-tactic-worker"}
+ENTRY_ASSETS = {
+    "ui/dist/index.html", "ui/dist/private.html",
+    "ui/dist/assets/app.js", "ui/dist/assets/app.css",
+}
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def regular_file(release, name):
+    path = release / name
+    require(path.resolve(strict=True) == path and path.is_file(),
+            f"Staged path is not a regular release file: {name}")
+    return path
+
+
+def artifact_inventory(release):
+    binary_dir = release / "bin"
+    require(binary_dir.resolve(strict=True) == binary_dir and binary_dir.is_dir(),
+            "Invalid staged bin directory")
+    require({entry.relative_to(release).as_posix() for entry in binary_dir.iterdir()} == BINARIES,
+            "Staged binaries differ from the supported inventory")
+
+    dist = release / "ui/dist"
+    require(dist.resolve(strict=True) == dist and dist.is_dir(), "Invalid staged UI directory")
+    assets = set()
+    pending = [dist]
+    while pending:
+        for entry in pending.pop().iterdir():
+            mode = entry.lstat().st_mode
+            name = entry.relative_to(release).as_posix()
+            if S_ISDIR(mode):
+                pending.append(entry)
+            else:
+                require(S_ISREG(mode), f"Staged path is not a regular release file: {name}")
+                assets.add(name)
+    require(ENTRY_ASSETS <= assets, "Staged UI entry files are incomplete")
+    return BINARIES | assets
+
+
+def verify_candidate(manifest, receipt, release, commit, tree):
+    require(manifest["profile"] == "lean", "The manifest must describe Tempo Lean")
+    recorded = manifest["installed"]
+    require(recorded["commit"] == receipt["commit"]
+            and recorded["sqlite_schema"] == receipt["schema"]
+            and recorded["binary_sha256"] == receipt["binary_sha256"]
+            and recorded["assets"] == receipt["assets"]
+            and recorded.get("artifact_hashes") == receipt.get("artifact_hashes")
+            and recorded["board_audio_assets"] == receipt["board_audio_assets"],
+            "Planning's installed record differs from the runtime receipt")
+    for surface, fields in (
+        ("private_web", ("listener", "html_sha256")),
+        ("tactic_worker", ("release", "binary_sha256")),
+        ("daily_queue_worker", ("release", "binary_sha256")),
+    ):
+        require(all(recorded[surface][field] == receipt[surface][field] for field in fields),
+                f"Planning's installed {surface} differs from the runtime receipt")
+    candidate = manifest["candidate"]
+    require(isinstance(candidate, dict), "Planning has no pending Lean candidate")
+    require(all(re.fullmatch(r"[0-9a-f]{40}", pin) for pin in (commit, tree))
+            and candidate["commit"] == commit and candidate["reviewed_tree"] == tree
+            and candidate["predecessor"] == receipt["commit"] and commit != receipt["commit"]
+            and type(candidate["sqlite_schema"]) is int
+            and candidate["sqlite_schema"] >= receipt["schema"],
+            "Candidate commit, reviewed tree, schema or installed predecessor differs")
+    release = release.resolve(strict=True)
+    require(release.name == commit and regular_file(release, "staged-source-tree").read_text().strip() == tree,
+            "Staged release does not identify the reviewed tree")
+    hashes = candidate["artifacts"]
+    require(set(hashes) == artifact_inventory(release)
+            and json.loads(regular_file(release, "artifact-hashes.json").read_text()) == hashes,
+            "Staged artifact manifest differs from Planning's candidate")
+    core = candidate["core_version"]
+    require(re.fullmatch(r"\d+\.\d+\.\d+", core), "Invalid Core package version")
+    inputs = candidate["inputs"]
+    require(set(inputs) == {"Cargo.lock", "ui/package-lock.json",
+                            f"ui/vendor/tempo-v2-core-components-{core}.tgz"},
+            "Planning must pin both lockfiles and the Core package")
+    for name, expected in (hashes | inputs).items():
+        with regular_file(release, name).open("rb") as source:
+            digest = hashlib.file_digest(source, "sha256").hexdigest()
+        require(digest == expected, f"Staged file differs: {name}")
+    return candidate
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("release", type=Path)
+    parser.add_argument("receipt", type=Path)
+    parser.add_argument("commit")
+    parser.add_argument("tree")
+    args = parser.parse_args()
+    try:
+        candidate = verify_candidate(
+            json.loads(MANIFEST.read_text()), json.loads(args.receipt.read_text()),
+            args.release, args.commit, args.tree,
+        )
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        parser.exit(1, f"Lean release preflight: {error}\n")
+    print(f"Verified staged Lean {args.commit} on schema {candidate['sqlite_schema']}")
+
+
+if __name__ == "__main__":
+    main()
