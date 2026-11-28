@@ -19,6 +19,9 @@ registered Lean service and its two workers, the retained database and
 the published artifact pins. A historical checkout or a local development
 build does not select managed artifacts. A stale candidate, conflicting
 listener or mismatched registration stops preflight before shutdown.
+Keep the workspace's Planning checkout current with
+`git -C .planning pull --ff-only`. Managed start checks that its selection
+matches published Planning main before stopping the registered service.
 
 Stage a reviewed merge from the workspace with
 `python3 -B .planning/scripts/manage_lean.py stage TEMPO_CHECKOUT COMMIT REVIEWED_TREE`.
