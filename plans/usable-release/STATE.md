@@ -40,7 +40,8 @@ cutover and readiness checks passed.
 ## Installed opening-book recovery
 
 Tempo [#153](https://github.com/tempo-v2/tempo/pull/153) merged as
-`a723b7c7ba626b3936668f45305c231d0d41a39e` and is serving schema 27.
+`a723b7c7ba626b3936668f45305c231d0d41a39e` and served schema 27 before
+the schema-28 cutover.
 The reviewed tree is `f56789c57bf0f7c2230bab8d52561cd27bef729a` and
 the compatible Core Components version is 0.2.2. The managed cutover
 preserved 244,831 rows across 64 predecessor tables and Study attempt
