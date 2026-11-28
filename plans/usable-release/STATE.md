@@ -1,5 +1,21 @@
 # Tempo V2 usable release
 
+## Study additions candidate
+
+Tempo candidate `4fe89746079cc3b343f5792e5c395c85ed63d194` adds opening moves
+or tactics to today's Study queue. Schema 26 keeps the current study day and
+publishes the additional allowance, prepared lane and receipt together.
+The candidate uses Core Components 0.2.2. [Tempo #152](https://github.com/tempo-v2/tempo/pull/152) · [Daily queue contract](lean-daily-queue.md#add-new-cards-for-today)
+
+Focused tests exercise actual Study selection through 93 tactics, opening
+prerequisites, partial additions, charged work, midnight allowance reset and
+priority completion after authoring changes. Chromium verified an active
+attempt across response loss and reload, as well as an empty queue that
+continued through Check deck. A disposable copy of the installed schema 25
+database migrated twice with 244,815 predecessor rows across 58 tables
+preserved. Both schema 25 single-answer delivery-loss states recovered on
+retained disposable data. Independent Astra review cleared the candidate.
+
 ## Installed Lean external opening miss recovery
 
 Tempo [#151](https://github.com/tempo-v2/tempo/pull/151) merged as
