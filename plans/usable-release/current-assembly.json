@@ -3,21 +3,21 @@
   "repository": "tempo-v2/tempo",
   "core_version": "0.2.2",
   "installed": {
-    "commit": "a3bb9eb9ca5a621132fa5179bac8cd19d3cec478",
-    "previous_commit": "2c05cf740a5335a961db0ae94584ed8c811ab1e8",
-    "pull_request": "https://github.com/tempo-v2/tempo/pull/151",
-    "reviewed_tree": "593fff34438d9769e7a8b4498f5383d51e799b0e",
-    "binary_sha256": "bb9010271ad7b7d4244dc987a4a3dd8a5f9576baf9df3ba0b9cbb7b142eeba28",
+    "commit": "a723b7c7ba626b3936668f45305c231d0d41a39e",
+    "previous_commit": "2e0513f126ed18e3c7644f49c593d3a429936fe8",
+    "pull_request": "https://github.com/tempo-v2/tempo/pull/153",
+    "reviewed_tree": "f56789c57bf0f7c2230bab8d52561cd27bef729a",
+    "binary_sha256": "3dcd6123708e45dc886d0f1495b32a11cf43e6daf63e5e31ca5012587203ae60",
     "assets": {
-      "index.html": "b0e93e81c561d0e69ab69b37dd5383bf9bd01e7ae4d2ee02d5c09ea2188ca159",
-      "assets/app.js": "b0c7c9aa7d31972909fae37e1a48298b45af682e1417184dd1e7d9fb110305bc",
+      "index.html": "317936583b89caa58bac4563a503eaa61bf6821cd8984160cebaf134ef9bac3b",
+      "assets/app.js": "5dd1f48aaed6bbb2126dc42dd76b12e0042de8e4a7028965f97a25dc6e92d670",
       "assets/app.css": "5c3a78746252fcf00840819885770b03e087530fcc9622a3748aa94885c775e1"
     },
     "private_web": {
       "listener": "127.0.0.1:41824",
-      "html_sha256": "c549a4c7ab4c4ea7080971c4d903526b56d174d6ee2edca58924cf80d639862c"
+      "html_sha256": "411b856139d825a7a9c1deb7d905fa2ec6dfa01a1714edc0b0db0c647ca3271e"
     },
-    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261128T172641.227883Z-before-schema25-external-opening-miss/tempo.sqlite3",
+    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261128T220625.231528Z-before-schema27-book-miss/tempo.sqlite3",
     "tactic_worker": {
       "label": "com.tempo-v2.lean.tactics",
       "binary_sha256": "490b7113b65a500b8b14a27895554743e5d5c147698e0f7e1e2080346005e0cc",
@@ -31,14 +31,14 @@
         "retrying": 3,
         "unresolved": 3
       },
-      "verified_pid": 77211,
-      "release": "a3bb9eb9ca5a621132fa5179bac8cd19d3cec478"
+      "verified_pid": 87774,
+      "release": "a723b7c7ba626b3936668f45305c231d0d41a39e"
     },
     "daily_queue_worker": {
       "label": "com.tempo-v2.lean.daily-queue",
-      "release": "a3bb9eb9ca5a621132fa5179bac8cd19d3cec478",
-      "verified_pid": 77214,
-      "binary_sha256": "bb9010271ad7b7d4244dc987a4a3dd8a5f9576baf9df3ba0b9cbb7b142eeba28"
+      "release": "a723b7c7ba626b3936668f45305c231d0d41a39e",
+      "verified_pid": 87777,
+      "binary_sha256": "3dcd6123708e45dc886d0f1495b32a11cf43e6daf63e5e31ca5012587203ae60"
     },
     "lichess_catalog": {
       "artifact_sha256": "eb116a0a08076e314a8edb820c9e77973094bcde6d3846b1864029e3921bec6c",
@@ -64,20 +64,34 @@
       "promote.mp3": "69219212aa2dce6031d6a641f8813779809bdff33562a8418d8e003eea465815",
       "illegal.mp3": "3224eb7a6d93e52229ddcb49c62e584764d1474c123d25c91ecb2c74aa6291f9"
     },
-    "verified_pid": 77208,
-    "sqlite_schema": 25,
+    "verified_pid": 87771,
+    "sqlite_schema": 27,
     "migration": {
-      "predecessor_tables": 53,
-      "predecessor_rows": 244815,
-      "retained_study_attempt": 968
+      "predecessor_tables": 64,
+      "predecessor_rows": 244831,
+      "retained_study_attempt": 1000
     },
     "daily_queue_smoke": {
       "counts": {
         "day": "2026-11-28",
-        "new": 14,
+        "new": 10,
         "opening_order": "maia",
         "preparing": false,
-        "reviews": 58
+        "reviews": 36
+      }
+    },
+    "book_miss_backfill": {
+      "run": "6be1d298-2fc0-4c64-85cf-6ca1746dd38d",
+      "state": "done",
+      "first_day": "2026-10-30",
+      "last_day": "2026-11-28",
+      "automatic_enabled": true,
+      "counts": {
+        "again": 459,
+        "ambiguous_departure": 44,
+        "followed_book": 86,
+        "introduction_priority": 164,
+        "opponent_departure": 457
       }
     }
   },

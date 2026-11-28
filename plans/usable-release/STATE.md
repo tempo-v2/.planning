@@ -1,5 +1,35 @@
 # Tempo V2 usable release
 
+## Installed opening-book recovery
+
+Tempo [#153](https://github.com/tempo-v2/tempo/pull/153) merged as
+`a723b7c7ba626b3936668f45305c231d0d41a39e` and is serving schema 27.
+The reviewed tree is `f56789c57bf0f7c2230bab8d52561cd27bef729a` and
+the compatible Core Components version is 0.2.2. The managed cutover
+preserved 244,831 rows across 64 predecessor tables and Study attempt
+1000. The installed server, both workers, served assets, private route
+boundary, and Study readiness were verified. The stopped backup is
+`20261128T220625.231528Z-before-schema27-book-miss/tempo.sqlite3`.
+[Operation and daily queue contracts](https://github.com/tempo-v2/.planning/pull/136)
+
+The one-time live run `6be1d298-2fc0-4c64-85cf-6ca1746dd38d`
+covered October 30 through November 28, 2026. It evaluated 1,210 games
+in the date window. It recorded 459 Again receipts across 54 cards and
+164 introduction-priority receipts across 68 targets. It left Learning
+unchanged for 44 ambiguous departures, 86 games that followed the book
+and 457 opponent departures. Every accepted item had an addressed
+receipt. The saved automatic preference is enabled. The Games worker
+starts at the frozen archive boundary and uses existing imports.
+
+The locked repository checks, strict Clippy, hosted Lean gate, and
+independent review passed. The packaged HTTP fixture exercised archive
+intake, the date boundary, restart, real Study introduction, future
+Again, disable and duplicate import. Chromium verified the Settings
+save path across reloads. Both schema-26 predecessor delivery-loss
+states recovered for single-answer and full-line Study on retained
+disposable data. A complete disposable rehearsal of the 30-day batch
+produced the same terminal outcomes before live application.
+
 ## Study additions candidate
 
 Tempo candidate `2278ddeaf20efe562c3d4c0e110a78b02a9132ef` adds opening moves
