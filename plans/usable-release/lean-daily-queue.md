@@ -98,6 +98,11 @@ addressable independently of the generation. The published generation's
 ready and total counts support indexed Next and Study counts. Priority
 completion evidence is saved before its cards can be issued. Expanded
 priority prefixes stage in 32 KiB chunks and switch with the lane head.
-A first grade updates small opening lanes directly and wakes ordinary
-preparation for larger lanes containing unresolved dependencies. Opening pause, authoring, priority
-and ranking remain with their existing owners.
+An opening grade on a staged lane uses the parent-to-child index to unlock
+up to 12 children in the acceptance transaction. The ordinary daily worker
+unlocks up to 32 more per transaction. While a wider unlock is pending, fresh
+opening selection waits for the complete priority order. Previously committed
+openings keep their route certificate, and due reviews and tactics can
+continue. A priority progress refresh retains the active lane when its exact
+ordered slots and remaining dependencies agree. Authoring, priority, and
+ranking keep their existing owners.
