@@ -84,6 +84,8 @@ An independent reviewer checks the actual consumer, declared work/failure bounda
 
 Commit changes across every changed repository. Verify each pushed branch and its open pull request against the current integration branch, or verify the remote main commit when direct-main work or merging is authorized. Read the remote result back and confirm it contains the intended changes. Record exact commits, pull request links and compatible component versions in the handoff. If publication is blocked, preserve the work and report what prevented publication and the exact remaining step. Read-only reviews and proven no-change outcomes require no code commit or pull request.
 
+Agents may update the current Tempo Lean installation to the newest merged version for its active release profile without asking for separate installation approval. Follow the supported backup, migration, and verification procedure. Honor any explicit hold or instruction to keep a particular version. Merge authority follows the applicable repository workflow. Live Learning mutations still require explicit selection.
+
 Report implemented, tested, published, merged, installed and observed as separate states. Record exact source/assembly/artifact, meaningful checks and remaining limits. Do not claim project-wide freedom from coupling from a scoped review.
 
 The cleanup closes only when every supported production operation has an owner and an enforced contract, retired paths have no live registration/fallback, integrated race and work tests pass, and the installed composition matches the reviewed one. Keep one current manifest and concise ledger. Archive history separately instead of appending conflicting current instructions.
