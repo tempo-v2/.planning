@@ -360,6 +360,44 @@ class ManagedLeanTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "lost its retained attempt"):
                     host.observed_study(self.installation.database, self.identity)
 
+    def test_rehearsal_keeps_the_snapshot_file_when_live_games_reclaim_it(self):
+        source = self.workspace / "live.sqlite3"
+        backup = self.workspace / "copy.sqlite3"
+        upload_copy = self.workspace / "copy.uploads"
+        staged = source.with_suffix(".uploads")
+        staged.mkdir()
+        name = "a" * 32
+        (staged / name).write_bytes(b"retained provider work")
+        with closing(sqlite3.connect(source)) as db, db:
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("CREATE TABLE jobs(upload_file TEXT)")
+            db.execute("INSERT INTO jobs VALUES (?)", (name,))
+
+        copy_database = host.backup_connection
+
+        def finish_game_then_copy(connection, destination):
+            with closing(sqlite3.connect(source)) as db, db:
+                db.execute("UPDATE jobs SET upload_file=NULL")
+            (staged / name).unlink()
+            copy_database(connection, destination)
+
+        with patch.object(host, "backup_connection", side_effect=finish_game_then_copy):
+            host.rehearsal_backup(source, backup, upload_copy)
+        with closing(host.read_db(backup)) as db:
+            self.assertEqual(host.referenced_uploads(db), {name})
+        self.assertEqual((upload_copy / name).read_bytes(), b"retained provider work")
+        self.assertFalse((staged / name).exists())
+
+    def test_rehearsal_rejects_a_missing_file_in_every_snapshot(self):
+        source = self.workspace / "live.sqlite3"
+        destination = self.workspace / "copy.sqlite3"
+        with closing(sqlite3.connect(source)) as db, db:
+            db.execute("CREATE TABLE jobs(upload_file TEXT)")
+            db.execute("INSERT INTO jobs VALUES (?)", ("a" * 32,))
+        with self.assertRaisesRegex(ValueError, "Could not capture all staged files"):
+            host.rehearsal_backup(source, destination, destination.with_suffix(".uploads"))
+        self.assertFalse(destination.exists())
+
     def test_cutover_accepts_only_capture_bindings_derived_from_the_backup(self):
         before = self.workspace / "before.sqlite3"
         after = self.workspace / "after.sqlite3"
