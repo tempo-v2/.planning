@@ -1,5 +1,33 @@
 # Tempo V2 usable release
 
+## Qualified Lean schema 29
+
+[Tempo #156](https://github.com/tempo-v2/tempo/pull/156) merged as
+`7a733324f29129736cdc059860674cdf76213aad`, with reviewed tree
+`de5ff73f0f0965324d21a9acc4b002e6a0a40caa`.
+Queue records whether intake was held when the study day opens. Add more
+uses that decision and preserves the prior result of an ambiguous legacy day
+through rollover.
+
+[Planning #142](https://github.com/tempo-v2/.planning/pull/142) merged as
+`0e8ad2fc6525fd181a4a51ac0d1edf93ae13324a`, with reviewed tree
+`ddc47f4ef059dfa08f3bbe122caf9a8d72af45bf`. Workspace `make start` uses the
+published release, verifies the registered services and their three lock
+owners, and preserves the stopped database and upload backup during cutover.
+The development and historical utility targets keep their workspace roles.
+
+Fresh independent review cleared both trees. The hosted Lean gate, locked
+workspace tests, strict Clippy and all 32 Planning tests passed. Packaged
+checks covered both Add more lanes through Next, the hold and rollover,
+opening pause, and old-command replay. Chromium recovered the accepted and
+undelivered schema-28 Add more requests with one receipt per intent. A
+disposable retained schema-19 copy migrated to 29 and held both lanes on the
+migration day.
+
+The [assembly manifest](current-assembly.json) pins the staged Core 0.2.2
+server, worker and full UI, ready for one managed cutover from the installed
+schema-28 release.
+
 ## Installed Study Add more recovery
 
 Tempo [#155](https://github.com/tempo-v2/tempo/pull/155) merged as
