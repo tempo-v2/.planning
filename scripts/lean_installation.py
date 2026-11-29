@@ -1,6 +1,6 @@
 """macOS registration, backup and verification for the managed Lean installation."""
 
-from contextlib import closing
+from contextlib import ExitStack, closing
 from dataclasses import dataclass
 import fcntl
 import hashlib
@@ -159,8 +159,13 @@ def compare_database(before, after, schema):
 
 
 def sqlite_backup(source, destination):
+    with closing(read_db(source)) as old:
+        backup_connection(old, destination)
+
+
+def backup_connection(old, destination):
     require(not destination.exists(), "Backup destination already exists")
-    with closing(read_db(source)) as old, closing(sqlite3.connect(destination)) as copy:
+    with closing(sqlite3.connect(destination)) as copy:
         old.backup(copy)
     with destination.open("rb") as file:
         os.fsync(file.fileno())
@@ -181,19 +186,16 @@ def upload_inventory(directory):
     return {entry.name: sha256(regular_file(directory, entry.name)) for entry in directory.iterdir()}
 
 
-def backup_uploads(source, database_copy, *, stopped):
+def referenced_uploads(db):
+    return {row[0] for row in db.execute(
+        "SELECT DISTINCT upload_file FROM jobs WHERE upload_file IS NOT NULL"
+    )}
+
+
+def backup_uploads(source, database_copy):
     uploads = source.with_suffix(".uploads")
     destination = database_copy.with_suffix(".uploads")
-    if stopped:
-        names = upload_inventory(uploads)
-    else:
-        with closing(read_db(database_copy)) as db:
-            referenced = {row[0] for row in db.execute(
-                "SELECT DISTINCT upload_file FROM jobs WHERE upload_file IS NOT NULL"
-            )}
-        require(all(re.fullmatch(r"[0-9a-f]{32}", name) for name in referenced),
-                "A job has an invalid staged upload identity")
-        names = {name: sha256(regular_file(uploads, name)) for name in referenced} or None
+    names = upload_inventory(uploads)
     if names is not None:
         require(not uploads.is_symlink(), "Staged upload directory must not be a symlink")
         destination.mkdir(mode=0o700)
@@ -204,10 +206,52 @@ def backup_uploads(source, database_copy, *, stopped):
         sync_directory(destination)
         require(upload_inventory(destination) == names, "The staged upload backup differs")
     with closing(read_db(database_copy)) as db:
-        require(all(row[0] in (names or {}) for row in db.execute(
-            "SELECT DISTINCT upload_file FROM jobs WHERE upload_file IS NOT NULL"
-        )), "A retained job points to a missing staged upload")
+        require(referenced_uploads(db) <= (names or {}).keys(),
+                "A retained job points to a missing staged upload")
     return names
+
+
+def rehearsal_backup(source, database_copy, upload_copy):
+    """Pin referenced staged files under the same read snapshot as the online backup."""
+    for _ in range(8):
+        with closing(read_db(source)) as old, ExitStack() as pinned:
+            old.execute("BEGIN")
+            names = referenced_uploads(old)
+            require(all(re.fullmatch(r"[0-9a-f]{32}", name) for name in names),
+                    "A job has an invalid staged upload identity")
+            opened = {}
+            try:
+                if names:
+                    directory = os.open(source.with_suffix(".uploads"),
+                                        os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+                    pinned.callback(os.close, directory)
+                    for name in names:
+                        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                                     dir_fd=directory)
+                        file = pinned.enter_context(os.fdopen(fd, "rb"))
+                        require(S_ISREG(os.fstat(fd).st_mode), "Invalid staged upload file")
+                        os.set_blocking(fd, True)
+                        opened[name] = file
+            except FileNotFoundError:
+                # A completed live turn may have reclaimed a file before it was opened.
+                continue
+
+            backup_connection(old, database_copy)
+            old.rollback()
+            if opened:
+                upload_copy.mkdir(mode=0o700)
+                hashes = {}
+                for name, file in opened.items():
+                    hashes[name] = hashlib.file_digest(file, "sha256").hexdigest()
+                    file.seek(0)
+                    with (upload_copy / name).open("xb") as target:
+                        shutil.copyfileobj(file, target)
+                        target.flush()
+                        os.fsync(target.fileno())
+                sync_directory(upload_copy)
+                require(upload_inventory(upload_copy) == hashes, "The staged rehearsal files differ")
+            return
+    raise ValueError("Could not capture all staged files in a live rehearsal snapshot")
 
 
 def migrate(binary, database):
@@ -217,10 +261,9 @@ def migrate(binary, database):
 def rehearse(installation, binary, schema, directory):
     before = directory / "before.sqlite3"
     trial = directory / "trial.sqlite3"
-    sqlite_backup(installation.database, before)
+    rehearsal_backup(installation.database, before, trial.with_suffix(".uploads"))
     sqlite_backup(before, trial)
     enable_wal(trial)
-    backup_uploads(installation.database, trial, stopped=False)
     migrate(binary, trial)
     result = compare_database(before, trial, schema)
     migrate(binary, trial)
@@ -286,7 +329,7 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema):
             if uploads.exists():
                 os.replace(uploads, evidence / uploads.name)
             if expected_uploads is not None:
-                backup_uploads(saved, database, stopped=True)
+                backup_uploads(saved, database)
         sync_directory(installation.state)
         compare_database(saved, database, original["schema"])
 

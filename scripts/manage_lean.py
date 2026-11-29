@@ -284,7 +284,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
         require(retained["dataset"] == expected["dataset"] and retained["schema"] == installed.schema,
                 "Stopped backup differs from the preflight dataset or schema")
         host.compare_database(installation.database, backup, installed.schema)
-        inventory = host.backup_uploads(installation.database, backup, stopped=True)
+        inventory = host.backup_uploads(installation.database, backup)
         record("backup_verified")
         migration_attempted = True
         host.migrate(binary, installation.database)
