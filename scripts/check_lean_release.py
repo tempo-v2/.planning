@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 from stat import S_ISDIR, S_ISREG
@@ -53,9 +54,7 @@ def artifact_inventory(release):
     return BINARIES | assets
 
 
-def verify_candidate(manifest, receipt, release, commit, tree):
-    require(manifest["profile"] == "lean", "The manifest must describe Tempo Lean")
-    recorded = manifest["installed"]
+def verify_installed_identity(recorded, receipt):
     require(recorded["commit"] == receipt["commit"]
             and recorded["sqlite_schema"] == receipt["schema"]
             and recorded["binary_sha256"] == receipt["binary_sha256"]
@@ -70,31 +69,43 @@ def verify_candidate(manifest, receipt, release, commit, tree):
     ):
         require(all(recorded[surface][field] == receipt[surface][field] for field in fields),
                 f"Planning's installed {surface} differs from the runtime receipt")
-    candidate = manifest["candidate"]
-    require(isinstance(candidate, dict), "Planning has no pending Lean candidate")
-    require(all(re.fullmatch(r"[0-9a-f]{40}", pin) for pin in (commit, tree))
-            and candidate["commit"] == commit and candidate["reviewed_tree"] == tree
-            and candidate["predecessor"] == receipt["commit"] and commit != receipt["commit"]
-            and type(candidate["sqlite_schema"]) is int
-            and candidate["sqlite_schema"] >= receipt["schema"],
-            "Candidate commit, reviewed tree, schema or installed predecessor differs")
+
+
+def verify_artifacts(release, commit, tree, hashes, core, inputs):
+    require(all(re.fullmatch(r"[0-9a-f]{40}", pin) for pin in (commit, tree)),
+            "Expected exact release commit and reviewed tree")
+    require(not release.is_symlink(), "Release directory must not be a symlink")
     release = release.resolve(strict=True)
     require(release.name == commit and regular_file(release, "staged-source-tree").read_text().strip() == tree,
             "Staged release does not identify the reviewed tree")
-    hashes = candidate["artifacts"]
     require(set(hashes) == artifact_inventory(release)
             and json.loads(regular_file(release, "artifact-hashes.json").read_text()) == hashes,
             "Staged artifact manifest differs from Planning's candidate")
-    core = candidate["core_version"]
     require(re.fullmatch(r"\d+\.\d+\.\d+", core), "Invalid Core package version")
-    inputs = candidate["inputs"]
     require(set(inputs) == {"Cargo.lock", "ui/package-lock.json",
                             f"ui/vendor/tempo-v2-core-components-{core}.tgz"},
             "Planning must pin both lockfiles and the Core package")
     for name, expected in (hashes | inputs).items():
-        with regular_file(release, name).open("rb") as source:
+        path = regular_file(release, name)
+        if name in BINARIES:
+            require(os.access(path, os.X_OK), f"Staged binary is not executable: {name}")
+        with path.open("rb") as source:
             digest = hashlib.file_digest(source, "sha256").hexdigest()
         require(digest == expected, f"Staged file differs: {name}")
+
+
+def verify_candidate(manifest, receipt, release, commit, tree):
+    require(manifest["profile"] == "lean", "The manifest must describe Tempo Lean")
+    verify_installed_identity(manifest["installed"], receipt)
+    candidate = manifest["candidate"]
+    require(isinstance(candidate, dict), "Planning has no pending Lean candidate")
+    require(candidate["commit"] == commit and candidate["reviewed_tree"] == tree
+            and candidate["predecessor"] == receipt["commit"] and commit != receipt["commit"]
+            and type(candidate["sqlite_schema"]) is int
+            and candidate["sqlite_schema"] >= receipt["schema"],
+            "Candidate commit, reviewed tree, schema or installed predecessor differs")
+    verify_artifacts(release, commit, tree, candidate["artifacts"],
+                     candidate["core_version"], candidate["inputs"])
     return candidate
 
 

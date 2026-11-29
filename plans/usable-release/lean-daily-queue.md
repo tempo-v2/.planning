@@ -78,11 +78,18 @@ added. An unfilled part of the request expires on completion. Card titles,
 provenance labels, Study board state and recent grades' presentation do not
 decide eligibility. The ordinary queue consumes the resulting slots.
 
-The schema-20 cutover hold applies when the current day matches the migration
-date and both regular allowances were suppressed at day opening. A retained
-day with a saved regular allowance can accept additions even when its date
-matches the marker. On an ordinary day, a zero Settings allowance still permits
-an explicit addition. The live opening intake pause continues to apply.
+Queue records the intake decision when Store opens the study day. A day
+opened on the schema-20 migration marker suppresses both regular allowances
+and holds additions for that day. An already-open day keeps its saved
+decision, including when the marker changes or both saved Settings
+allowances are zero. The live opening intake pause continues to apply.
+
+Schema 29 preserves the predecessor decision for an already-open legacy day
+with two zero regular allowances and a matching migration marker. Those rows
+have no record of whether the hold was applied at day opening. Store marks
+that day as a legacy hold during migration. At rollover the next day records
+its own intake decision. Existing additions and receipts retain their IDs
+and results.
 
 The application admits an immutable request ID, dataset, day, card type and
 quantity at `POST /api/study/add-new`. It accepts up to eight pending requests

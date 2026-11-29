@@ -6,8 +6,50 @@ The [assembly manifest](current-assembly.json) records the observed managed
 installation. Its `candidate` is either the exact merged Lean release staged
 for cutover or `null` when no release is pending. Superseded candidates are
 kept in the [historical manifest](manifest.json). Lean builds from one Tempo
-checkout with the UI and packaged Core inside it. For development, check out
-the intended revision in a separate worktree and run:
+checkout with the UI and packaged Core inside it.
+
+### Managed start
+
+From a workspace with published Planning at `.planning`, run
+`python3 -B .planning/scripts/manage_lean.py setup` once to install the root Make
+targets. In an assembled workspace, `make build-ui` and `make init-dev`
+still invoke the historical tools. Root `make start` owns the existing macOS
+Lean registration. It reads the
+qualified candidate and installed receipt, then activates the exact staged
+candidate or restarts the verified installed release. Its authority is the
+registered Lean service and its two workers, the retained database and
+the published artifact pins. A historical checkout or a local development
+build does not select managed artifacts. A stale candidate, conflicting
+listener or mismatched registration stops preflight before shutdown.
+Keep the workspace's Planning checkout current with
+`git -C .planning pull --ff-only`. Preflight verifies published Planning
+main and checks that the registered services can boot. It confirms the
+private web profile and Stockfish engine against the retained installation.
+Before shutdown and after activation, it verifies lock ownership for the
+database writer, tactic worker, and daily queue worker. When a registered
+process is down, another process holding its lock blocks startup before
+shutdown or a journal write.
+
+Stage a reviewed merge from the workspace with
+`python3 -B .planning/scripts/manage_lean.py stage TEMPO_CHECKOUT COMMIT REVIEWED_TREE`.
+Publish the resulting artifact and input hashes in the Planning candidate.
+The staging and startup commands share the installation lock. Before a
+schema upgrade, the launcher rehearses migration and startup on a copy.
+It preserves the stopped database, staged uploads and registrations before
+migration. A failed atomic migration leaves the predecessor database in place.
+Before restoring an upgraded database, recovery takes the exclusive database
+lock and verifies that the predecessor rows and retained attempt still match
+the stopped backup. Once an upgraded service may have accepted work, recovery
+retains the migrated database and the cutover journal. After boot, the Study
+read-back records the retained and observed active attempts. An advance
+during verification requires the retained attempt's durable result.
+
+### Development
+
+Use `make start-dev TEMPO_SOURCE=/path/to/lean-checkout` for a separate
+checkout and disposable database. It defaults to port 42823 and
+`.local/lean-dev.sqlite3`. Set `TEMPO_DB` or `TEMPO_PORT` to select other
+development resources. The equivalent standalone commands are:
 
 ```sh
 npm --prefix ui ci
@@ -20,7 +62,7 @@ Run migration checks against a consistent copy of the predecessor database
 and its staged upload directory. The registered service and retained dataset
 belong to the managed release. Before stopping the service, verify the staged
 artifacts against the published Planning candidate and the runtime receipt.
-Both manifests must pin the two supported binaries and every regular file in
+Both manifests must pin the two supported executable binaries and every regular file in
 `ui/dist`, including piece artwork and board sounds. Extra files, missing
 files, and symlinked paths within the release fail preflight. The installed receipt must
 match the recorded private listener and HTML, both worker releases and
