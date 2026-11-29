@@ -360,6 +360,38 @@ class ManagedLeanTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "lost its retained attempt"):
                     host.observed_study(self.installation.database, self.identity)
 
+    def test_cutover_accepts_only_capture_bindings_derived_from_the_backup(self):
+        before = self.workspace / "before.sqlite3"
+        after = self.workspace / "after.sqlite3"
+        with closing(sqlite3.connect(before)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=29;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES ('retained');
+                CREATE TABLE study(active INTEGER);
+                INSERT INTO study VALUES (12);
+                CREATE TABLE cards(id TEXT PRIMARY KEY, fen TEXT);
+                INSERT INTO cards VALUES ('card','start');
+                CREATE TABLE tactics(id TEXT PRIMARY KEY, route TEXT);
+                INSERT INTO tactics VALUES ('card','{"moves":["h2h4"]}');
+                CREATE TABLE tactic_capture_receipts(card_id TEXT);
+                INSERT INTO tactic_capture_receipts VALUES ('card'),('card');
+                CREATE TABLE lichess_versions(puzzle TEXT, version TEXT, fen TEXT, moves TEXT);
+                INSERT INTO lichess_versions VALUES ('pack','1','other','[]');
+                CREATE TABLE lichess_cards(puzzle TEXT, version TEXT, card TEXT);
+            """)
+        host.sqlite_backup(before, after)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("PRAGMA user_version=30")
+            db.execute("INSERT INTO lichess_cards VALUES ('capture:card','1','card')")
+            db.execute("INSERT INTO lichess_versions VALUES ('capture:card','1','start','[\"h2h4\"]')")
+        self.assertEqual(host.compare_database(before, after, 30)["retained_study_attempt"], 12)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("UPDATE lichess_versions SET moves='[]' WHERE puzzle='capture:card'")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in lichess_versions"):
+            host.compare_database(before, after, 30)
+
     def test_restore_waits_for_writer_ownership_and_refuses_newer_accepted_data(self):
         database = self.installation.database
         backup = self.installation.state / "backups/previous.sqlite3"

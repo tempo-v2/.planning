@@ -1,5 +1,21 @@
 # Tempo V2 usable release
 
+## Captured puzzles require the full solution
+
+[Tempo #157](https://github.com/tempo-v2/tempo/pull/157) merged as
+`87279adeb703f1cca20094923e9318e4efee78a7` with reviewed tree
+`4580119bcc29685d58d55e7b3d24a937e0d09ad5`. Schema 30 binds accepted
+captures to their saved main lines. New Study attempts award Good after
+the full solution. A correct intermediate move advances without grading.
+Existing attempts and grades retain their original meaning.
+
+The hosted Lean gate, locked workspace tests, strict Clippy and 33 Planning
+tests passed. Chrome exercised Capture through Study Next, a later miss,
+title and backlink invariance, restart mid-line, and Next-only retry.
+An independent review migrated a disposable copy of installed schema 29
+and verified exact replay for accepted and undelivered Capture and Study
+commands. An invalid saved route rolled back the migration.
+
 ## Installed Lean schema 29
 
 [Tempo #156](https://github.com/tempo-v2/tempo/pull/156) merged as
