@@ -24,10 +24,11 @@ listener or mismatched registration stops preflight before shutdown.
 Keep the workspace's Planning checkout current with
 `git -C .planning pull --ff-only`. Preflight verifies published Planning
 main and checks that the registered services can boot. It confirms the
-private web profile and Stockfish engine against the retained installation
-and verifies database writer ownership before shutdown. With the registered
-server down, an occupied database lock leaves the workers and cutover
-journal intact.
+private web profile and Stockfish engine against the retained installation.
+Before shutdown and after activation, it verifies lock ownership for the
+database writer, tactic worker, and daily queue worker. When a registered
+process is down, another process holding its lock blocks startup before
+shutdown or a journal write.
 
 Stage a reviewed merge from the workspace with
 `python3 -B .planning/scripts/manage_lean.py stage TEMPO_CHECKOUT COMMIT REVIEWED_TREE`.

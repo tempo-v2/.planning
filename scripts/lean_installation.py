@@ -369,32 +369,38 @@ def registrations_match_live(installation, records, release):
     return running
 
 
-def verify_database_writer(database, server_pid):
-    path = database.with_suffix(".worker.lock")
-    wrong_owner = "The registered Lean server does not own the retained database lock"
+def verify_lock_owner(path, pid, role):
+    require(path.resolve() == path, f"The {role} lock path is redirected")
+    wrong_owner = f"The registered {role} does not own its lock"
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except FileNotFoundError:
-        require(server_pid is None, wrong_owner)
+        require(pid is None, wrong_owner)
         return
     try:
         saved = os.fstat(fd)
-        require(S_ISREG(saved.st_mode), "The retained Lean database lock must be a regular file")
+        require(S_ISREG(saved.st_mode), f"The {role} lock must be a regular file")
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
-            if server_pid is None:
-                raise ValueError("Another writer owns the retained Lean database") from error
-            listing = command("/usr/sbin/lsof", "-nP", "-a", "-p", str(server_pid), "-Fpin", path, check=False)
+            if pid is None:
+                raise ValueError(f"Another process owns the {role} lock") from error
+            listing = command("/usr/sbin/lsof", "-nP", "-a", "-p", str(pid), "-Fpin", path, check=False)
             fields = set(listing.stdout.splitlines())
-            # Supported serve holds this flock for its lifetime. Darwin lsof exposes
+            # The supported processes hold these flocks for their lifetimes. Darwin lsof exposes
             # the opened inode even when it leaves the flock mode field blank.
             require(listing.returncode == 0 and not listing.stderr.strip()
-                    and {f"p{server_pid}", f"i{saved.st_ino}", f"n{path}"} <= fields, wrong_owner)
+                    and {f"p{pid}", f"i{saved.st_ino}", f"n{path}"} <= fields, wrong_owner)
         else:
-            require(server_pid is None, wrong_owner)
+            require(pid is None, wrong_owner)
     finally:
         os.close(fd)
+
+
+def verify_runtime_locks(database, running):
+    verify_lock_owner(database.with_suffix(".worker.lock"), running.get(SERVER), "Lean database writer")
+    verify_lock_owner(database.with_suffix(".tq") / "worker.lock", running.get(TACTICS), "Lean tactic worker")
+    verify_lock_owner(database.with_suffix(".dq") / "worker.lock", running.get(QUEUE), "Lean daily queue worker")
 
 
 def wait_for(probe, message, seconds=35):
@@ -501,10 +507,12 @@ def observed_study(database, expected):
 def readiness(installation, release, records, hashes, expected):
     def ready():
         running = registrations_match_live(installation, records, release)
-        if running.keys() != EXECUTABLES.keys():
+        if (running.keys() != EXECUTABLES.keys()
+                or any(listener_pids(port) != {running[SERVER]} for port in (PORT, PRIVATE_PORT))
+                or get_json("/api/health") != HEALTH):
             return None
-        return (running if all(listener_pids(port) == {running[SERVER]} for port in (PORT, PRIVATE_PORT))
-                and get_json("/api/health") == HEALTH else None)
+        verify_runtime_locks(installation.database, running)
+        return running
 
     running = wait_for(ready, "Registered Lean processes and health did not settle")
     for path, digest in hashes.items():

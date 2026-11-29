@@ -255,7 +255,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     installed.verify(installation)
     candidate.verify(installation)
     host.verify_registered_profile(old_specs, receipt)
-    host.verify_database_writer(installation.database, running.get(host.SERVER))
+    host.verify_runtime_locks(installation.database, running)
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     backups = installation.state / "backups"
@@ -341,7 +341,7 @@ def start(installation):
     old_specs = host.registrations(installation, old_path)
     database = regular_file(installation.state, installation.database.name)
     running = host.registrations_match_live(installation, old_specs, old_path)
-    host.verify_database_writer(database, running.get(host.SERVER))
+    host.verify_runtime_locks(database, running)
     host.verify_registered_profile(old_specs, receipt)
     expected = host.identity(database)
     require(expected["schema"] == installed.schema, "The retained database schema differs from its registered release")
@@ -351,7 +351,7 @@ def start(installation):
         return
     require(published_planning() == publication, "Published Planning changed during preflight")
     running = host.registrations_match_live(installation, old_specs, old_path)
-    host.verify_database_writer(database, running.get(host.SERVER))
+    host.verify_runtime_locks(database, running)
     host.stop(installation, old_specs, old_path)
     retained = host.identity(database)
     require(retained["dataset"] == expected["dataset"] and retained["schema"] == installed.schema,

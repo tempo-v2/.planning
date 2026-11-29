@@ -54,7 +54,7 @@ class ManagedLeanTest(unittest.TestCase):
             registrations={"return_value": self.old_specs},
             registrations_match_live={"return_value": self.running},
             replacement_registrations={"return_value": self.new_specs},
-            verify_registered_profile={}, verify_database_writer={}, identity={"return_value": self.identity},
+            verify_registered_profile={}, verify_runtime_locks={}, identity={"return_value": self.identity},
             sqlite_backup={}, compare_database={"return_value": {"predecessor_rows": 24}},
             backup_uploads={"return_value": None}, upload_inventory={"return_value": None},
             migrate={}, restore={}, stop={}, boot={},
@@ -76,6 +76,16 @@ class ManagedLeanTest(unittest.TestCase):
         manage.cutover(self.installation, self.receipt, self.previous, self.candidate,
                        self.old_specs, self.identity,
                        (self.installation.receipt.read_bytes(), self.running, self.publication))
+
+    def lock_cases(self):
+        database = self.installation.database
+        for role, path in (
+            ("Lean database writer", database.with_suffix(".worker.lock")),
+            ("Lean tactic worker", database.with_suffix(".tq") / "worker.lock"),
+            ("Lean daily queue worker", database.with_suffix(".dq") / "worker.lock"),
+        ):
+            path.parent.mkdir(exist_ok=True)
+            yield role, path
 
     def test_root_setup_replaces_only_the_old_include_and_is_repeatable(self):
         scripts = self.workspace / ".planning/scripts"
@@ -123,7 +133,7 @@ class ManagedLeanTest(unittest.TestCase):
         with ExitStack() as stack:
             mocked = self.start_mocks(stack)
             mocked["identity"].side_effect = [self.identity, {**self.identity, "active": 13}] * 2
-            verify_writer = stack.enter_context(patch.object(host, "verify_database_writer"))
+            verify_locks = stack.enter_context(patch.object(host, "verify_runtime_locks"))
             manage.start(self.installation)
             manage.start(self.installation)
         self.assertEqual(mocked["stop"].call_count, 2)
@@ -131,57 +141,59 @@ class ManagedLeanTest(unittest.TestCase):
         mocked["migrate"].assert_not_called()
         mocked["readiness"].assert_called_with(self.installation, self.old, self.old_specs,
                                               self.previous.hashes, {**self.identity, "active": 13})
-        self.assertEqual(verify_writer.call_count, 4)
-        verify_writer.assert_called_with(self.installation.database, self.running[host.SERVER])
+        self.assertEqual(verify_locks.call_count, 4)
+        verify_locks.assert_called_with(self.installation.database, self.running)
         self.assertFalse(self.installation.journal.exists())
 
-    def test_foreign_writer_blocks_start_with_registered_server_down(self):
-        self.running.pop(host.SERVER)
-        lock = self.installation.database.with_suffix(".worker.lock")
-        with lock.open("w") as writer:
-            fcntl.flock(writer, fcntl.LOCK_EX)
-            for candidate in (None, self.candidate):
-                with self.subTest(candidate=candidate), ExitStack() as stack:
-                    mocked = self.start_mocks(stack, candidate)
-                    with self.assertRaisesRegex(ValueError, "Another writer owns"):
-                        manage.start(self.installation)
-                    mocked["stop"].assert_not_called()
-                    mocked["boot"].assert_not_called()
-                    mocked["identity"].assert_not_called()
+    def test_foreign_lock_blocks_start_with_registered_process_down(self):
+        self.running.clear()
+        for role, path in self.lock_cases():
+            with path.open("w") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                for candidate in (None, self.candidate):
+                    with self.subTest(role=role, candidate=candidate), ExitStack() as stack:
+                        mocked = self.start_mocks(stack, candidate)
+                        with self.assertRaisesRegex(ValueError, f"Another process owns the {role} lock"):
+                            manage.start(self.installation)
+                        mocked["stop"].assert_not_called()
+                        mocked["boot"].assert_not_called()
+                        mocked["identity"].assert_not_called()
         self.assertFalse(self.installation.journal.exists())
 
-    def test_writer_arriving_during_preflight_blocks_ordinary_restart(self):
-        self.running.pop(host.SERVER)
-        with ExitStack() as stack:
-            mocked = self.start_mocks(stack)
-            writer = stack.enter_context(self.installation.database.with_suffix(".worker.lock").open("w"))
+    def test_lock_acquired_during_preflight_blocks_ordinary_restart(self):
+        self.running.clear()
+        for role, path in self.lock_cases():
+            with self.subTest(role=role), ExitStack() as stack:
+                mocked = self.start_mocks(stack)
+                lock = stack.enter_context(path.open("w"))
 
-            def active_database(_):
-                fcntl.flock(writer, fcntl.LOCK_EX)
-                return self.identity
+                def active_database(_):
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                    return self.identity
 
-            mocked["identity"].side_effect = active_database
-            with self.assertRaisesRegex(ValueError, "Another writer owns"):
-                manage.start(self.installation)
-            mocked["stop"].assert_not_called()
+                mocked["identity"].side_effect = active_database
+                with self.assertRaisesRegex(ValueError, f"Another process owns the {role} lock"):
+                    manage.start(self.installation)
+                mocked["stop"].assert_not_called()
         self.assertFalse(self.installation.journal.exists())
 
-    def test_writer_arriving_during_rehearsal_blocks_cutover(self):
-        self.running.pop(host.SERVER)
-        verify_writer = host.verify_database_writer
-        with ExitStack() as stack:
-            mocked = self.cutover_mocks(stack)
-            writer = stack.enter_context(self.installation.database.with_suffix(".worker.lock").open("w"))
+    def test_lock_acquired_during_rehearsal_blocks_cutover(self):
+        self.running.clear()
+        verify_locks = host.verify_runtime_locks
+        for role, path in self.lock_cases():
+            with self.subTest(role=role), ExitStack() as stack:
+                mocked = self.cutover_mocks(stack)
+                lock = stack.enter_context(path.open("w"))
 
-            def rehearsal(*_):
-                fcntl.flock(writer, fcntl.LOCK_EX)
-                return {"predecessor_rows": 24}
+                def rehearsal(*_):
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                    return {"predecessor_rows": 24}
 
-            mocked["rehearse"].side_effect = rehearsal
-            mocked["verify_database_writer"].side_effect = verify_writer
-            with self.assertRaisesRegex(ValueError, "Another writer owns"):
-                self.cutover()
-            mocked["stop"].assert_not_called()
+                mocked["rehearse"].side_effect = rehearsal
+                mocked["verify_runtime_locks"].side_effect = verify_locks
+                with self.assertRaisesRegex(ValueError, f"Another process owns the {role} lock"):
+                    self.cutover()
+                mocked["stop"].assert_not_called()
         self.assertFalse(self.installation.journal.exists())
         self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
 
@@ -191,7 +203,7 @@ class ManagedLeanTest(unittest.TestCase):
         server = self.running[host.SERVER]
         with path.open("w") as lock:
             with self.assertRaisesRegex(ValueError, "does not own"):
-                host.verify_database_writer(database, server)
+                host.verify_lock_owner(path, server, "Lean database writer")
             fcntl.flock(lock, fcntl.LOCK_EX)
             inode = path.stat().st_ino
             for reported_inode in (inode, inode + 1):
@@ -199,11 +211,23 @@ class ManagedLeanTest(unittest.TestCase):
                 with patch.object(host, "command",
                                   return_value=SimpleNamespace(returncode=0, stdout=listing, stderr="")):
                     if reported_inode == inode:
-                        host.verify_database_writer(database, server)
+                        host.verify_lock_owner(path, server, "Lean database writer")
                     else:
                         with self.assertRaisesRegex(ValueError, "does not own"):
-                            host.verify_database_writer(database, server)
-        host.verify_database_writer(database, None)
+                            host.verify_lock_owner(path, server, "Lean database writer")
+        host.verify_lock_owner(path, None, "Lean database writer")
+
+    def test_readiness_requires_the_registered_workers_to_own_their_locks(self):
+        with (
+            patch.object(host, "registrations_match_live", return_value=self.running),
+            patch.object(host, "listener_pids", return_value={self.running[host.SERVER]}),
+            patch.object(host, "get_json", return_value=host.HEALTH),
+            patch.object(host, "wait_for", side_effect=lambda probe, _: probe()),
+            patch.object(host, "verify_runtime_locks", side_effect=ValueError("Worker lock changed")) as locks,
+        ):
+            with self.assertRaisesRegex(ValueError, "Worker lock changed"):
+                host.readiness(self.installation, self.old, self.old_specs, self.hashes, self.identity)
+            locks.assert_called_once_with(self.installation.database, self.running)
 
     def test_migration_failure_restores_the_stopped_predecessor(self):
         with ExitStack() as stack:
