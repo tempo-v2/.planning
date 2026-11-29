@@ -266,6 +266,17 @@ feedback. No comparison writes Learning, attempts, receipts or queue state.
 | Compare saved reply, Openings and analysis readers | Show the current authored reply only when it matches the issued answer and a saved route proves authorship in this repertoire. Show a score for every legal root and similarity from another canonical position in the same repertoire and practice color. Route labels are display data. | Fence each independent optional source by dataset, attempt, answer identity and the reply and line revisions. Existing 250 ms optional reads and five-second engine slot apply. Missing evidence has no effect on grading, preview or Save. |
 | Preview and confirm changed reply, Openings and Store | A legal different reply uses the existing continuation and conflict rules. Removal truncates every route which authors the addressed reply before its first owned occurrence. Retire only unsupported reply versions. The user confirms the exact before/after impact. | Requests are at most 16 KiB. Reuse the bounded content preparation slots, ten-second preparation wait, route limits and one 128-write transaction. An over-budget or stale plan has no durable effect. Verify the completed attempt and revisions again at commit. Commit the receipt with the change. Exact replay resolves before current-state checks and produces zero new writes. Accepted Study history is retained. |
 
+## Private Lean web access
+
+The active Lean profile exposes the private Study, Tactics and Capture
+workflows approved for the managed Tailscale Serve deployment.
+[Tempo #150](https://github.com/tempo-v2/tempo/pull/150) · [Study additions](lean-daily-queue.md#add-new-cards-for-today)
+
+| Operation and owner | Authoritative inputs | Effect and lifetime |
+| --- | --- | --- |
+| Admit requests, Lean HTTP | The dedicated loopback listener checks the configured HTTPS authority against both Host and Serve’s forwarded Host, the forwarded HTTPS protocol, and the configured owner’s Serve login. Each required header must match exactly once. GET and HEAD accept absent Origin or one exact match. POST requires one exact configured Origin. | Invalid admission or a public Funnel request gets 403 before dispatch. The private router exposes the packaged shell and assets, health, and the shared Study, Tactics and Capture routes. Its Study routes include the Add more POST and addressed receipt GET. Games, Settings, opening review and authoring, and other desktop-only routes stay on the local listener. |
+| Resume and save, Study, Tactics and UI | Both interfaces use the same serving process, writer, dataset, active attempt, Learning, catalog and durable receipts. Existing addressed commands, request limits and authorization for Study feedback apply. | The browser keeps pending journals within their origin. Lost delivery retries the original command. After confirmed acceptance, retrying Next only requests Next. Viewport, tactic title and optional source presentation do not affect admission or accepted state. |
+
 ## External opening misses
 
 | Operation and owner | Authoritative inputs | Acceptance, recovery and bounds |

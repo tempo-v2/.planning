@@ -140,7 +140,24 @@ states recovered for single-answer and full-line Study on retained
 disposable data. A complete disposable rehearsal of the 30-day batch
 produced the same terminal outcomes before live application.
 
-## Study additions candidate
+## Lean predecessor installation receipts
+
+These records are ordered by installation. Each entry links to its release
+ledger and artifact manifest at the exact revision that recorded the cutover.
+The [current assembly](current-assembly.json) identifies the running release.
+
+| Installed release | SQLite schema | Recorded evidence |
+| --- | --- | --- |
+| [Tempo #143](https://github.com/tempo-v2/tempo/pull/143), Study opening guide | 20 | The managed cutover retained the issued attempt and verified 244,593 rows across 50 predecessor tables. [Ledger](https://github.com/tempo-v2/.planning/blob/b85681039509994dc77b854d5992f54f8d44bad1/plans/usable-release/STATE.md#installed-study-opening-guide) · [Manifest](https://github.com/tempo-v2/.planning/blob/b85681039509994dc77b854d5992f54f8d44bad1/plans/usable-release/current-assembly.json) |
+| [Tempo #144](https://github.com/tempo-v2/tempo/pull/144), bounded daily cleanup | 20 | Cleanup stayed bounded as protected cohorts grew, and the managed cutover retained the issued attempt. [Ledger](https://github.com/tempo-v2/.planning/blob/1aa6337f142d4501ae1815b1205ad46210a9bce9/plans/usable-release/STATE.md#installed-bounded-daily-cleanup) · [Manifest](https://github.com/tempo-v2/.planning/blob/1aa6337f142d4501ae1815b1205ad46210a9bce9/plans/usable-release/current-assembly.json) |
+| [Tempo #145](https://github.com/tempo-v2/tempo/pull/145) with [#146](https://github.com/tempo-v2/tempo/pull/146), board audio and daily Study mix | 21 | The managed migration retained the active attempt. Chromium checked Web Audio scheduling and the live service returned all seven clips. [Ledger](https://github.com/tempo-v2/.planning/blob/c91af4e58a03900e3688bec3223dd35cd7a8a40c/plans/usable-release/STATE.md#installed-lean-board-audio-and-daily-study-mix) · [Manifest](https://github.com/tempo-v2/.planning/blob/c91af4e58a03900e3688bec3223dd35cd7a8a40c/plans/usable-release/current-assembly.json) |
+| [Tempo #148](https://github.com/tempo-v2/tempo/pull/148), Study move review | 21 | The cutover retained Study attempt 953. Chromium verified that an unanswered card could not expose review evidence. [Ledger](https://github.com/tempo-v2/.planning/blob/431133745107ac2591455c540cc19cd596e030e2/plans/usable-release/STATE.md#installed-study-move-review) · [Manifest](https://github.com/tempo-v2/.planning/blob/431133745107ac2591455c540cc19cd596e030e2/plans/usable-release/current-assembly.json) |
+| [Tempo #147](https://github.com/tempo-v2/tempo/pull/147), puzzle Capture | 23 | Packaged Chromium covered all three capture inputs and exact Save retry. The cutover retained Study attempt 955. [Ledger](https://github.com/tempo-v2/.planning/blob/32a48b655cf8c992fdd698fbcbe5e09cdbc84123/plans/usable-release/STATE.md#installed-lean-puzzle-capture) · [Manifest](https://github.com/tempo-v2/.planning/blob/32a48b655cf8c992fdd698fbcbe5e09cdbc84123/plans/usable-release/current-assembly.json) |
+| [Tempo #149](https://github.com/tempo-v2/tempo/pull/149), isolated daily ranking | 24 | The cutover retained Study attempt 955 and archived the predecessor forecast files. Packaged and native checks covered restart and the independent ready queue. [Ledger](https://github.com/tempo-v2/.planning/blob/9de31195b22173af55da91c543391e07b6ec7ab7/plans/usable-release/STATE.md#installed-lean-schema-24-with-isolated-daily-ranking) · [Manifest](https://github.com/tempo-v2/.planning/blob/9de31195b22173af55da91c543391e07b6ec7ab7/plans/usable-release/current-assembly.json) |
+| [Tempo #150](https://github.com/tempo-v2/tempo/pull/150), private web access | 24 | The live Tailscale Serve check matched the desktop Study attempt. Packaged Chromium and phone-sized WebKit passed. Actual iPhone cellular acceptance remained pending. [Ledger](https://github.com/tempo-v2/.planning/blob/d0fb96307714f6590ccb4441cfc3c67077b7abd2/plans/usable-release/STATE.md#installed-lean-private-web-access) · [Manifest](https://github.com/tempo-v2/.planning/blob/d0fb96307714f6590ccb4441cfc3c67077b7abd2/plans/usable-release/current-assembly.json) |
+| [Tempo #152](https://github.com/tempo-v2/tempo/pull/152), Study additions after the schema-25 release below | 26 | The managed cutover retained 244,815 rows across 58 predecessor tables and verified the serving database identity, ready Study queue and addition receipt route. [Ledger](https://github.com/tempo-v2/.planning/blob/c92438a99976dce47f84be8fc3664326202d6f86/plans/usable-release/STATE.md#installed-lean-study-additions) · [Manifest](https://github.com/tempo-v2/.planning/blob/c92438a99976dce47f84be8fc3664326202d6f86/plans/usable-release/current-assembly.json) |
+
+## Study additions qualification
 
 Tempo candidate `2278ddeaf20efe562c3d4c0e110a78b02a9132ef` adds opening moves
 or tactics to today's Study queue. Schema 26 keeps the current study day and
@@ -196,7 +213,7 @@ Live smoke checks were read-only. The stopped backup is
 `20261128T172641.227883Z-before-schema25-external-opening-miss/tempo.sqlite3`
 inside the Lean backups directory.
 
-## Lean optional daily rank isolation candidate
+## Lean optional daily rank isolation qualification
 
 [Tempo #149](https://github.com/tempo-v2/tempo/pull/149) separates Maia
 transport and publication from required preparation. The integrated candidate
@@ -208,9 +225,9 @@ and worker binaries from the same release. The [Daily Queue contract](lean-daily
 defines claim, staging, and publication authority.
 
 The earlier isolation candidate `c235e7812bdee515da99685c342217e8f9c6bf07`
-provided the evidence below. The integrated candidate will be qualified against
-the supported schema-21 and schema-23 predecessors. Focused regressions passed for an oversized
-claim that cannot trigger another capture, and for ordinary publication and
+provided the evidence below. The predecessor installation receipt above records
+the subsequent integrated checks against schemas 21 and 23. Focused regressions
+passed for an oversized claim that cannot trigger another capture, and for ordinary publication and
 Study Next/Answer with forecast staging reads denied. The saved apply lease
 is checked before converting its remaining duration.
 
@@ -232,9 +249,6 @@ The qualified debug server and worker binary SHA-256 is
 The built app bundle SHA-256 is
 `8f816e9d80d6395fd53406c408b5301792813accac0b5b9567d70bb896b7d055`.
 
-At integration, Tempo main used schema 23 and the installed service used schema 21.
-Before a managed cutover, archive the old forecast files with the stopped
-backup and reconfirm the migration number against any intervening merge.
 The held-handoff test held socket delivery. The staging process test
 interrupted a batch and exercised restart and exact resumption.
 
@@ -243,8 +257,8 @@ interrupted a batch and exercised restart and exact resumption.
 [Tempo #148](https://github.com/tempo-v2/tempo/pull/148) at
 `9b7f105cee87596dde44f2a6429498211630bba8` adds post-answer review,
 replacement and removal of an opening reply directly from Study.
-The candidate uses schema 21 and packaged Core 0.2.2. The installed
-predecessor is Tempo `5ca62757876449a59f554f0da05b853fa8537699`.
+The candidate used schema 21 and packaged Core 0.2.2. Its installed
+predecessor was Tempo `5ca62757876449a59f554f0da05b853fa8537699`.
 [Planning #124](https://github.com/tempo-v2/.planning/pull/124) records
 that installation.
 
@@ -281,16 +295,16 @@ and vendored Core 0.2.2 with the existing Answer and scheduling behavior.
   `2b0f4af34a93bf46e5947d30e8c09e64aea7189cc9df0a784d2ee07757bf4f57`.
   Its packaged app asset SHA-256 is
   `230668f79e94c144efbb67b906706adc84e284d0a30e2b336f1eee0d9d2028ee`.
-  The installed release is recorded below.
+  Its installation receipt is in the predecessor ledger above.
 
-## Installed Lean schema 20 with the daily queue
+## Prior Lean schema 20 installation with the daily queue
 
 [Tempo #142](https://github.com/tempo-v2/tempo/pull/142) merged at
 `9ac6752731687e7089769c8754e01c70ba422847`. The merge tree matches fresh
 Astra's cleared revision. [Planning #118](https://github.com/tempo-v2/.planning/pull/118)
 merged at `94310e9512dc455e8873a9f4335736146d709b0c`.
 The registered serving process, tactic worker, and independent Daily Queue
-worker run the merged release. The [assembly manifest](current-assembly.json)
+worker ran the merged release. The [historical assembly manifest](https://github.com/tempo-v2/.planning/blob/5f8f10739fe08f714538408530c0daa9b1533cfa/plans/usable-release/current-assembly.json)
 records their hashes, process IDs, and the stopped rollback backup.
 
 The migration preserved all 236,314 rows from 45 predecessor tables and
@@ -329,8 +343,8 @@ is recorded in [Planning #122](https://github.com/tempo-v2/.planning/pull/122).
   The built app asset SHA-256 is
   `230668f79e94c144efbb67b906706adc84e284d0a30e2b336f1eee0d9d2028ee`.
 
-The schema-21 candidate is published for review. The live release remains
-on schema 20.
+The board audio release shipped the schema-21 daily Study mix. Its installation
+receipt is in the predecessor ledger above.
 
 ## Lean daily queue candidate
 
