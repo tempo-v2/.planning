@@ -1,6 +1,6 @@
 # Tempo V2 usable release
 
-## Qualified opening Study automatic advance
+## Installed opening Study automatic advance
 
 [Tempo #163](https://github.com/tempo-v2/tempo/pull/163) merged as
 `881e371b5f729a77c0f1f4a60e7b1b38d390d720`. Astra cleared `373000e9c44e6c3bc17064d713069a8a7e3178a7` and tree
@@ -17,6 +17,13 @@ corrected completion, title changes, marked review, lost responses, and
 reload recovery through the exact dataset-scoped continuation. The mounted
 checks used disposable data. [Planning #159](https://github.com/tempo-v2/.planning/pull/159)
 extended managed read-back to verify an active opening run and revision.
+
+[Planning #160](https://github.com/tempo-v2/.planning/pull/160)
+pinned the staged assets. Managed start rehearsed the release and preserved
+428,951 rows in 91 tables. The verified backup is
+`20261129T214603.689440Z-before-managed-cutover/tempo.sqlite3`. The desktop and private modules, both
+workers, dataset, and Study read-back matched the activated release.
+Physical iPhone behavior remains unobserved.
 
 ## Installed rooted daily opening Study
 
