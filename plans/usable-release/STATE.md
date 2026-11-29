@@ -1,5 +1,42 @@
 # Tempo V2 usable release
 
+## Continuous daily opening reviews
+
+[Tempo #160](https://github.com/tempo-v2/tempo/pull/160) merged as
+`0e62f577803199e553134a31c2ce084afcafc5c3`. Astra cleared the exact
+head `20651697c9863966bad716ce2761daddd6b185a1` and tree
+`3fcd79ddbeb56d1832517bcf219c57f4bff93f96` against installed
+schema-31 Tempo `e4fe025ac8894a07608aa9cfda4669076f61b800`. The
+[hosted Lean gate](https://github.com/tempo-v2/tempo/actions/runs/46275619842)
+passed. The schema-32 candidate prepares bounded
+segments from saved repertoire routes. Daily Study holds original
+position obligations until each result is accepted. A correct non-due
+recall advances only the line. An eligible miss uses the ordinary Again
+transition. Correction and explicit replay are ungraded. Desktop marks
+for repertoire editing resolve at the completed line's accepted move.
+
+| Handoff cases | Qualification evidence |
+| --- | --- |
+| A01–A07, A09–A15 | The same saved Wayward Queen route in a disposable schema-31 copy issued separate predecessor attempts. The candidate issued a continuous Black line with three independent Good grades and two non-due recalls. Legal fixtures cover Black-to-move FEN and training start, castling, promotion, en passant, branching, transposition identity, deterministic caps and cursor resume. The addressed writer denies card-title reads. A committed single-card fixture omitted a prefix containing an unresolved original. A08 repeated positions have legal/prerequisite and planner coverage. |
+| B01–B14 | SQLite and mounted Study exercised due and non-due misses, distinct ordinary Again ownership, current-only Reveal, rejected illegal moves, feedback-only correction, alternative-route acceptance and suffix release. Mounted replay took both correct and incorrect actions. The queued ordinary retry remained issuable after practice and survived rollover. Existing Repeat/FSRS and allowance tests cover the unchanged ordinary paths. |
+| C01–C18 | Exact accepted responses and undelivered commands, transaction rollback after a forced receipt failure, answer/leave races, correction reopen, active-target external conflicts, future Again invalidation, partial release, a carried run, next-day exposure, obsolete generations and dataset fencing were exercised in disposable data. The saved-route probe exercised retirement after issue and schedule drift before the future prompt. |
+| D01–D15 | Six held reviews remained counted until acceptance; a real Again placement used the updated mix to reserve a fresh card once. Chrome desktop and private WebKit exercised uninterrupted board progression, uncertain delivery, malformed grade/continuation receipts, retry of only Advance, action-scoped edit, and ungraded replay. Chrome instrumentation checked the opponent cue before automatic continuation. A held SQLite writer returned an error and the same command later settled once. Predecessor replay and migration checks compared retained authoritative rows. |
+
+The 100-to-1,000 unrelated-record fixture reported identical SQLite work
+for the addressed operations. It measured 1,515 VM instructions for Next,
+104 for Current and 1,113 for Answer, with authorizers denying unrelated
+source reads. These are fixture instruction counts. The browser signal
+orders cue playback and continuation in an instrumented audio context.
+Physical iPhone use, audio-device timing, and a sustained load benchmark
+are outside these observations.
+
+The two-writer race exercised Answer against Leave. Conflicting and exact
+replayed Answers exercised the same revision fence. Original due and later
+retry ownership were tested through issuance, cancellation, version drift
+and two study days. Older-generation reclamation evidence includes the
+queue's existing prune tests. The focused grouped suite exercises bounded
+release, replay and rollover with a live claim.
+
 ## Installed metered SQLite reader setup
 
 [Tempo #161](https://github.com/tempo-v2/tempo/pull/161) merged as

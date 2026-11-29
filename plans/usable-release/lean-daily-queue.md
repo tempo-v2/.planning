@@ -135,3 +135,21 @@ another card when that exact target or its Learning basis becomes stale.
 Partial backfill progress is durable. Accepted outcomes share the Learning
 and queue transaction with the corresponding receipt. Settings owns the
 forward opt-in. Merely importing a game remains independent of the result.
+
+## Grouped due opening reviews
+
+Queue groups only fresh ordinary due opening positions with a legal authored
+continuation. Existing introductions, committed work, tactics and explicit
+packs keep their own paths. A group keeps the original review rows counted
+while it holds claims so a six-position line remains six scheduled reviews
+until their individual results settle.
+
+Every accepted original grouped grade adds the rounded introduction share
+from the pre-consumption remaining review and ready-new counts. It spends
+no introduction credit. The ordinary chooser still applies the saved
+day-dependent threshold and spends credit only when it selects an
+introduction. Apply the grouped delta before shared Again placement can
+reserve fresh filler. A genuine later retry owns one ordinary deck or
+deferred obligation. Extra recall, ungraded practice and exact replay
+contribute zero review credit. The line finishes ahead of the committed
+deck, whose spacing is measured in its own entries.
