@@ -9,7 +9,7 @@ This contract follows the accepted daily queue implementation plan, Lean schema 
 | Estimate opening encounter, independent daily worker | Root at a standard game. Weight colors equally and active repertoires equally within each color. Multiply Maia opponent probabilities on distinct authored histories under saved learner play. An unambiguous authored context prefix can continue the forecast. Sum first encounters, including transposed routes, without renormalizing omitted play. Return typed unscored facts for unsupported roots, ambiguity or a horizon cutoff. | Model and authored basis are versioned. The forecast consumes the full active authored reply set. The server addresses the worker to its captured day and the worker declares its model profile. No Learning, Games, reports or browser state may influence the request. Use Maia-3 5M at 1500/1500 and pinned weights, one shared physical Maia slot, two CPU threads, 200 plies, 300 seconds including admission and reaping, and separate 32 MiB input/output limits. |
 | Materialize daily work, Queue and Store | Build a complete fallback opening order from the latest compatible complete ranking, with stable Standard tail and Standard bootstrap. Standard uses its existing stable order. Tactics place eligible captures ahead of ordinary unseen tactics. Queue selects up to the allowance in each kind, using a valid dependency route and charging planned ancestors against the same opening cap. | One published plan with independently ready due, tactics and opening lanes. Stage bounded rows, then fence and flip the head. A matching fresh daily result may reorder only uncommitted opening slots once. Persist the producer’s model profile with each complete order. A crash, timeout, or stale result leaves the last compatible order available on this and later days. Coverage Apply can reorder outstanding frozen due work through its separate existing owner. |
 | Prioritize explicit puzzle captures, Tactics and Queue | An accepted Capture records stable capture order for an eligible unseen tactic. The next normal tactic rebuild selects eligible captures oldest first within the remaining daily tactic allowance, including captures saved after the day’s ordinary availability cutoff. | Preserve the schedule-version cutoff, issued and reserved work, the due cohort and the review–introduction mix. Repeated capture of an unseen puzzle preserves its order. Recapturing a learned puzzle preserves its schedule. Titles, URLs and import formats have no effect on priority. |
-| Consume prepared work, Study and Queue | Resume active first, then committed work, then the fresh mix of frozen due work and ready introductions. Keep each lane’s rank and the existing kind alternation within the chosen group. An unavailable lane leaves other eligible work available. A route edit revalidates any unissued opening filler in the deck. Revocation retains that day’s charge and leaves issued attempts and Again obligations intact. Charge at first issue or reservation. Unissued carryover takes allowance before fresh slots. Accepted parent exposure can unlock selected descendants the same day. | At most 32 candidate checks and one definition hydration. No PGN, modeling, reports, Games, whole-catalog lookups or second live selector in Next or repeat fill. Missing work is typed preparing. A sufficient committed deck can place a repeat while an unrelated lane prepares. A valid Answer saves its original receipt and repeat draw even if placement is deferred. Exact replay adds no effects. |
+| Consume prepared work, Study and Queue | Resume active first, then committed work, then the fresh mix of frozen due work and ready introductions. Keep each lane’s rank and the existing kind alternation within the chosen group. An unavailable lane leaves other eligible work available. A route edit revalidates any unissued opening filler in the deck. Revocation retains that day’s charge and leaves issued attempts and Again obligations intact. Charge at first issue or reservation. Unissued carryover takes allowance before fresh slots. Accepted parent exposure can unlock selected descendants the same day. | An ordinary card hydrates one definition. Rooted openings use the addressed route budget below. No PGN, modeling, reports, Games, whole-catalog lookups or second live selector in Next or repeat fill. Missing work is typed preparing. A sufficient committed deck can place a repeat while an unrelated lane prepares. A valid Answer saves its original receipt and repeat draw even if placement is deferred. Exact replay adds no effects. |
 | Read daily status, UI and Queue | Today's remaining reviews and new work, preparation and opening ranking source. | A passive read cannot start work, change allowance or gate acceptance. Explicit Lichess pack study remains independent. |
 
 The capture priority rule comes from the accepted Lean Capture release.
@@ -136,20 +136,27 @@ Partial backfill progress is durable. Accepted outcomes share the Learning
 and queue transaction with the corresponding receipt. Settings owns the
 forward opt-in. Merely importing a game remains independent of the result.
 
-## Grouped due opening reviews
+## Rooted opening exercises
 
-Queue groups only fresh ordinary due opening positions with a legal authored
-continuation. Existing introductions, committed work, tactics and explicit
-packs keep their own paths. A group keeps the original review rows counted
-while it holds claims so a six-position line remains six scheduled reviews
-until their individual results settle.
+Queue selects fresh ordinary openings through the normal due and new mix.
+A prepared authored route can combine compatible due obligations and
+guided introductions already selected for today. The learner starts from
+the saved root. After the last eligible target, the exercise can finish.
+Committed deck work, preexisting attempts and explicit packs retain their
+existing paths.
 
-Every accepted original grouped grade adds the rounded introduction share
-from the pre-consumption remaining review and ready-new counts. It spends
-no introduction credit. The ordinary chooser still applies the saved
-day-dependent threshold and spends credit only when it selects an
-introduction. Apply the grouped delta before shared Again placement can
-reserve fresh filler. A genuine later retry owns one ordinary deck or
-deferred obligation. Extra recall, ungraded practice and exact replay
-contribute zero review credit. The line finishes ahead of the committed
-deck, whose spacing is measured in its own entries.
+Keep each original due row counted while held. Hold up to six exact
+claims per window. Apply the rounded introduction share to every accepted
+original before shared Again placement can reserve new filler. A guided
+introduction spends Queue's credit and consumes its slot when issued.
+Accepting its first Good or Again can unlock the next selected child.
+The future child keeps its prerequisite and allowance checks until issue.
+
+The active exercise stays ahead of the committed deck. When real repeat
+filler could take unheld work from its next window, defer placement while
+preserving the repeat identity and its original draw. A later Again retry
+is a separate obligation. Independently keep the next local Study day's
+requirement after an opening Study Again, even after a successful same-day
+retry. A subsequent Study assessment of the exact issued reply can settle
+that dated requirement. Recall success, correction and explicit practice
+have zero review or introduction credit.
