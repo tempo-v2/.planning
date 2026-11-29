@@ -1,5 +1,23 @@
 # Tempo V2 usable release
 
+## Qualified opening Study automatic advance
+
+[Tempo #163](https://github.com/tempo-v2/tempo/pull/163) merged as
+`881e371b5f729a77c0f1f4a60e7b1b38d390d720`. Astra cleared `373000e9c44e6c3bc17064d713069a8a7e3178a7` and tree
+`0a150eb9a9266acf89564352250e80dbed0d798e`. The [hosted Lean gate](https://github.com/tempo-v2/tempo/actions/runs/46313580874)
+passed. The release uses SQLite schema 33 and Core Components 0.2.2.
+
+Opening Study hides in-line move and review totals. Completed lines pause
+briefly before loading the next prepared card. A marked desktop review can
+hold the transition. The browser retains the accepted Leave identity until
+Next resolves and waits for visible Study before issuing new work.
+
+Disposable desktop Chromium and private mobile WebKit exercised blind and
+corrected completion, title changes, marked review, lost responses, and
+reload recovery through the exact dataset-scoped continuation. The mounted
+checks used disposable data. [Planning #159](https://github.com/tempo-v2/.planning/pull/159)
+extended managed read-back to verify an active opening run and revision.
+
 ## Installed rooted daily opening Study
 
 [Tempo #162](https://github.com/tempo-v2/tempo/pull/162) merged as
