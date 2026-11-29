@@ -1,5 +1,29 @@
 # Tempo V2 usable release
 
+## Installed metered SQLite reader setup
+
+[Tempo #161](https://github.com/tempo-v2/tempo/pull/161) merged as
+`e4fe025ac8894a07608aa9cfda4669076f61b800`. The independently reviewed tree
+`39670b1ef15882a5f0888b3c6c611957b3bde217` serves schema 31 with Core Components 0.2.2.
+This release retains the Study context and route boundaries from
+[Tempo #159](https://github.com/tempo-v2/tempo/pull/159).
+
+SQLite now applies the same foreign-key and trusted-schema policies through
+connection configuration. The regression measured zero setup VM callbacks
+and checked both flags. The [hosted Lean gate](https://github.com/tempo-v2/tempo/actions/runs/46274025640),
+the locked native suite and strict Clippy passed. On the staged executable,
+Games SQL exhaustion returned the authorized base context. Exact Answer
+replay and Next preserved one Learning result. SQLite interrupts at VM
+checkpoints. An independent synthetic recursive query measured three more VM
+instructions than the callback count at interruption.
+
+[The staged release pin](https://github.com/tempo-v2/.planning/pull/153) matched the serving package. Managed
+cutover rehearsed migration and preserved 381,507 rows across
+72 predecessor tables and Study attempt 1689. The stopped backup is
+`20261129T144307.682847Z-before-managed-cutover/tempo.sqlite3`. Live checks matched all 25 artifact
+hashes, the server and both worker processes, desktop and private Study counts,
+private route exclusions, and an authorized completed opening context.
+
 ## Installed Study context isolation and HTTP storage boundaries
 
 [Tempo #159](https://github.com/tempo-v2/tempo/pull/159) merged as
