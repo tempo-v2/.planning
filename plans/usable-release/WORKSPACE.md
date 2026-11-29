@@ -49,9 +49,15 @@ migration. A failed atomic migration leaves the predecessor database in place.
 Before restoring an upgraded database, recovery takes the exclusive database
 lock and verifies that the predecessor rows and retained attempt still match
 the stopped backup. Once an upgraded service may have accepted work, recovery
-retains the migrated database and the cutover journal. After boot, the Study
-read-back records the retained and observed active attempts. An advance
-during verification requires the retained attempt's durable result.
+retains the migrated database and the cutover journal. During disposable
+startup and after boot, each Study verification probe compares one read of
+`/api/study` with the indexed Study rows in a read-only SQLite snapshot. The
+installer records ordinary attempts and opening-line run, revision and phase
+separately. An ordinary advance requires the retained attempt's durable
+result. An opening-line advance requires a higher persisted revision and the
+command receipt for the exact retained run and revision. Leaving or replacing
+that run also requires its final Leave or Repeat receipt. A changing view is
+retried within the existing readiness poll.
 
 ### Development
 

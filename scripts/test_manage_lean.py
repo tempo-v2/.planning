@@ -360,6 +360,221 @@ class ManagedLeanTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "lost its retained attempt"):
                     host.observed_study(self.installation.database, self.identity)
 
+    def opening_study_tables(self, db):
+        db.executescript("""
+            CREATE TABLE opening_line_run (
+                id INTEGER PRIMARY KEY, day TEXT NOT NULL, segment TEXT NOT NULL CHECK(json_valid(segment)),
+                practice INTEGER NOT NULL CHECK(practice IN (0,1)),
+                cursor INTEGER NOT NULL DEFAULT 0 CHECK(cursor BETWEEN 0 AND 12),
+                revision INTEGER NOT NULL DEFAULT 0,
+                phase TEXT NOT NULL DEFAULT 'prompt'
+                    CHECK(phase IN ('prompt','accepted','correction','complete','changed','closed')),
+                feedback TEXT CHECK(feedback IS NULL OR json_valid(feedback)),
+                assessment INTEGER REFERENCES attempts(id),
+                role TEXT CHECK(role IN ('scheduled','recall','rehearsal'))
+            ) STRICT;
+            CREATE TABLE opening_line_current (
+                singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                run INTEGER NOT NULL UNIQUE REFERENCES opening_line_run(id)
+            ) STRICT;
+            CREATE TABLE opening_line_receipt (
+                run INTEGER NOT NULL REFERENCES opening_line_run(id), revision INTEGER NOT NULL,
+                action TEXT NOT NULL, reply TEXT NOT NULL CHECK(length(CAST(reply AS BLOB)) <= 32768),
+                PRIMARY KEY(run,revision)
+            ) STRICT;
+            PRAGMA user_version=32;
+        """)
+
+    def study_database(self, schema=33, active=None):
+        database = self.installation.database
+        with closing(sqlite3.connect(database)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=31;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES ('retained');
+                CREATE TABLE study (singleton INTEGER PRIMARY KEY, active INTEGER REFERENCES attempts(id));
+                CREATE TABLE attempts (id INTEGER PRIMARY KEY, result TEXT);
+                INSERT INTO attempts VALUES (1,NULL),(2,NULL);
+            """)
+            db.execute("INSERT INTO study VALUES (1,?)", (active,))
+            if schema >= 32:
+                self.opening_study_tables(db)
+                db.executescript("""
+                    INSERT INTO opening_line_run(id,day,segment,practice,revision,phase)
+                        VALUES (1,'2026-11-29','null',0,15,'complete');
+                    INSERT INTO opening_line_current VALUES (1,1);
+                """)
+                if schema == 33:
+                    db.execute("PRAGMA user_version=33")
+        return database
+
+    def opening_view(self, run=1, revision=15, phase="complete"):
+        return {"dataset": "retained", "kind": "opening", "activity_mode": "opening_line", "attempt": run,
+                "opening": {"run": run, "revision": revision, "phase": phase}}
+
+    def observe_study(self, expected, view):
+        with patch.object(host, "get", return_value=(200, json.dumps(view).encode())) as get:
+            observed = host.observed_study(self.installation.database, expected)
+            get.assert_called_once_with("/api/study", host.PORT)
+            return observed
+
+    def test_completed_opening_line_is_retained_in_the_backup_and_study_readback(self):
+        database = self.study_database(schema=32)
+        after = self.workspace / "after.sqlite3"
+        host.sqlite_backup(database, after)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("PRAGMA user_version=33")
+        opening = {"run": 1, "revision": 15, "phase": "complete"}
+        expected = {"schema": 32, "dataset": "retained", "active": None, "opening_line": opening}
+        self.assertEqual(host.identity(database), expected)
+        self.assertEqual(host.compare_database(database, after, 33)["retained_opening_line"], opening)
+
+        def addressed_reader(path):
+            db = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, cached_statements=0)
+
+            def authorize(action, table, column, *_):
+                forbidden = {("opening_line_run", "segment"), ("opening_line_run", "feedback"),
+                             ("opening_line_receipt", "reply")}
+                return (sqlite3.SQLITE_DENY if action == sqlite3.SQLITE_READ and (table, column) in forbidden
+                        else sqlite3.SQLITE_OK)
+
+            db.set_authorizer(authorize)
+            return db
+
+        with patch.object(host, "read_db", side_effect=addressed_reader):
+            self.assertEqual(self.observe_study(expected, self.opening_view()),
+                             {"retained_attempt": None, "observed_active_attempt": None,
+                              "retained_opening_line": opening, "observed_opening_line": opening})
+
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("UPDATE opening_line_run SET revision=16 WHERE id=1")
+        with self.assertRaisesRegex(ValueError, "changed dataset or active Study identity"):
+            host.compare_database(database, after, 33)
+
+    def test_identity_pins_ordinary_and_opening_line_state_in_one_snapshot(self):
+        database = self.study_database()
+        host.enable_wal(database)
+        before = host.identity(database)
+        read_db = host.read_db
+
+        def commit_after_ordinary_read(statement):
+            if "FROM opening_line_current" in statement:
+                with closing(sqlite3.connect(database)) as db, db:
+                    db.execute("UPDATE study SET active=1")
+                    db.execute("DELETE FROM opening_line_current")
+                    db.execute("UPDATE opening_line_run SET revision=16,phase='closed' WHERE id=1")
+                    db.execute("INSERT INTO opening_line_receipt VALUES (1,15,'{\"kind\":\"leave\"}','null')")
+
+        def read_during_commit(path):
+            db = read_db(path)
+            db.set_trace_callback(commit_after_ordinary_read)
+            return db
+
+        with patch.object(host, "read_db", side_effect=read_during_commit):
+            self.assertEqual(host.identity(database), before)
+        self.assertEqual(host.identity(database), {"schema": 33, "dataset": "retained", "active": 1})
+
+    def test_opening_line_namespace_and_ordinary_attempt_are_checked_independently(self):
+        database = self.study_database(active=1)
+        expected = host.identity(database)
+        line = self.opening_view()
+        ordinary = {"dataset": "retained", "kind": "tactic", "activity_mode": "single_answer", "attempt": 1}
+        for wrong in (ordinary, {**line, "kind": "tactic"}, {**line, "attempt": 2},
+                      self.opening_view(run=2), self.opening_view(revision=14), self.opening_view(phase="prompt"),
+                      {**line, "opening": {**line["opening"], "run": True}}, None):
+            with self.subTest(wrong=wrong):
+                self.assertIsNone(self.observe_study(expected, wrong))
+        self.assertEqual(self.observe_study(expected, line)["observed_active_attempt"], 1)
+
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("UPDATE study SET active=2")
+        with self.assertRaisesRegex(ValueError, "attempt.*without a durable result"):
+            self.observe_study(expected, line)
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("UPDATE attempts SET result='accepted' WHERE id=1")
+        self.assertEqual(self.observe_study(expected, line)["observed_active_attempt"], 2)
+
+    def test_opening_line_progress_requires_an_exact_receipt_and_increasing_revision(self):
+        database = self.study_database()
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("UPDATE opening_line_run SET phase='accepted' WHERE id=1")
+        expected = host.identity(database)
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("UPDATE opening_line_run SET revision=16,phase='prompt' WHERE id=1")
+            db.execute("INSERT INTO opening_line_run(id,day,segment,practice) VALUES (2,'2026-11-29','null',0)")
+            db.executemany("INSERT INTO opening_line_receipt VALUES (?,?,'{\"kind\":\"advance\"}','null')",
+                           [(1, 14), (2, 15)])
+        progressed = self.opening_view(revision=16, phase="prompt")
+        with self.assertRaisesRegex(ValueError, "opening line.*without a durable command"):
+            self.observe_study(expected, progressed)
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("INSERT INTO opening_line_receipt VALUES (1,15,'{\"kind\":\"advance\"}','null')")
+        observed = self.observe_study(expected, progressed)
+        self.assertEqual(observed["retained_opening_line"], expected["opening_line"])
+        self.assertEqual(observed["observed_opening_line"], progressed["opening"])
+
+        for revision in (14, 15):
+            with self.subTest(revision=revision):
+                with closing(sqlite3.connect(database)) as db, db:
+                    db.execute("UPDATE opening_line_run SET revision=? WHERE id=1", (revision,))
+                with self.assertRaisesRegex(ValueError, "opening line.*without a durable command"):
+                    self.observe_study(expected, self.opening_view(revision=revision, phase="prompt"))
+
+    def test_opening_line_close_and_next_require_the_retained_command(self):
+        database = self.study_database()
+        expected = host.identity(database)
+        ordinary = {"dataset": "retained", "kind": "tactic", "activity_mode": "full_line", "attempt": 1}
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("UPDATE opening_line_run SET revision=16,phase='closed' WHERE id=1")
+            db.execute("DELETE FROM opening_line_current WHERE singleton=1")
+            db.execute("UPDATE study SET active=1")
+        self.assertIsNone(self.observe_study(expected, self.opening_view()))
+        with self.assertRaisesRegex(ValueError, "opening line.*without a durable command"):
+            self.observe_study(expected, ordinary)
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("INSERT INTO opening_line_receipt VALUES (1,15,'{\"kind\":\"leave\"}','null')")
+        observed = self.observe_study(expected, ordinary)
+        self.assertIsNone(observed["observed_opening_line"])
+        self.assertEqual(observed["observed_active_attempt"], 1)
+
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("UPDATE study SET active=NULL")
+        self.assertIsNone(self.observe_study(expected, None)["observed_opening_line"])
+
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("INSERT INTO opening_line_run(id,day,segment,practice) VALUES (2,'2026-11-29','null',0)")
+            db.execute("INSERT INTO opening_line_current VALUES (1,2)")
+        next_line = self.opening_view(run=2, revision=0, phase="prompt")
+        self.assertEqual(self.observe_study(expected, next_line)["observed_opening_line"], next_line["opening"])
+
+    def test_replacing_a_completed_opening_line_requires_the_repeat_command(self):
+        database = self.study_database()
+        expected = host.identity(database)
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("UPDATE opening_line_run SET revision=17 WHERE id=1")
+            db.execute("INSERT INTO opening_line_run(id,day,segment,practice) VALUES (2,'2026-11-29','null',1)")
+            db.execute("UPDATE opening_line_current SET run=2")
+            db.execute("INSERT INTO opening_line_receipt VALUES (1,15,'{\"kind\":\"advance\"}','null')")
+        next_line = self.opening_view(run=2, revision=0, phase="prompt")
+        with self.assertRaisesRegex(ValueError, "opening line.*without a durable command"):
+            self.observe_study(expected, next_line)
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("INSERT INTO opening_line_receipt VALUES (1,16,'{\"kind\":\"repeat\"}','null')")
+        self.assertEqual(self.observe_study(expected, next_line)["observed_opening_line"], next_line["opening"])
+
+    def test_pre_opening_schema_migrates_and_retains_the_ordinary_readback_shape(self):
+        database = self.study_database(schema=31, active=1)
+        after = self.workspace / "after.sqlite3"
+        host.sqlite_backup(database, after)
+        with closing(sqlite3.connect(after)) as db, db:
+            self.opening_study_tables(db)
+        expected = {"schema": 31, "dataset": "retained", "active": 1}
+        self.assertEqual(host.identity(database), expected)
+        self.assertNotIn("retained_opening_line", host.compare_database(database, after, 32))
+        self.assertEqual(self.observe_study(expected, {"dataset": "retained", "attempt": 1}),
+                         {"retained_attempt": 1, "observed_active_attempt": 1})
+
     def test_rehearsal_keeps_the_snapshot_file_when_live_games_reclaim_it(self):
         source = self.workspace / "live.sqlite3"
         backup = self.workspace / "copy.sqlite3"
