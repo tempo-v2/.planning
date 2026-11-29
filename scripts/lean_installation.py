@@ -109,7 +109,8 @@ def identity(path):
 
 
 def compare_database(before, after, schema):
-    expected = {**identity(before), "schema": schema}
+    predecessor = identity(before)
+    expected = {**predecessor, "schema": schema}
     require(identity(after) == expected, "Migration changed dataset or active Study identity")
     with closing(read_db(after)) as db:
         require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
@@ -126,12 +127,32 @@ def compare_database(before, after, schema):
                                 for col in db.execute(f"PRAGMA predecessor.table_info({table})"))
             old = f"SELECT {columns} FROM predecessor.{table}"
             new = f"SELECT {columns} FROM main.{table}"
-            for left, right in ((old, new), (new, old)):
-                require(db.execute(f"SELECT 1 FROM ({left} EXCEPT {right}) LIMIT 1").fetchone() is None,
+            retained = old
+            if 23 <= predecessor["schema"] < 30 <= schema:
+                # Schema 30 adds only the exact full-line bindings and routes
+                # addressable by accepted Capture receipts.
+                capture_rows = {
+                    "lichess_cards": (
+                        "SELECT 'capture:' || r.card_id, '1', r.card_id "
+                        "FROM predecessor.tactic_capture_receipts r"
+                    ),
+                    "lichess_versions": (
+                        "SELECT 'capture:' || r.card_id, '1', c.fen, json_extract(t.route, '$.moves') "
+                        "FROM predecessor.tactic_capture_receipts r "
+                        "JOIN predecessor.cards c ON c.id=r.card_id "
+                        "JOIN predecessor.tactics t ON t.id=r.card_id"
+                    ),
+                }
+                if name in capture_rows:
+                    retained = f"{old} UNION {capture_rows[name]}"
+            for left, right in ((retained, new), (new, retained)):
+                difference = f"SELECT * FROM ({left}) EXCEPT SELECT * FROM ({right})"
+                require(db.execute(f"SELECT 1 FROM ({difference}) LIMIT 1").fetchone() is None,
                         f"Retained rows differ in {name}")
             rows, = db.execute(f"SELECT count(*) FROM ({old})").fetchone()
-            require(db.execute(f"SELECT count(*) FROM ({new})").fetchone() == (rows,),
-                    f"Retained row count differs in {name}")
+            require(db.execute(f"SELECT count(*) FROM ({new})").fetchone()
+                    == db.execute(f"SELECT count(*) FROM ({retained})").fetchone(),
+                    f"Unexpected row count in {name}")
             count += rows
     return {"predecessor_tables": len(tables), "predecessor_rows": count,
             "retained_study_attempt": expected["active"]}
