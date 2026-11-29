@@ -2,8 +2,10 @@
 
 
 Before refreshing an assembled workspace's copy of `AGENTS.md`, preserve applicable
-workspace-specific instructions in `AGENTS.local.md` and read that companion
-with the tracked guidance. The root copy matches
+workspace-specific additions in `AGENTS.local.md` and read that companion
+with the tracked guidance. Archive superseded instructions separately. The
+tracked guidance and the accepted release contract govern ownership, behavior
+and applicable checks. The root copy matches
 `.planning/agent-guidance/AGENTS.md` byte for byte. Check it with
 `python3 .planning/scripts/check_guidance_identity.py AGENTS.md`.
 
