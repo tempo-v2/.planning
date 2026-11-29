@@ -1,5 +1,12 @@
 # Tempo workspace and development
 
+
+Before refreshing an assembled workspace's copy of `AGENTS.md`, preserve applicable
+workspace-specific instructions in `AGENTS.local.md` and read that companion
+with the tracked guidance. The root copy matches
+`.planning/agent-guidance/AGENTS.md` byte for byte. Check it with
+`python3 .planning/scripts/check_guidance_identity.py AGENTS.md`.
+
 ## Tempo Lean
 
 The [assembly manifest](current-assembly.json) records the observed managed

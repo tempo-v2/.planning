@@ -115,8 +115,8 @@ cancellation, invalidation, and the current page or selection.
 
 Each read family has one physical slot, immediate admission, zero SQLite
 lock wait, a 250 ms deadline through serialization, two million cumulative
-SQLite steps, and a 2 MiB JSON response limit. The existing Study context
-and opponent-move reads share their context slot. Busy, expired, and budget
+SQLite steps, and a 2 MiB JSON response limit. Study context and the optional opponent-move lookup use separate slots.
+Busy, expired, and budget
 failures return the existing typed unavailable reply. A cancelled caller
 does not free a running slot early. Archive pages keep 50 rows and opening
 and tactic pages keep 100. Game projections cap player labels at 256
@@ -314,3 +314,12 @@ retained ledger before explicitly preparing unresolved events again.
 | --- | --- | --- |
 | Answer and context, Study and Store | The addressed attempt's stored assessment kind, the existing activity surface, and the operation's existing identity and acceptance checks. | An external opening-miss assessment is rejected with the existing wrong-surface conflict. An ordinary Answer or exact replay uses Study and Learning state independently of opening-miss receipts. Titles, source evidence, and the state of the recovery worker do not determine the surface. Store records the kind at creation; the fenced migration backfills from retained unique assessment links and verifies the predecessor marker agrees in both directions. Existing IDs, outcomes and wire replies survive. |
 | Schedule book recovery, Games and application composition | The saved run, archive cursor and authoring basis, and the saved opt-in for automatic acceptance. | One separately scheduled worker owns recovery reads, computation and retries. Games import and comparison claim and publish their work independently. Recovery uses its existing 15-second turn, 32 MiB capture and page limits, and at most one outstanding proposal to the same application writer. Each recovery write turn has at most 128 trigger-inclusive effects and existing opening-miss acceptance retains its VM budget. Shutdown cancels unclaimed work and lets a claimed transaction resolve. Restart resumes the existing durable cursor and exact command. |
+
+
+## Study context isolation and HTTP storage access
+
+| Operation and owner | Authoritative inputs | Result, bounds and recovery |
+| --- | --- | --- |
+| Read completed Study context, Study | Addressed attempt, its stored assessment kind and completed result, and the issued opening context or source identity. | Establish eligibility before any Games lookup. Serialize the base context within the existing 250 ms read budget and 2 MiB reply limit. Preserve the existing response fields and wrong-surface decision. |
+| Enrich completed Study context, Games | The exact position, repertoire and answer version from that issued context. | Search the indexed mismatch projection with a distinct reader slot, zero SQLite lock wait, the remaining context deadline and at most 50 ms. A matching result can supply game, ply and played move. An absent, failed or unavailable lookup returns the authorized base response. The browser reads the preceding move independently. Neither read accepts or advances Study. |
+| Dispatch an interactive command or read, HTTP and application | The route's typed command or addressed query, with the existing dataset, attempt, day, version and receipt rules. | HTTP extracts a named operation and has no database callback. Application and persistence owners retain their existing writer admission, transactions and read budgets. Existing durable effects, replay and endpoint shapes apply. |
