@@ -342,6 +342,8 @@ First-blind exposure is scoped to the exact dataset, authoritative local day
 and card/answer identity. Daily queues, committed work, saved receipts and
 active or suspended lines retain their own lifetimes. Commands are limited
 to 16 KiB, accepted receipts to 32 KiB and writer turns to 128 attempted
-effects for the grouped operation. The new activity shares the existing
-writer, visibility and admission boundaries. Ordinary Study does not depend
+effects for the grouped operation. The required worker resumes captured route, anchor and setup proof cursors
+across work slices. A time-limited capture can publish safe direct-position
+work while grouping prepares under the same day and versions. The new
+activity shares the existing writer, visibility and admission boundaries. Ordinary Study does not depend
 on optional models, engine work or Games.
