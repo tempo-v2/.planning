@@ -1,6 +1,6 @@
 # Tempo V2 usable release
 
-## Continuous daily opening reviews
+## Installed continuous daily opening reviews
 
 [Tempo #160](https://github.com/tempo-v2/tempo/pull/160) merged as
 `0e62f577803199e553134a31c2ce084afcafc5c3`. Astra cleared the exact
@@ -36,6 +36,16 @@ retry ownership were tested through issuance, cancellation, version drift
 and two study days. Older-generation reclamation evidence includes the
 queue's existing prune tests. The focused grouped suite exercises bounded
 release, replay and rollover with a live claim.
+
+[Planning #155](https://github.com/tempo-v2/.planning/pull/155) pinned the
+reviewed stage. Managed start rehearsed the packaged migration and preserved
+381,507 rows in 72 predecessor tables.
+The stopped backup is `20261129T150143.377996Z-before-managed-cutover/tempo.sqlite3`.
+Read-back verified schema 32, the installed server and workers, the served
+desktop and private Tailscale assets and the matching active Study attempt
+1689. The required worker published completed
+grouping generation 4 and reported Study ready. The grouped grading and
+practice demonstration used disposable data.
 
 ## Installed metered SQLite reader setup
 
