@@ -3,22 +3,22 @@
   "repository": "tempo-v2/tempo",
   "core_version": "0.2.2",
   "installed": {
-    "commit": "87279adeb703f1cca20094923e9318e4efee78a7",
-    "previous_commit": "7a733324f29129736cdc059860674cdf76213aad",
-    "pull_request": "https://github.com/tempo-v2/tempo/pull/157",
-    "reviewed_tree": "4580119bcc29685d58d55e7b3d24a937e0d09ad5",
-    "binary_sha256": "335441ba156bb177a1f077b08bb1ee278b6a6a896b6a5857a84784fedf3b1534",
+    "commit": "ba3348c6adfec4875f5f0cc43d19ab556c17239b",
+    "previous_commit": "87279adeb703f1cca20094923e9318e4efee78a7",
+    "pull_request": "https://github.com/tempo-v2/tempo/pull/158",
+    "reviewed_tree": "eb986e502adb8989494b44b0f30fd17a2fec4396",
+    "binary_sha256": "0b6a2ff3c9408f9abd102edf280259be74720ba29ffbfce4cb564eb35da21168",
     "assets": {
-      "index.html": "317936583b89caa58bac4563a503eaa61bf6821cd8984160cebaf134ef9bac3b",
-      "assets/app.js": "5dd1f48aaed6bbb2126dc42dd76b12e0042de8e4a7028965f97a25dc6e92d670",
+      "index.html": "bb0d2e355aa57ebb9a7dc86795a0307dfc707272b6ad5225adcde513a1a29ce3",
+      "assets/app.js": "c256ecb0f6bfb35bf493e54f7c1cd9fc2af62dc850f508a06404cae1a1f1f427",
       "assets/app.css": "5c3a78746252fcf00840819885770b03e087530fcc9622a3748aa94885c775e1"
     },
     "private_web": {
       "origin": "https://andrews-macbook-air.tail925a84.ts.net:10000",
       "listener": "127.0.0.1:41824",
-      "html_sha256": "411b856139d825a7a9c1deb7d905fa2ec6dfa01a1714edc0b0db0c647ca3271e"
+      "html_sha256": "c1c2fcceac84e502530b700ec6ae52054249e4f034b2db1e2652408864e07254"
     },
-    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261129T104001.321914Z-before-managed-cutover/tempo.sqlite3",
+    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261129T121831.814782Z-before-managed-cutover/tempo.sqlite3",
     "tactic_worker": {
       "label": "com.tempo-v2.lean.tactics",
       "binary_sha256": "490b7113b65a500b8b14a27895554743e5d5c147698e0f7e1e2080346005e0cc",
@@ -26,20 +26,20 @@
       "activation_counts": {
         "kept": 1517,
         "narrowed": 66,
-        "published": 3,
-        "rejected_unpublished": 1,
+        "published": 14,
+        "rejected_unpublished": 4,
         "removed": 719,
         "retrying": 3,
         "unresolved": 3
       },
-      "verified_pid": 14609,
-      "release": "87279adeb703f1cca20094923e9318e4efee78a7"
+      "verified_pid": 16870,
+      "release": "ba3348c6adfec4875f5f0cc43d19ab556c17239b"
     },
     "daily_queue_worker": {
       "label": "com.tempo-v2.lean.daily-queue",
-      "release": "87279adeb703f1cca20094923e9318e4efee78a7",
-      "verified_pid": 14611,
-      "binary_sha256": "335441ba156bb177a1f077b08bb1ee278b6a6a896b6a5857a84784fedf3b1534"
+      "release": "ba3348c6adfec4875f5f0cc43d19ab556c17239b",
+      "verified_pid": 16872,
+      "binary_sha256": "0b6a2ff3c9408f9abd102edf280259be74720ba29ffbfce4cb564eb35da21168"
     },
     "lichess_catalog": {
       "artifact_sha256": "eb116a0a08076e314a8edb820c9e77973094bcde6d3846b1864029e3921bec6c",
@@ -65,8 +65,8 @@
       "promote.mp3": "69219212aa2dce6031d6a641f8813779809bdff33562a8418d8e003eea465815",
       "illegal.mp3": "3224eb7a6d93e52229ddcb49c62e584764d1474c123d25c91ecb2c74aa6291f9"
     },
-    "verified_pid": 14607,
-    "sqlite_schema": 30,
+    "verified_pid": 16868,
+    "sqlite_schema": 31,
     "daily_queue_smoke": {
       "counts": {
         "dataset": "0162a514fa332c8f7e0489c524244d77",
@@ -74,7 +74,7 @@
         "new": 2,
         "opening_order": "maia",
         "preparing": false,
-        "reviews": 0
+        "reviews": 6
       }
     },
     "book_miss_backfill": {
@@ -92,53 +92,6 @@
       }
     },
     "artifact_hashes": {
-      "bin/tempo": "335441ba156bb177a1f077b08bb1ee278b6a6a896b6a5857a84784fedf3b1534",
-      "bin/tempo-tactic-worker": "490b7113b65a500b8b14a27895554743e5d5c147698e0f7e1e2080346005e0cc",
-      "ui/dist/assets/app.css": "5c3a78746252fcf00840819885770b03e087530fcc9622a3748aa94885c775e1",
-      "ui/dist/assets/app.js": "5dd1f48aaed6bbb2126dc42dd76b12e0042de8e4a7028965f97a25dc6e92d670",
-      "ui/dist/assets/bB-GT5SSGJP.svg": "a5d2ee9100f3b0b74beb3c95f88e3b43a46a790a00d41aa1db8ca9a0905568f1",
-      "ui/dist/assets/bK-675NAWJZ.svg": "d74cd8e5e49ca921e765c6c0c3a87ce7f5f437ca95bca44948b92771f7bdd65c",
-      "ui/dist/assets/bN-JOUYBUTG.svg": "f1f4e2a1eed37dd366b61b38f857ea8fd0b890b8f02215ceb99f0e710a7950fa",
-      "ui/dist/assets/bP-3PVWADTM.svg": "d0e48e03ec340c39e9fde73d0ae0c8b251d42a32c13381ad0664edce77ce7eb3",
-      "ui/dist/assets/bQ-PBUQEJQM.svg": "8ad433fa5876894ca03b9412e9e39b8d770e90bf1c59428ee8e06bf6bc472098",
-      "ui/dist/assets/bR-CBGYAKGK.svg": "32c8ae60d594e037839cb2f0815ee1739b58d1aea09b5df8b96fec62a6868884",
-      "ui/dist/assets/capture.mp3": "7158a77f3eb9a763fe723e9c9291819de8748444a1192d10383159fd8175709b",
-      "ui/dist/assets/castle.mp3": "da05719e6b3f0d04a2ac1a551e643ab14f4e840ae3b9410c0ea15ba4bcac5010",
-      "ui/dist/assets/check.mp3": "ef4764a74d19d0db1659e413e8afadc25f1e8cfba83a4a76e6e64f28f3077d52",
-      "ui/dist/assets/illegal.mp3": "3224eb7a6d93e52229ddcb49c62e584764d1474c123d25c91ecb2c74aa6291f9",
-      "ui/dist/assets/move-opponent.mp3": "0931855637e50e4edbc7916ec7a66cca2f0eee763e1c791ff774a9945517ea61",
-      "ui/dist/assets/move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
-      "ui/dist/assets/promote.mp3": "69219212aa2dce6031d6a641f8813779809bdff33562a8418d8e003eea465815",
-      "ui/dist/assets/wB-YLMC6FHU.svg": "b9db43162732aae75cd51b6f071185b000c514cd1b8a93a134bd8c6676351f9d",
-      "ui/dist/assets/wK-AUE64UFO.svg": "e1dc9b6358585210119b92c389551fc70fa6566316089b3eba017142153fd3f4",
-      "ui/dist/assets/wN-CSRTRN5I.svg": "25c6f4d7446b9f99d6b62239bf0cd0abcf2ebb902e96aa93a73b7816d8431b7d",
-      "ui/dist/assets/wP-63DUNQX4.svg": "0c77297b4870b95653edaf7514d3b8f36816d1a7f05c718f4c0f7f0dff016d50",
-      "ui/dist/assets/wQ-6YL7MNW5.svg": "b05f4b8902f333d4e7eeb5475af4c6015a91fb7fdd3266bdd0adc84ad1f7076c",
-      "ui/dist/assets/wR-IQNXS3HT.svg": "494fff9b13a24122b4fa6df1fd1070b0470a7cf8d603ac14f4290d00a149bec3",
-      "ui/dist/index.html": "317936583b89caa58bac4563a503eaa61bf6821cd8984160cebaf134ef9bac3b",
-      "ui/dist/private.html": "411b856139d825a7a9c1deb7d905fa2ec6dfa01a1714edc0b0db0c647ca3271e"
-    },
-    "reviewed_head": "fb69b0f08827325b5b67e025e69b461742ad0262",
-    "inputs": {
-      "Cargo.lock": "d10656363a0fac2ee11714a77b22b9c173707693525ed0c39ebbe86e0939c5fc",
-      "ui/package-lock.json": "c15717f93ba11bd0b5e0637715d74f996f41c95c5b6f54e683fea2116e6c762c",
-      "ui/vendor/tempo-v2-core-components-0.2.2.tgz": "4413023594936e57196bdd3864e83968fcfb7d753017bff46ee98cd1cf510ca4"
-    },
-    "preservation": {
-      "predecessor_tables": 70,
-      "predecessor_rows": 257562,
-      "retained_study_attempt": 1689
-    },
-    "study_readback": {
-      "retained_attempt": 1689,
-      "observed_active_attempt": 1689
-    }
-  },
-  "candidate": {
-    "commit": "ba3348c6adfec4875f5f0cc43d19ab556c17239b",
-    "reviewed_tree": "eb986e502adb8989494b44b0f30fd17a2fec4396",
-    "predecessor": "87279adeb703f1cca20094923e9318e4efee78a7",
-    "artifacts": {
       "bin/tempo": "0b6a2ff3c9408f9abd102edf280259be74720ba29ffbfce4cb564eb35da21168",
       "bin/tempo-tactic-worker": "490b7113b65a500b8b14a27895554743e5d5c147698e0f7e1e2080346005e0cc",
       "ui/dist/assets/app.css": "5c3a78746252fcf00840819885770b03e087530fcc9622a3748aa94885c775e1",
@@ -165,14 +118,23 @@
       "ui/dist/index.html": "bb0d2e355aa57ebb9a7dc86795a0307dfc707272b6ad5225adcde513a1a29ce3",
       "ui/dist/private.html": "c1c2fcceac84e502530b700ec6ae52054249e4f034b2db1e2652408864e07254"
     },
-    "core_version": "0.2.2",
+    "reviewed_head": "b24e2f4adb1433a39033bf1d147946d7ac297cfe",
     "inputs": {
       "Cargo.lock": "d10656363a0fac2ee11714a77b22b9c173707693525ed0c39ebbe86e0939c5fc",
       "ui/package-lock.json": "c15717f93ba11bd0b5e0637715d74f996f41c95c5b6f54e683fea2116e6c762c",
       "ui/vendor/tempo-v2-core-components-0.2.2.tgz": "4413023594936e57196bdd3864e83968fcfb7d753017bff46ee98cd1cf510ca4"
     },
-    "sqlite_schema": 31
+    "preservation": {
+      "predecessor_tables": 70,
+      "predecessor_rows": 282817,
+      "retained_study_attempt": 1689
+    },
+    "study_readback": {
+      "retained_attempt": 1689,
+      "observed_active_attempt": 1689
+    }
   },
+  "candidate": null,
   "predecessor_assembly": {
     "role": "One source manifest for the current review assembly and the separate running baseline",
     "components": {
