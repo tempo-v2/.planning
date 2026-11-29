@@ -250,10 +250,12 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     verify_published_candidate(candidate)
     require(installation.receipt.read_bytes() == receipt_bytes
             and host.registrations(installation, old_path) == old_specs
-            and host.registrations_match_live(old_specs, old_path) == running,
+            and host.registrations_match_live(installation, old_specs, old_path) == running,
             "Installation changed during rehearsal")
+    installed.verify(installation)
     candidate.verify(installation)
     host.verify_registered_profile(old_specs, receipt)
+    host.verify_database_writer(installation.database, running.get(host.SERVER))
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     backups = installation.state / "backups"
@@ -276,7 +278,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     retained = None
     record("stopping")
     try:
-        host.stop(old_specs, old_path)
+        host.stop(installation, old_specs, old_path)
         host.sqlite_backup(installation.database, backup)
         retained = host.identity(backup)
         require(retained["dataset"] == expected["dataset"] and retained["schema"] == installed.schema,
@@ -302,15 +304,15 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     except BaseException:
         if activation_attempted and candidate.schema != installed.schema:
             try:
-                host.stop(new_specs, new_path)
+                host.stop(installation, new_specs, new_path)
             finally:
                 record("retained_after_possible_acceptance")
                 print(f"Preserved the migrated database and verified predecessor backup {backup}", file=sys.stderr)
         else:
             if activation_attempted:
-                host.stop(new_specs, new_path)
+                host.stop(installation, new_specs, new_path)
             else:
-                host.stop(old_specs, old_path)
+                host.stop(installation, old_specs, old_path)
                 if migration_attempted:
                     host.restore(installation, backup, directory / "failed-migration", inventory, candidate.schema)
             use_registrations(installation, old_specs)
@@ -337,9 +339,10 @@ def start(installation):
     installed, candidate = read_selection(installation, json.loads(publication[1]), receipt)
     old_path = installation.release(installed.commit)
     old_specs = host.registrations(installation, old_path)
-    running = host.registrations_match_live(old_specs, old_path)
-    host.verify_registered_profile(old_specs, receipt)
     database = regular_file(installation.state, installation.database.name)
+    running = host.registrations_match_live(installation, old_specs, old_path)
+    host.verify_database_writer(database, running.get(host.SERVER))
+    host.verify_registered_profile(old_specs, receipt)
     expected = host.identity(database)
     require(expected["schema"] == installed.schema, "The retained database schema differs from its registered release")
     if candidate is not None:
@@ -347,7 +350,9 @@ def start(installation):
                 (receipt_bytes, running, publication))
         return
     require(published_planning() == publication, "Published Planning changed during preflight")
-    host.stop(old_specs, old_path)
+    running = host.registrations_match_live(installation, old_specs, old_path)
+    host.verify_database_writer(database, running.get(host.SERVER))
+    host.stop(installation, old_specs, old_path)
     retained = host.identity(database)
     require(retained["dataset"] == expected["dataset"] and retained["schema"] == installed.schema,
             "Stopped database differs from the preflight dataset or schema")

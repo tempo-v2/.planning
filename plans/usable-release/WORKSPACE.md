@@ -23,8 +23,11 @@ build does not select managed artifacts. A stale candidate, conflicting
 listener or mismatched registration stops preflight before shutdown.
 Keep the workspace's Planning checkout current with
 `git -C .planning pull --ff-only`. Preflight verifies published Planning
-main and checks the loaded registration, private web profile and Stockfish
-engine against the retained installation.
+main and checks that the registered services can boot. It confirms the
+private web profile and Stockfish engine against the retained installation
+and verifies database writer ownership before shutdown. With the registered
+server down, an occupied database lock leaves the workers and cutover
+journal intact.
 
 Stage a reviewed merge from the workspace with
 `python3 -B .planning/scripts/manage_lean.py stage TEMPO_CHECKOUT COMMIT REVIEWED_TREE`.
@@ -58,7 +61,7 @@ Run migration checks against a consistent copy of the predecessor database
 and its staged upload directory. The registered service and retained dataset
 belong to the managed release. Before stopping the service, verify the staged
 artifacts against the published Planning candidate and the runtime receipt.
-Both manifests must pin the two supported binaries and every regular file in
+Both manifests must pin the two supported executable binaries and every regular file in
 `ui/dist`, including piece artwork and board sounds. Extra files, missing
 files, and symlinked paths within the release fail preflight. The installed receipt must
 match the recorded private listener and HTML, both worker releases and

@@ -1,4 +1,4 @@
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from dataclasses import replace
 import fcntl
 import json
@@ -54,12 +54,23 @@ class ManagedLeanTest(unittest.TestCase):
             registrations={"return_value": self.old_specs},
             registrations_match_live={"return_value": self.running},
             replacement_registrations={"return_value": self.new_specs},
-            verify_registered_profile={}, identity={"return_value": self.identity},
+            verify_registered_profile={}, verify_database_writer={}, identity={"return_value": self.identity},
             sqlite_backup={}, compare_database={"return_value": {"predecessor_rows": 24}},
             backup_uploads={"return_value": None}, upload_inventory={"return_value": None},
             migrate={}, restore={}, stop={}, boot={},
             readiness={"return_value": (self.running, {"unresolved": 0}, {}, self.study_readback)},
         )
+
+    def start_mocks(self, stack, candidate=None):
+        stack.enter_context(patch.object(manage, "published_planning", return_value=self.publication))
+        stack.enter_context(patch.object(manage, "read_selection", return_value=(self.previous, candidate)))
+        stack.enter_context(patch.dict(os.environ, {}, clear=True))
+        self.installation.database.touch()
+        return self.mocks(stack, registrations={"return_value": self.old_specs},
+                          registrations_match_live={"return_value": self.running},
+                          verify_registered_profile={}, identity={"return_value": self.identity},
+                          stop={}, boot={}, migrate={},
+                          readiness={"return_value": (self.running, {}, {}, self.study_readback)})
 
     def cutover(self):
         manage.cutover(self.installation, self.receipt, self.previous, self.candidate,
@@ -110,19 +121,9 @@ class ManagedLeanTest(unittest.TestCase):
 
     def test_no_pending_candidate_restarts_in_place_on_each_start(self):
         with ExitStack() as stack:
-            manifest = self.workspace / "assembly.json"
-            host.write_json(manifest, {})
-            stack.enter_context(patch.object(manage, "MANIFEST", manifest))
-            stack.enter_context(patch.object(manage, "published_planning", return_value=self.publication))
-            stack.enter_context(patch.object(manage, "read_selection", return_value=(self.previous, None)))
-            stack.enter_context(patch.dict(os.environ, {}, clear=True))
-            self.installation.database.touch()
-            mocked = self.mocks(stack, registrations={"return_value": self.old_specs},
-                                registrations_match_live={"return_value": self.running},
-                                verify_registered_profile={},
-                                identity={"side_effect": [self.identity, {**self.identity, "active": 13}] * 2},
-                                stop={}, boot={}, migrate={},
-                                readiness={"return_value": (self.running, {}, {}, self.study_readback)})
+            mocked = self.start_mocks(stack)
+            mocked["identity"].side_effect = [self.identity, {**self.identity, "active": 13}] * 2
+            verify_writer = stack.enter_context(patch.object(host, "verify_database_writer"))
             manage.start(self.installation)
             manage.start(self.installation)
         self.assertEqual(mocked["stop"].call_count, 2)
@@ -130,7 +131,79 @@ class ManagedLeanTest(unittest.TestCase):
         mocked["migrate"].assert_not_called()
         mocked["readiness"].assert_called_with(self.installation, self.old, self.old_specs,
                                               self.previous.hashes, {**self.identity, "active": 13})
+        self.assertEqual(verify_writer.call_count, 4)
+        verify_writer.assert_called_with(self.installation.database, self.running[host.SERVER])
         self.assertFalse(self.installation.journal.exists())
+
+    def test_foreign_writer_blocks_start_with_registered_server_down(self):
+        self.running.pop(host.SERVER)
+        lock = self.installation.database.with_suffix(".worker.lock")
+        with lock.open("w") as writer:
+            fcntl.flock(writer, fcntl.LOCK_EX)
+            for candidate in (None, self.candidate):
+                with self.subTest(candidate=candidate), ExitStack() as stack:
+                    mocked = self.start_mocks(stack, candidate)
+                    with self.assertRaisesRegex(ValueError, "Another writer owns"):
+                        manage.start(self.installation)
+                    mocked["stop"].assert_not_called()
+                    mocked["boot"].assert_not_called()
+                    mocked["identity"].assert_not_called()
+        self.assertFalse(self.installation.journal.exists())
+
+    def test_writer_arriving_during_preflight_blocks_ordinary_restart(self):
+        self.running.pop(host.SERVER)
+        with ExitStack() as stack:
+            mocked = self.start_mocks(stack)
+            writer = stack.enter_context(self.installation.database.with_suffix(".worker.lock").open("w"))
+
+            def active_database(_):
+                fcntl.flock(writer, fcntl.LOCK_EX)
+                return self.identity
+
+            mocked["identity"].side_effect = active_database
+            with self.assertRaisesRegex(ValueError, "Another writer owns"):
+                manage.start(self.installation)
+            mocked["stop"].assert_not_called()
+        self.assertFalse(self.installation.journal.exists())
+
+    def test_writer_arriving_during_rehearsal_blocks_cutover(self):
+        self.running.pop(host.SERVER)
+        verify_writer = host.verify_database_writer
+        with ExitStack() as stack:
+            mocked = self.cutover_mocks(stack)
+            writer = stack.enter_context(self.installation.database.with_suffix(".worker.lock").open("w"))
+
+            def rehearsal(*_):
+                fcntl.flock(writer, fcntl.LOCK_EX)
+                return {"predecessor_rows": 24}
+
+            mocked["rehearse"].side_effect = rehearsal
+            mocked["verify_database_writer"].side_effect = verify_writer
+            with self.assertRaisesRegex(ValueError, "Another writer owns"):
+                self.cutover()
+            mocked["stop"].assert_not_called()
+        self.assertFalse(self.installation.journal.exists())
+        self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
+
+    def test_running_registered_pid_has_the_exact_locked_inode(self):
+        database = self.installation.database
+        path = database.with_suffix(".worker.lock")
+        server = self.running[host.SERVER]
+        with path.open("w") as lock:
+            with self.assertRaisesRegex(ValueError, "does not own"):
+                host.verify_database_writer(database, server)
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            inode = path.stat().st_ino
+            for reported_inode in (inode, inode + 1):
+                listing = f"p{server}\nf11\ni{reported_inode}\nn{path}\n"
+                with patch.object(host, "command",
+                                  return_value=SimpleNamespace(returncode=0, stdout=listing, stderr="")):
+                    if reported_inode == inode:
+                        host.verify_database_writer(database, server)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "does not own"):
+                            host.verify_database_writer(database, server)
+        host.verify_database_writer(database, None)
 
     def test_migration_failure_restores_the_stopped_predecessor(self):
         with ExitStack() as stack:
@@ -152,7 +225,7 @@ class ManagedLeanTest(unittest.TestCase):
             with self.assertRaisesRegex(OSError, "New service not ready"):
                 self.cutover()
             mocked["restore"].assert_not_called()
-            mocked["stop"].assert_called_with(self.new_specs, self.new)
+            mocked["stop"].assert_called_with(self.installation, self.new_specs, self.new)
             mocked["boot"].assert_called_once()
         self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"],
                          "retained_after_possible_acceptance")
@@ -164,7 +237,7 @@ class ManagedLeanTest(unittest.TestCase):
             mocked["identity"].return_value = {**self.identity, "active": 13}
             self.cutover()
             mocked["migrate"].assert_called_once_with(self.new / "bin/tempo", self.installation.database)
-            mocked["stop"].assert_called_once_with(self.old_specs, self.old)
+            mocked["stop"].assert_called_once_with(self.installation, self.old_specs, self.old)
             mocked["restore"].assert_not_called()
             mocked["readiness"].assert_called_once_with(
                 self.installation, self.new, self.new_specs, self.candidate.hashes,
@@ -178,6 +251,8 @@ class ManagedLeanTest(unittest.TestCase):
         origin = "https://study.example"
         env = {"TEMPO_LEAN_WEB_ORIGIN": origin, "TEMPO_LEAN_WEB_TAILSCALE_LOGIN": "fixture"}
         state = ("\targuments = {\n\t\t" + "\n\t\t".join(args) + "\n\t}\n"
+                 f"\tpath = {self.installation.registration(host.SERVER)}\n"
+                 "\tproperties = keepalive | runatload | inferred program\n"
                  f"\tworking directory = {self.old}\n\tenvironment = {{\n"
                  + "".join(f"\t\t{key} => {value}\n" for key, value in env.items())
                  + "\t\tXPC_SERVICE_NAME => fixture\n\t}\n")
@@ -186,10 +261,39 @@ class ManagedLeanTest(unittest.TestCase):
                           {"TEMPO_LEAN_WEB_TAILSCALE_LOGIN": "fixture"}):
                 records = {host.SERVER: plistlib.dumps({"ProgramArguments": args, "EnvironmentVariables": saved})}
                 if saved == env:
-                    self.assertEqual(host.registrations_match_live(records, self.old), {})
+                    self.assertEqual(host.registrations_match_live(self.installation, records, self.old), {})
                 else:
                     with self.assertRaisesRegex(ValueError, "Loaded Lean registration differs"):
-                        host.registrations_match_live(records, self.old)
+                        host.registrations_match_live(self.installation, records, self.old)
+
+    def test_registration_boot_properties_and_launchd_override(self):
+        database = str(self.installation.database)
+        stockfish = self.workspace / "stockfish"
+        stockfish.touch()
+        args = {
+            host.SERVER: [str(self.old / "bin/tempo"), "serve", database, str(host.PORT)],
+            host.TACTICS: ["/usr/bin/nice", "-n", "10", str(self.old / "bin/tempo-tactic-worker"),
+                           "watch", database, str(stockfish)],
+            host.QUEUE: [str(self.old / "bin/tempo"), "daily-queue-worker",
+                         str(self.installation.database.with_suffix(".dq"))],
+        }
+        self.installation.agents.mkdir()
+        for label, arguments in args.items():
+            spec = {"Label": label, "WorkingDirectory": str(self.old), "ProgramArguments": arguments,
+                    "RunAtLoad": True, "KeepAlive": True}
+            self.installation.registration(label).write_bytes(plistlib.dumps(spec))
+        with patch.object(host, "command", return_value=SimpleNamespace(stdout="")) as command:
+            self.assertEqual(host.registrations(self.installation, self.old).keys(), args.keys())
+            command.return_value.stdout = f'"{host.TACTICS}" => disabled\n'
+            with self.assertRaisesRegex(ValueError, "Launchd has disabled"):
+                host.registrations(self.installation, self.old)
+        path = self.installation.registration(host.SERVER)
+        spec = plistlib.loads(path.read_bytes())
+        for key, value in (("RunAtLoad", False), ("KeepAlive", False), ("Disabled", True)):
+            with self.subTest(key=key):
+                path.write_bytes(plistlib.dumps({**spec, key: value}))
+                with self.assertRaisesRegex(ValueError, "Lean registration cannot boot"):
+                    host.registrations(self.installation, self.old)
 
     def test_registered_private_profile_and_engine_match_receipt(self):
         origin = "https://study.example"
@@ -212,7 +316,7 @@ class ManagedLeanTest(unittest.TestCase):
                         host.verify_registered_profile(records, receipt)
 
     def test_study_readback_allows_only_a_retained_or_durably_completed_attempt(self):
-        with sqlite3.connect(self.installation.database) as db:
+        with closing(sqlite3.connect(self.installation.database)) as db, db:
             db.executescript("CREATE TABLE study (singleton INTEGER PRIMARY KEY, active INTEGER);"
                              "CREATE TABLE attempts (id INTEGER PRIMARY KEY, result TEXT);"
                              "INSERT INTO study VALUES (1,12); INSERT INTO attempts VALUES (12,NULL),(13,NULL);")
@@ -236,7 +340,7 @@ class ManagedLeanTest(unittest.TestCase):
         database = self.installation.database
         backup = self.installation.state / "backups/previous.sqlite3"
         evidence = self.installation.state / "backups/recovery"
-        with sqlite3.connect(database) as db:
+        with closing(sqlite3.connect(database)) as db, db:
             db.executescript("PRAGMA application_id=1414352946; PRAGMA user_version=28;"
                              "CREATE TABLE metadata (dataset TEXT); INSERT INTO metadata VALUES ('retained');"
                              "CREATE TABLE study (singleton INTEGER PRIMARY KEY, active INTEGER);"
@@ -251,7 +355,7 @@ class ManagedLeanTest(unittest.TestCase):
         host.restore(self.installation, backup, evidence, None, 29)
         self.assertFalse(evidence.exists())
 
-        with sqlite3.connect(database) as db:
+        with closing(sqlite3.connect(database)) as db, db:
             db.execute("PRAGMA user_version=29")
             db.execute("UPDATE attempts SET result='accepted' WHERE id=12")
         with self.assertRaisesRegex(ValueError, "Retained rows differ"):
@@ -259,11 +363,11 @@ class ManagedLeanTest(unittest.TestCase):
         self.assertFalse(evidence.exists())
         self.assertEqual(host.identity(database)["schema"], 29)
 
-        with sqlite3.connect(database) as db:
+        with closing(sqlite3.connect(database)) as db, db:
             db.execute("UPDATE attempts SET result=NULL WHERE id=12")
         host.restore(self.installation, backup, evidence, None, 29)
         self.assertEqual(host.identity(database)["schema"], 28)
-        with sqlite3.connect(database) as db:
+        with closing(sqlite3.connect(database)) as db:
             self.assertEqual(db.execute("PRAGMA journal_mode").fetchone(), ("wal",))
         self.assertTrue((evidence / database.name).is_file())
 

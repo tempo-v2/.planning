@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 from stat import S_ISDIR, S_ISREG
@@ -85,7 +86,10 @@ def verify_artifacts(release, commit, tree, hashes, core, inputs):
                             f"ui/vendor/tempo-v2-core-components-{core}.tgz"},
             "Planning must pin both lockfiles and the Core package")
     for name, expected in (hashes | inputs).items():
-        with regular_file(release, name).open("rb") as source:
+        path = regular_file(release, name)
+        if name in BINARIES:
+            require(os.access(path, os.X_OK), f"Staged binary is not executable: {name}")
+        with path.open("rb") as source:
             digest = hashlib.file_digest(source, "sha256").hexdigest()
         require(digest == expected, f"Staged file differs: {name}")
 

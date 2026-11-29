@@ -35,6 +35,8 @@ def staged_release():
             path = release / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(name)
+            if name in BINARIES:
+                path.chmod(0o700)
         (release / "staged-source-tree").write_text(tree)
         hashes = {name: hashlib.sha256(name.encode()).hexdigest() for name in artifacts | inputs}
         artifact_hashes = {name: hashes[name] for name in artifacts}
@@ -117,6 +119,13 @@ class LeanReleaseTest(unittest.TestCase):
                     changed[surface][field] = "different"
                     with self.assertRaisesRegex(ValueError, "installed .*differs"):
                         verify_candidate(manifest, changed, release, commit, tree)
+
+    def test_stage_rejects_each_binary_without_execute_permission(self):
+        for name in sorted(BINARIES):
+            with self.subTest(binary=name), staged_release() as args:
+                (args[2] / name).chmod(0o600)
+                with self.assertRaisesRegex(ValueError, f"Staged binary is not executable: {name}"):
+                    verify_candidate(*args)
 
     def test_full_installed_inventory_matches_once_recorded(self):
         with staged_release() as (manifest, receipt, release, commit, tree):

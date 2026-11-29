@@ -13,6 +13,7 @@ import re
 import shutil
 import socket
 import sqlite3
+from stat import S_ISREG
 import subprocess
 from tempfile import NamedTemporaryFile, TemporaryFile
 import time
@@ -289,7 +290,12 @@ def registrations(installation, release):
                 and spec["Label"] == label and spec["WorkingDirectory"] == str(release)
                 and "Program" not in spec and not spec.get("Sockets"),
                 f"Unexpected Lean registration for {label}")
+        require(spec.get("RunAtLoad") is True and spec.get("KeepAlive") is True
+                and spec.get("Disabled", False) is False, f"Lean registration cannot boot {label}")
         records[label] = raw
+    overrides = command("/bin/launchctl", "print-disabled", domain()).stdout
+    disabled = set(re.findall(r'^\s*"([^"]+)" => disabled\s*$', overrides, re.MULTILINE))
+    require(not disabled.intersection(records), "Launchd has disabled a registered Lean service")
     return records
 
 
@@ -330,7 +336,7 @@ def listener_pids(port):
     return pids
 
 
-def registrations_match_live(records, release):
+def registrations_match_live(installation, records, release):
     running = {}
     for label, raw in records.items():
         state = launch_state(label)
@@ -338,6 +344,7 @@ def registrations_match_live(records, release):
             continue
         spec = plistlib.loads(raw)
         args = re.search(r"^\targuments = \{\n(.*?)^\t\}", state, re.MULTILINE | re.DOTALL)
+        properties = re.search(r"^\tproperties = (.*)$", state, re.MULTILINE)
         environment = re.search(r"^\tenvironment = \{\n(.*?)^\t\}", state, re.MULTILINE | re.DOTALL)
         loaded_env = dict(line.lstrip().split(" => ", 1) for line in environment[1].splitlines()
                           if " => " in line) if environment else {}
@@ -347,7 +354,9 @@ def registrations_match_live(records, release):
             if key not in saved_env:
                 loaded_env.pop(key, None)
         require(args and [arg.strip() for arg in args[1].splitlines()] == spec["ProgramArguments"]
-                and f"\tworking directory = {release}\n" in state and loaded_env == saved_env,
+                and f"\tpath = {installation.registration(label)}\n" in state
+                and f"\tworking directory = {release}\n" in state and loaded_env == saved_env
+                and properties and {"runatload", "keepalive"} <= set(properties[1].split(" | ")),
                 f"Loaded Lean registration differs for {label}")
         pid = re.search(r"^\s+pid = (\d+)$", state, re.MULTILINE)
         if pid:
@@ -358,6 +367,34 @@ def registrations_match_live(records, release):
     for port in (PORT, PRIVATE_PORT):
         require(listener_pids(port) <= {running.get(SERVER)}, f"Port {port} has a conflicting listener")
     return running
+
+
+def verify_database_writer(database, server_pid):
+    path = database.with_suffix(".worker.lock")
+    wrong_owner = "The registered Lean server does not own the retained database lock"
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        require(server_pid is None, wrong_owner)
+        return
+    try:
+        saved = os.fstat(fd)
+        require(S_ISREG(saved.st_mode), "The retained Lean database lock must be a regular file")
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            if server_pid is None:
+                raise ValueError("Another writer owns the retained Lean database") from error
+            listing = command("/usr/sbin/lsof", "-nP", "-a", "-p", str(server_pid), "-Fpin", path, check=False)
+            fields = set(listing.stdout.splitlines())
+            # Supported serve holds this flock for its lifetime. Darwin lsof exposes
+            # the opened inode even when it leaves the flock mode field blank.
+            require(listing.returncode == 0 and not listing.stderr.strip()
+                    and {f"p{server_pid}", f"i{saved.st_ino}", f"n{path}"} <= fields, wrong_owner)
+        else:
+            require(server_pid is None, wrong_owner)
+    finally:
+        os.close(fd)
 
 
 def wait_for(probe, message, seconds=35):
@@ -373,8 +410,8 @@ def wait_for(probe, message, seconds=35):
     raise RuntimeError(message) from last
 
 
-def stop(records, release):
-    running = registrations_match_live(records, release)
+def stop(installation, records, release):
+    running = registrations_match_live(installation, records, release)
     for label in reversed(EXECUTABLES):
         if launch_state(label) is not None:
             command("/bin/launchctl", "bootout", f"{domain()}/{label}")
@@ -463,7 +500,7 @@ def observed_study(database, expected):
 
 def readiness(installation, release, records, hashes, expected):
     def ready():
-        running = registrations_match_live(records, release)
+        running = registrations_match_live(installation, records, release)
         if running.keys() != EXECUTABLES.keys():
             return None
         return (running if all(listener_pids(port) == {running[SERVER]} for port in (PORT, PRIVATE_PORT))
@@ -489,5 +526,6 @@ def readiness(installation, release, records, hashes, expected):
     require(all(type(workers.get(key)) is int and workers[key] >= 0 for key in
                 ("kept", "narrowed", "published", "removed", "rejected_unpublished", "unresolved", "retrying")),
             "Tactic worker status is incomplete")
-    require(registrations_match_live(records, release) == running, "Lean processes changed during verification")
+    require(registrations_match_live(installation, records, release) == running,
+            "Lean processes changed during verification")
     return running, workers, private, study
