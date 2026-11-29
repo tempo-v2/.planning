@@ -31,6 +31,7 @@ EXECUTABLES = {
 PORT = 41823
 PRIVATE_PORT = 41824
 HEALTH = {"status": "ready", "profile": "lean"}
+OPENING_LINE_SCHEMA = 32
 
 
 @dataclass(frozen=True)
@@ -98,14 +99,34 @@ def read_db(path):
     return sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=3)
 
 
+def current_opening_line(db, schema):
+    if schema < OPENING_LINE_SCHEMA:
+        return None
+    row = db.execute(
+        "SELECT c.run,r.revision,r.phase FROM opening_line_current c "
+        "LEFT JOIN opening_line_run r ON r.id=c.run WHERE c.singleton=1"
+    ).fetchone()
+    if row is None:
+        return None
+    run, revision, phase = row
+    require(run > 0 and revision is not None and revision >= 0 and phase != "closed",
+            "The current opening line has an invalid stored run")
+    return {"run": run, "revision": revision, "phase": phase}
+
+
 def identity(path):
     with closing(read_db(path)) as db:
+        db.execute("BEGIN")
         require(db.execute("PRAGMA application_id").fetchone() == (0x544D5032,),
                 "The registered database is not Tempo Lean")
         schema, = db.execute("PRAGMA user_version").fetchone()
         dataset, = db.execute("SELECT dataset FROM metadata").fetchone()
         active, = db.execute("SELECT active FROM study").fetchone()
-    return {"schema": schema, "dataset": dataset, "active": active}
+        opening = current_opening_line(db, schema)
+    result = {"schema": schema, "dataset": dataset, "active": active}
+    if opening is not None:
+        result["opening_line"] = opening
+    return result
 
 
 def compare_database(before, after, schema):
@@ -154,8 +175,11 @@ def compare_database(before, after, schema):
                     == db.execute(f"SELECT count(*) FROM ({retained})").fetchone(),
                     f"Unexpected row count in {name}")
             count += rows
-    return {"predecessor_tables": len(tables), "predecessor_rows": count,
-            "retained_study_attempt": expected["active"]}
+    result = {"predecessor_tables": len(tables), "predecessor_rows": count,
+              "retained_study_attempt": expected["active"]}
+    if "opening_line" in expected:
+        result["retained_opening_line"] = expected["opening_line"]
+    return result
 
 
 def sqlite_backup(source, destination):
@@ -268,6 +292,7 @@ def rehearse(installation, binary, schema, directory):
     result = compare_database(before, trial, schema)
     migrate(binary, trial)
     require(compare_database(before, trial, schema) == result, "Repeated migration did not preserve the snapshot")
+    expected = identity(trial)
     local_env = {key: value for key, value in os.environ.items()
                  if key not in ("TEMPO_LEAN_WEB_ORIGIN", "TEMPO_LEAN_WEB_TAILSCALE_LOGIN")}
     with TemporaryFile(mode="w+") as output:
@@ -277,13 +302,17 @@ def rehearse(installation, binary, schema, directory):
                 def serving():
                     require(server.poll() is None, "Candidate failed to start on the disposable database")
                     output.seek(0)
-                    port = re.search(r"Tempo at http://127\.0\.0\.1:(\d+)", output.read())
-                    if port and get_json("/api/health", int(port[1])) == HEALTH:
-                        counts = get_json("/api/study/counts", int(port[1]))
-                        return counts and counts["preparing"] is False
-                    return False
+                    listener = re.search(r"Tempo at http://127\.0\.0\.1:(\d+)", output.read())
+                    if listener is None:
+                        return None
+                    port = int(listener[1])
+                    if get_json("/api/health", port) == HEALTH:
+                        counts = get_json("/api/study/counts", port)
+                        if counts and counts["preparing"] is False:
+                            return observed_study(trial, expected, port)
+                    return None
 
-                wait_for(serving, "Disposable startup did not become healthy", seconds=15)
+                wait_for(serving, "Disposable startup did not verify health and retained Study", seconds=15)
             finally:
                 if server.poll() is None:
                     server.terminate()
@@ -548,24 +577,76 @@ def verify_private(records, hashes):
     return {"origin": origin, "listener": f"127.0.0.1:{PRIVATE_PORT}", "html_sha256": digest}
 
 
-def observed_study(database, expected):
-    status, body = get("/api/study")
+def opening_line_advanced(db, retained, current):
+    run = retained["run"]
+    row = db.execute(
+        "SELECT r.revision,r.phase,"
+        "EXISTS(SELECT 1 FROM opening_line_receipt WHERE run=r.id AND revision=?),"
+        "(SELECT action FROM opening_line_receipt WHERE run=r.id AND revision=r.revision-1) "
+        "FROM opening_line_run r WHERE r.id=?",
+        (retained["revision"], run),
+    ).fetchone()
+    if row is None:
+        return False
+    revision, phase, accepted, last_action = row
+    if not accepted or revision <= retained["revision"]:
+        return False
+    if current is not None and current["run"] == run:
+        return True
+    if last_action is None or (current is not None and current["run"] < run):
+        return False
+    # Leaving closes the previous run. Repeating replaces a complete run.
+    action = json.loads(last_action)
+    return (action == {"kind": "leave"} and phase == "closed"
+            or action == {"kind": "repeat"} and phase == "complete")
+
+
+def observed_study(database, expected, port=PORT):
+    status, body = get("/api/study", port)
     if status != 200:
         return None
     view = json.loads(body)
-    active = None if view is None else view["attempt"]
-    require(view is None or view["dataset"] == expected["dataset"], "The Study view has a different dataset")
+    require(view is None or isinstance(view, dict) and view.get("dataset") == expected["dataset"],
+            "The Study view has a different dataset")
+    mode = view.get("activity_mode") if view is not None else None
+    attempt = view.get("attempt") if view is not None else None
+    schema = expected["schema"]
     retained = expected["active"]
+    retained_opening = expected.get("opening_line")
+
     with closing(read_db(database)) as db:
+        db.execute("BEGIN")
         saved, found, settled = db.execute(
             "SELECT s.active,a.id,a.result IS NOT NULL FROM study s "
             "LEFT JOIN attempts a ON a.id=? WHERE s.singleton=1", (retained,)
         ).fetchone()
-    if saved != active:
-        return None
-    require(retained is None or (found == retained and (active == retained or settled)),
-            "Study lost its retained attempt or advanced it without a durable result")
-    return {"retained_attempt": retained, "observed_active_attempt": active}
+        opening = current_opening_line(db, schema)
+        if opening is not None:
+            if mode != "opening_line" or view.get("kind") != "opening":
+                return None
+            line = view.get("opening")
+            if not (type(attempt) is int and attempt == opening["run"]
+                    and isinstance(line, dict) and type(line.get("run")) is int
+                    and type(line.get("revision")) is int
+                    and all(line.get(key) == value for key, value in opening.items())):
+                return None
+        elif view is not None:
+            ordinary = mode in ("single_answer", "full_line") or (mode is None and schema < OPENING_LINE_SCHEMA)
+            if not ordinary or type(attempt) is not int or attempt != saved:
+                return None
+        elif saved is not None:
+            return None
+
+        require(retained is None or (found == retained and (saved == retained or settled)),
+                "Study lost its retained attempt or advanced it without a durable result")
+        require(retained_opening is None or opening == retained_opening
+                or opening_line_advanced(db, retained_opening, opening),
+                "Study lost its retained opening line or advanced it without a durable command")
+
+    result = {"retained_attempt": retained, "observed_active_attempt": saved}
+    if retained_opening is not None or opening is not None:
+        result.update(retained_opening_line=retained_opening, observed_opening_line=opening)
+    return result
 
 
 def readiness(installation, release, records, hashes, expected):
@@ -593,7 +674,7 @@ def readiness(installation, release, records, hashes, expected):
             and all(running_identity[key] == expected[key] for key in ("schema", "dataset")),
             "Running Study dataset or schema differs")
     study = wait_for(lambda: observed_study(installation.database, expected),
-                     "Study read-back did not verify the retained attempt")
+                     "Study read-back did not verify the retained activity")
     workers = json.loads(command(release / EXECUTABLES[TACTICS][1], "status", installation.database).stdout)
     require(all(type(workers.get(key)) is int and workers[key] >= 0 for key in
                 ("kept", "narrowed", "published", "removed", "rejected_unpublished", "unresolved", "retrying")),
