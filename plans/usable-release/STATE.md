@@ -1,6 +1,6 @@
 # Tempo V2 usable release
 
-## Qualified Lean schema 29
+## Installed Lean schema 29
 
 [Tempo #156](https://github.com/tempo-v2/tempo/pull/156) merged as
 `7a733324f29129736cdc059860674cdf76213aad`, with reviewed tree
@@ -24,9 +24,29 @@ undelivered schema-28 Add more requests with one receipt per intent. A
 disposable retained schema-19 copy migrated to 29 and held both lanes on the
 migration day.
 
-The [assembly manifest](current-assembly.json) pins the staged Core 0.2.2
-server, worker and full UI, ready for one managed cutover from the installed
-schema-28 release.
+[Planning #143](https://github.com/tempo-v2/.planning/pull/143) pinned the
+staged Core 0.2.2 release. Root `make start` installed it in one cutover.
+The stopped backup at
+`20261129T001638.451860Z-before-managed-cutover/tempo.sqlite3`
+retained 248,065 rows across all 70 predecessor tables. SQLite integrity
+and foreign-key checks passed. Study attempt 1589 remained active in the
+database and the serving Study API.
+
+Read-back verified the server, tactic worker and daily queue worker with
+their registered locks, 25 artifact hashes, the private Study entry point
+and its desktop route restrictions, and a ready queue. The
+[assembly manifest](current-assembly.json) records the installed combination.
+Managed lifecycle failure and repeat paths ran on disposable fixtures.
+
+| Boundary | Grade | Evidence |
+| --- | --- | --- |
+| Study, Chess and Learning | A | Native acceptance and replay tests passed. Mounted Chromium retained the saved result through interrupted Next. |
+| Queue selection and Store | A | Real Next consumed new and committed work. Native tests preserved mixed selection, opening prerequisites and Again through restart. |
+| Add more allowance | A | Both lanes accepted additions for a regular zero-allowance day with a later marker. A genuine migration hold, the legacy hold and opening pause retained their distinct outcomes. Schema-28 request replay and rollover passed. |
+| Games, book recovery and Tactics | A | The native workspace gate passed the archive and comparison independence checks. The installed worker identity and status matched the pinned release. |
+| Optional reads and analysis | A | Native read and cancellation bounds passed, including Study while forecast work was held. The installed required queue was ready with both optional workers separately registered. |
+| Browser recovery and Core | A | Packaged Chromium passed title invariance, lost-response recovery and Next-only retry. The Core package and served bytes matched the pins. |
+| Release handoff | A | Root `make start` deployed the exact reviewed trees and staged artifacts. A stopped backup and live read-back verified the retained data and registered services. |
 
 ## Installed Study Add more recovery
 
