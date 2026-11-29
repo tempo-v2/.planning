@@ -1,5 +1,22 @@
 # Tempo V2 usable release
 
+## Daily game sync
+
+[Tempo #158](https://github.com/tempo-v2/tempo/pull/158) merged as
+`ba3348c6adfec4875f5f0cc43d19ab556c17239b` with reviewed tree
+`eb986e502adb8989494b44b0f30fd17a2fec4396`. Schema 31 adds a Settings
+toggle for scheduled incremental imports from saved accounts. Games
+targets the next Study day at 11:45 p.m. local time and catches up after
+startup. The scheduled jobs use the existing import checkpoints and do
+not gate Study or its daily plan. Manual import remains available.
+
+The hosted Lean gate, locked workspace tests, strict Clippy and 33 Planning
+tests passed. Chrome saved and reloaded the preference and submitted a
+manual import. The independent held-provider check built the daily queue
+while an import connection was open, then issued, graded, replayed and
+advanced Study. A disposable migration from the installed schema 30
+preserved the active attempt and all 70 predecessor tables.
+
 ## Installed full-solution Capture in Study
 
 [Tempo #157](https://github.com/tempo-v2/tempo/pull/157) merged as
