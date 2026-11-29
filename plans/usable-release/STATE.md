@@ -1,6 +1,6 @@
 # Tempo V2 usable release
 
-## Daily game sync
+## Installed and enabled daily game sync
 
 [Tempo #158](https://github.com/tempo-v2/tempo/pull/158) merged as
 `ba3348c6adfec4875f5f0cc43d19ab556c17239b` with reviewed tree
@@ -16,6 +16,18 @@ manual import. The independent held-provider check built the daily queue
 while an import connection was open, then issued, graded, replayed and
 advanced Study. A disposable migration from the installed schema 30
 preserved the active attempt and all 70 predecessor tables.
+
+[Planning #147](https://github.com/tempo-v2/.planning/pull/147) pinned the
+reviewed release. A running archive scan exposed an online rehearsal race
+with reclaimed staged files. [Planning #148](https://github.com/tempo-v2/.planning/pull/148)
+fixed the snapshot and passed 35 Planning tests. The stopped backup and
+managed schema-31 cutover preserved 282,817 rows across 70 predecessor
+tables and active Study attempt 1689. The stopped backup is
+`20261129T121831.814782Z-before-managed-cutover/tempo.sqlite3`.
+Study reported ready and the daily sync setting was enabled through Settings.
+The first catch-up completed for both saved providers. Chess.com job 3731
+added five games, all with completed repertoire comparisons. Lichess job
+3732 found eight existing games and no new games.
 
 ## Installed full-solution Capture in Study
 
