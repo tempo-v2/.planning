@@ -1,6 +1,6 @@
 # Tempo V2 usable release
 
-## Qualified rooted daily opening Study
+## Installed rooted daily opening Study
 
 [Tempo #162](https://github.com/tempo-v2/tempo/pull/162) merged as
 `af08b0a6b62c9433cdfb0bb366f2a3a6144a14a6`. Independent Astra review cleared
@@ -8,7 +8,7 @@
 `a0fcd9f6206616adcd030df9d056238226f21ba8`. The
 [hosted Lean gate](https://github.com/tempo-v2/tempo/actions/runs/46282829916)
 passed. The staged release uses SQLite schema 33 and Core 0.2.2.
-Predecessor `0e62f577803199e553134a31c2ce084afcafc5c3` remains installed until managed cutover.
+Predecessor `0e62f577803199e553134a31c2ce084afcafc5c3` was retained in a verified backup.
 
 Daily Study starts a compatible saved route at its root. A position can
 be blind recall, a scheduled review, a guided introduction or ungraded
@@ -33,6 +33,15 @@ single-answer result, delivered the retained undelivered command once,
 and exercised exact lost and undelivered commands through an active
 predecessor grouped exercise. Live Learning was not used for grading
 qualification.
+
+[Planning #157](https://github.com/tempo-v2/.planning/pull/157)
+pinned the staged assets. Managed start verified the packaged migration and
+preserved 386,815 rows in 84
+predecessor tables and active Study attempt 1714.
+The stopped backup is `20261129T161837.793646Z-before-managed-cutover/tempo.sqlite3`. The installed
+server and both workers matched the release. Desktop and private Tailnet
+served the staged browser assets, preserved the predecessor prompt and
+reported the prepared queue ready with 1,840 saved route projections.
 
 ## Installed continuous daily opening reviews
 
