@@ -1,5 +1,39 @@
 # Tempo V2 usable release
 
+## Qualified rooted daily opening Study
+
+[Tempo #162](https://github.com/tempo-v2/tempo/pull/162) merged as
+`af08b0a6b62c9433cdfb0bb366f2a3a6144a14a6`. Independent Astra review cleared
+`cf9ccc69d80c43294dc1a7179168ec3fad4e29ad` and tree
+`a0fcd9f6206616adcd030df9d056238226f21ba8`. The
+[hosted Lean gate](https://github.com/tempo-v2/tempo/actions/runs/46282829916)
+passed. The staged release uses SQLite schema 33 and Core 0.2.2.
+Predecessor `0e62f577803199e553134a31c2ce084afcafc5c3` remains installed until managed cutover.
+
+Daily Study starts a compatible saved route at its root. A position can
+be blind recall, a scheduled review, a guided introduction or ungraded
+setup. Exact moves already presented today replay through the same board.
+A blind Again uses the ordinary retry and sets an independent next local
+Study-day obligation. A successful same-day retry leaves that obligation
+intact. Correction and explicit line practice have no scheduling effects.
+
+The saved Black London route was exercised on disposable mounted desktop
+Study. The initial two blind replies and the two consecutive guided moves
+completed on one board, with exactly two independent Good grades and two
+opening allowance charges. A 14-target test kept one run across bounded
+claim windows. SQLite checks exercised shared prefixes and
+transpositions, unlicensed setup, exact exposure, receipt loss and replay,
+same-day Again, next-day availability and zero practice scheduling effects.
+Native desktop Chromium and private mobile WebKit covered the mounted
+Study path and exact retries. Physical iPhone use remains unobserved.
+
+The schema-32 disposable rehearsal preserved 386,815 rows across 84
+predecessor tables and all predecessor columns. It replayed a prior accepted
+single-answer result, delivered the retained undelivered command once,
+and exercised exact lost and undelivered commands through an active
+predecessor grouped exercise. Live Learning was not used for grading
+qualification.
+
 ## Installed continuous daily opening reviews
 
 [Tempo #160](https://github.com/tempo-v2/tempo/pull/160) merged as

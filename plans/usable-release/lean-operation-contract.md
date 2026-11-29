@@ -324,26 +324,28 @@ retained ledger before explicitly preparing unresolved events again.
 | Enrich completed Study context, Games | The exact position, repertoire and answer version from that issued context. | Search the indexed mismatch projection with a distinct reader slot, zero SQLite lock wait, the reserved 50,000 SQLite VM steps and the remaining context time, capped at 50 ms. A matching result can supply game, ply and played move. An absent, failed or unavailable lookup returns the authorized base response. The browser reads the preceding move independently. Neither read accepts or advances Study. |
 | Dispatch an interactive command or read, HTTP and application | The route's typed command or addressed query, with the existing dataset, attempt, day, version and receipt rules. | Each HTTP route extracts only its named operation and has no database callback. Application and persistence owners retain their existing writer admission, transactions and read budgets. Existing durable effects, replay and endpoint shapes apply. |
 
-## Continuous opening reviews
+## Rooted daily opening Study
 
-[Tempo #160](https://github.com/tempo-v2/tempo/pull/160) extends daily opening
-review in both desktop and private Study. The position card and its
-issued answer version own Learning. A prepared canonical route organizes
-up to six original due reviews, twelve learner decisions and 24 plies.
+[Tempo #162](https://github.com/tempo-v2/tempo/pull/162) extends both desktop
+and private Study. The position card and exact issued answer own Learning.
+A saved route organizes the board from its root through the final eligible
+review or introduction.
 
 | Operation and owner | Authority, effects and recovery |
 | --- | --- |
-| Prepare a segment, Openings, Chess and Queue | Legal authored repertoire and line key, training start, active position replies, frozen due cohort and stable due order. Consider at most 32 indexed candidates per anchor. Prefer the greatest due coverage, then fewer extra prompts, fewer plies and canonical route/ply order. Unusable routes retain direct-position work. The required daily worker captures at most 32 MiB in a 15-second slice and publishes a fenced due generation. |
-| Activate and continue, Queue and Study | The ordinary fresh chooser selects an opening review after active and committed work. A line claims up to six exact day/card/version obligations. Only the current prompt is issued. Advance revalidates future members, preserves immutable issued content and releases untouched originals on change or cancellation. Claims and ordinary Again retries have separate ownership. |
-| Accept, Study, Learning and Store | A scheduled decision applies ordinary Good or Again. Correct first-blind recall changes progress only, while an eligible miss applies ordinary Again. Rehearsal, correction and explicit practice perform no Learning or repeat transition. Exact accepted receipts resolve before live run checks. Grade, obligation retirement, mix, repeat and receipt commit together. |
-| Deliver and display, Browser | Keep one addressed journaled action in flight and separate accepted feedback from loading the next move. Only accepted current movement and its opponent reply leave the server during graded progression. Current-move Reveal keeps the unvisited decisions blind. Marked desktop move review opens after the graded line completes. Private Study uses the same run and writer without desktop edit authority. |
+| Prepare authored membership, Openings and Chess | Use the saved repertoire, canonical legal route, practice color, authored start ply, position and active reply version. Keep known replies before the authored start playable. Only the authorized training scope can teach a new card. The required daily worker captures within 32 MiB, processes 15-second slices, writes in bounded batches and publishes a fenced due generation. An incomplete route projection leaves opening work preparing. |
+| Select an opening exercise, Queue | Resume active and then committed work first. Use ordinary mix, kind alternation and rank for the fresh anchor. Read at most 32 indexed candidate routes, each within the existing 1,024-ply authoring limit. Choose most eligible work, then fewer other prompts and canonical route order. A blocked original can end or disqualify a candidate. A fresh opening without a safe route uses its prepared direct position. Unrelated ready work remains available while opening preparation is pending. |
+| Issue or advance, Study and Queue | Hold up to six exact original due versions at a time. Renew the bounded window inside the same exercise. Only the current prompt is issued. Charge an eligible guided introduction at issue after its exact selected parents are learned. Leaving preserves an already-issued Teach and releases still-valid unvisited claims. Changing a future member preserves completed effects and fences the affected continuation. |
+| Accept and grade, Study, Learning and Store | Due and guided steps apply normal Good or Again. First blind recall of an introduced non-due reply accepts correct input without Learning and grades a qualifying miss with ordinary Again. Setup without a licensed card, correction, implicit replay and explicit practice have no Learning, repeat or allowance effects. Opening Study Again also records the next local Study day for the exact reply version. A successful same-day retry preserves it. |
+| Resolve and present, Study and Browser | Exact accepted receipt lookup precedes live checks. Each accepted assessment, its progress, accounting, repeat and receipt commit together. A rooted Current read hydrates its addressed step. The browser animates the first opponent move from the saved root and replays only same-day exact presented moves. Reveal exposes one current move. Desktop marks edits for completion, and private Study uses the same controller without desktop edit authority. |
 
-First-blind exposure is scoped to the exact dataset, authoritative local day
-and card/answer identity. Daily queues, committed work, saved receipts and
-active or suspended lines retain their own lifetimes. Commands are limited
-to 16 KiB, accepted receipts to 32 KiB and writer turns to 128 attempted
-effects for the grouped operation. The required worker resumes captured route, anchor and setup proof cursors
-across work slices. A time-limited capture can publish safe direct-position
-work while grouping prepares under the same day and versions. The new
-activity shares the existing writer, visibility and admission boundaries. Ordinary Study does not depend
-on optional models, engine work or Games.
+Commands use the existing 16 KiB limit, 32 KiB stored receipt limit and
+128 trigger-inclusive effects per accepted step. Current and progression
+use one addressed published position and the held window. Explicit
+practice validates the addressed route it repeats. First-blind presentation
+is scoped to dataset, authoritative local day, exact reply version and
+played or shown movement. A predecessor record without exact move and
+version evidence permits only ungraded practice for that day. Schema 33
+preserves preexisting schedules, committed work, command envelopes and
+receipts. Study work remains independent of optional models, engines and
+Games.
