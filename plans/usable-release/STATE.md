@@ -1,5 +1,37 @@
 # Tempo V2 usable release
 
+## Installed Study context isolation and HTTP storage boundaries
+
+[Tempo #159](https://github.com/tempo-v2/tempo/pull/159) merged as
+`cdd7cec81f1160fe0928b2d1852032ee57bffcca`. The reviewed tree
+`b4ca43a1ce01f2dc2708cd307987253d82c0f1b6` is serving with
+SQLite schema 31 and Core Components 0.2.2. [Planning #150](https://github.com/tempo-v2/.planning/pull/150)
+records the contract. [Planning #151](https://github.com/tempo-v2/.planning/pull/151)
+pinned the exact staged artifacts.
+
+Managed start rehearsed the exact release, then preserved
+381,507 rows across 72 predecessor tables and active Study attempt
+1689. The stopped backup is
+`20261129T143032.131476Z-before-managed-cutover/tempo.sqlite3`. Server and worker
+processes matched the published package. All 25 artifact hashes, the desktop
+and private Study reads, the private route restrictions and an authorized
+completed opening context were checked after activation.
+
+The exact candidate cleared independent Astra review, the
+[hosted Lean gate](https://github.com/tempo-v2/tempo/actions/runs/46272651110),
+locked native checks, strict Clippy and native Stockfish 19. Staged Chromium
+verified absent and changed display titles, accepted-lost and undelivered
+schema-31 commands for single-answer and full-line Study, and Next-only retry.
+The disposable HTTP regression preserved the authorized base on Games fault
+or busy admission while retaining the same Answer receipt, Learning effect
+and Next. A separate probe exhausted the optional Games SQL budget and
+received the authorized base.
+
+| Previously assessed boundary | Installed grade | Evidence |
+| --- | --- | --- |
+| Optional reads and analysis | A | Study authorizes and serializes its completed context before the optional exact-key lookup. The shared read deadline and SQL limit still apply. The disposable checks exercised matching evidence, a failed lookup, a busy reader and SQL exhaustion. |
+| Application and Store access | A | Each registered HTTP handler extracts one typed operation. Application functions receive their required resources. Coverage observes shutdown through a receiver. Existing write admission, transactions and exact command recovery passed on the qualified release. |
+
 ## Installed and enabled daily game sync
 
 [Tempo #158](https://github.com/tempo-v2/tempo/pull/158) merged as
