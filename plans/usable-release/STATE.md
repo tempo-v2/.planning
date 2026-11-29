@@ -1,6 +1,6 @@
 # Tempo V2 usable release
 
-## Captured puzzles require the full solution
+## Installed full-solution Capture in Study
 
 [Tempo #157](https://github.com/tempo-v2/tempo/pull/157) merged as
 `87279adeb703f1cca20094923e9318e4efee78a7` with reviewed tree
@@ -15,6 +15,14 @@ title and backlink invariance, restart mid-line, and Next-only retry.
 An independent review migrated a disposable copy of installed schema 29
 and verified exact replay for accepted and undelivered Capture and Study
 commands. An invalid saved route rolled back the migration.
+
+[Planning #145](https://github.com/tempo-v2/.planning/pull/145) pinned
+the reviewed artifact and exact migration check. Managed cutover installed
+schema 30 and preserved 257,562 rows across 70 predecessor tables, including
+active attempt 1689. Read-back verified all 23 saved Capture bindings,
+including 16 multi-ply routes, registered artifact hashes and a ready Study
+queue. The stopped backup is
+`20261129T104001.321914Z-before-managed-cutover/tempo.sqlite3`.
 
 ## Installed Lean schema 29
 
