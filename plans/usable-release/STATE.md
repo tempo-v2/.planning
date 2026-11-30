@@ -1,6 +1,6 @@
 # Tempo V2 usable release
 
-## Qualified opening Study continuation repair
+## Installed opening Study continuation repair
 
 [Tempo #164](https://github.com/tempo-v2/tempo/pull/164) merged as
 `94eacd81cd73cf28abbb035c9ea44ec1828643b0`. Astra cleared `7154f5646997424a858ca457315317328a0b903a` and tree
@@ -18,6 +18,13 @@ unanswered, preparation rollback and receipt replay, genuine withdrawal of
 a selected move, and exact grading and allowance. Mounted Chromium and private
 mobile WebKit exercised delayed counts, visibility, reload and a lost Advance
 response with disposable data.
+
+[Planning #162](https://github.com/tempo-v2/.planning/pull/162)
+pinned the staged artifacts. Managed start rehearsed the release and preserved
+429,037 rows across 91 tables.
+The verified backup is `20261130T003711.713856Z-before-managed-cutover/tempo.sqlite3`. The desktop and
+private assets, workers, dataset, and Study read-back match the installed
+release. Physical iPhone behavior remains unobserved.
 
 ## Installed opening Study automatic advance
 
