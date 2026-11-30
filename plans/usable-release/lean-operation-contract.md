@@ -21,22 +21,32 @@ Display titles, provenance, optional game metadata and equivalent representation
 Openings owns the requested reply change and its continuation impact. Preview
 uses the currently displayed completed opening decision, stable repertoire,
 saved reply and authored revisions. Its complete impact is addressed by a
-preview digest and delivered in pages of 25 saved-line identities. Presentation
+preview digest of canonical before and after routes and their disposition,
+and delivered in pages of 25 saved-line identities. Presentation
 labels, optional analysis, provider data and unrelated repertoires have no
 authority. The approval submit body is limited to 256 KiB and requires exactly
-one approval for each affected continuation.
+one approval for each affected continuation. The existing conservative writer
+estimate determines whether Review requires approvals above 128 writes. If
+that estimate falls within the ordinary limit before admission, the submit
+is rejected as stale and Review can preview again. After admission a job may
+still apply if its estimate falls below 128.
 
 Store accepts one queued or applying edit per dataset. The dataset and immutable
 submission identity resolve retries before preview freshness checks. Approval
 does not depend on which card Study displays after admission. The worker
 revalidates the retained completed decision, active reply and authored revisions,
 and prepares outside the writer using the existing opening planner work bounds.
-Status only reads the request record. Restart resumes an accepted request.
+If the worker is unavailable, new submissions are rejected before admission.
+Preparation for preview, impact pages and admission checks the same
+ten-second deadline through SQLite and route replay. Status only reads the request record. Restart resumes an accepted request.
 
 An explicitly approved background publish uses the existing fair writer and
 allows at most 4,096 total writes including downstream effects and the saved
-receipt. The worker has one physical slot, a ten-second attempt budget and
-the ordinary two-second writer admission window. Failure leaves all authored,
+receipt, including when a single rewritten line exceeds 128 writes. The worker
+has one physical slot and a ten-second attempt budget from discovery through
+publication. SQL work and route replay check the deadline, and each writer
+admission waits at most two seconds within that attempt. Preparation reserves
+the final two seconds for recording the outcome or starting the apply. Failure leaves all authored,
 Learning and Queue changes rolled back. A changed basis requires a new preview.
 Successful publication archives affected lines, preserves retained Study history,
 and retires a reply only when no surviving authored route supports it.
