@@ -10,11 +10,36 @@ The [daily Study queue contract](lean-daily-queue.md) supersedes the prior selec
 | Answer | Study validates dataset, attempt and immutable submission. Chess grades the issued moves. Learning computes FSRS. Queue draws and places Again. | Store atomically accepts one grade, schedule, receipt and repeat obligation. If fresh membership is unavailable, the obligation retains its original draw and blocks only subsequent issuance until placed once. Saved answers replay before current-attempt checks. Prior accepted response encodings remain readable. |
 | Prepared membership | Store captures the revision and owns publication. Queue owns ordering. Use card identity, kind, active status, due or unseen state, saved rank and reservations. | Apply addressed deltas in the original mutation. Initial seeding and its cursor commit together in turns of at most 128 affected rows. While seeding, every authoritative mutation updates its addressed entry in the same transaction, including inserts behind the cursor. Only an exhausted cursor may mark the queue ready. Any future builder that computes from an independent snapshot must fence publication against that snapshot’s original revision. Never use stale membership to issue new work. Use exact Lean due times, with no new calendar or review policy. |
 | Games | Provider adapters supply normalized games. Runner owns checkpoints and retries. Scanner returns versioned observations, and Tactics publishes puzzles through its existing intake. | Archive acceptance, scanning and publication have separate durable progress and retry. Status reads never advance jobs. No provider, scan or optional enrichment gates Study acceptance or issuance. |
-| Content and settings | Chess validates submitted content. Openings owns the repertoire destination, position and one-active-reply rule. Settings saves one authoritative value per preference. | Online content saves that would change more than 128 rows reject atomically with an offline import path. Settings and catalog mutations update only their addressed facts and affected projection. Large Games uploads retain the 64 MiB limit and run in bounded, resumable batches. |
+| Content and settings | Chess validates submitted content. Openings owns the repertoire destination, position and one-active-reply rule. Settings saves one authoritative value per preference. | Ordinary online content saves that would change more than 128 rows reject atomically. The explicitly approved Study reply edit below has a separate background path. Settings and catalog mutations update only their addressed facts and affected projection. Large Games uploads retain the 64 MiB limit and run in bounded, resumable batches. |
 
 The runtime has one write connection, at most eight waiting proposals, two seconds to enter execution, and at most four foreground turns ahead of a waiting background apply. A claimed proposal can finish after a disconnect. Parse, network, ranking, and scanning run outside write transactions. Offline writers acquire the same exclusive database lock as the service. Ordinary JSON uses the 16 KiB budget. Deliberate PGN inputs have a separate bounded path. Online applies count all affected rows, including projection changes.
 
 Display titles, provenance, optional game metadata and equivalent representation do not change acceptance or queue policy. A changed authoritative due time, card availability, saved rank or committed repeat position may change selection. Qualification uses the real HTTP and browser consumers, read-only SQL access checks and row budgets, writer contention, restarted imports, and original pending Answer envelopes from the preceding installed build on disposable data.
+
+## Explicit approval for oversized Study opening edits
+
+Openings owns the requested reply change and its continuation impact. Preview
+uses the currently displayed completed opening decision, stable repertoire,
+saved reply and authored revisions. Its complete impact is addressed by a
+preview digest and delivered in pages of 25 saved-line identities. Presentation
+labels, optional analysis, provider data and unrelated repertoires have no
+authority. The approval submit body is limited to 256 KiB and requires exactly
+one approval for each affected continuation.
+
+Store accepts one queued or applying edit per dataset. The dataset and immutable
+submission identity resolve retries before preview freshness checks. Approval
+does not depend on which card Study displays after admission. The worker
+revalidates the retained completed decision, active reply and authored revisions,
+and prepares outside the writer using the existing opening planner work bounds.
+Status only reads the request record. Restart resumes an accepted request.
+
+An explicitly approved background publish uses the existing fair writer and
+allows at most 4,096 total writes including downstream effects and the saved
+receipt. The worker has one physical slot, a ten-second attempt budget and
+the ordinary two-second writer admission window. Failure leaves all authored,
+Learning and Queue changes rolled back. A changed basis requires a new preview.
+Successful publication archives affected lines, preserves retained Study history,
+and retires a reply only when no surviving authored route supports it.
 
 ## Study and pack continuation after a correct result
 
