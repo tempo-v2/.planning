@@ -16,6 +16,29 @@ The runtime has one write connection, at most eight waiting proposals, two secon
 
 Display titles, provenance, optional game metadata and equivalent representation do not change acceptance or queue policy. A changed authoritative due time, card availability, saved rank or committed repeat position may change selection. Qualification uses the real HTTP and browser consumers, read-only SQL access checks and row budgets, writer contention, restarted imports, and original pending Answer envelopes from the preceding installed build on disposable data.
 
+## Study and pack continuation after a correct result
+
+Study presentation advances a server-confirmed correct completion using its
+dataset and attempt address. Opening lines use their existing run revision
+and Leave receipt. Pack presentation uses the accepted play, current catalog
+revision and the selected pack's ordered members, preferring an unfinished
+play before starting a new one. A completed pack returns to its own progress
+view. Practice returns to browsing. Titles, game context and optional
+analysis do not participate.
+
+Each visible exercise has at most one 800 ms completion timer and one
+continuation in flight. Capture, explicit review and hidden tabs suspend
+timers. Navigation cancels them. Study retries the same addressed Next
+after queue preparation at 300, 900 and 1800 ms, then exposes an explicit
+retry. It retains its opening Leave identity through Next. Packs use the
+existing indexed Start journal and save the accepted play before resolving
+the matching command. Restore an issued play by dataset and play identity.
+Restore its selected pack against the current catalog revision and
+matching membership. Catalog views have bounded reads and an unavailable
+view does not block the issued play. Existing commands own
+acceptance and replay. Presentation creates no grades, eligibility or
+schedule updates.
+
 ## Opening Study playback speed
 
 Settings owns one saved speed per Lean installation. Desktop Settings writes
