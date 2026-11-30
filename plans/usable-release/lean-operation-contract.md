@@ -16,6 +16,27 @@ The runtime has one write connection, at most eight waiting proposals, two secon
 
 Display titles, provenance, optional game metadata and equivalent representation do not change acceptance or queue policy. A changed authoritative due time, card availability, saved rank or committed repeat position may change selection. Qualification uses the real HTTP and browser consumers, read-only SQL access checks and row budgets, writer contention, restarted imports, and original pending Answer envelopes from the preceding installed build on disposable data.
 
+## Opening Study playback speed
+
+Settings owns one saved speed per Lean installation. Desktop Settings writes
+`normal`, `slow` or `very_slow` through `POST /api/settings/opening-playback`.
+The request is at most 1 KiB and the foreground writer updates one addressed
+row. Repeating the same value preserves that value. Desktop and authorized
+private browsers use the same read-only GET. The read has its own physical
+slot, 250 ms deadline and one indexed row lookup. Schema 34 seeds Normal
+on first creation and upgrade from older releases.
+
+Study presentation consumes the last confirmed speed and defaults to Normal
+before the first successful read. Normal waits 260 ms per single-answer
+lead-in ply and 100 ms per opening-line arrival, reply or replay ply.
+Slow waits 500 ms and Very slow waits 750 ms in either path. A mounted
+Study or Settings view reads on entry and on returning to the foreground,
+with at most one pending read and no polling. Interrupted and unavailable
+reads retain the last confirmed value. Study keeps at most one pending ply
+timer and cancels it for an obsolete position, closed view or suspended
+playback. The issued move order, piece animation, answer and continuation
+commands, grades, receipts and completion pause follow their existing rules.
+
 ## Standalone position analysis
 
 The Stockfish library owns position analysis and the CLI is its first
