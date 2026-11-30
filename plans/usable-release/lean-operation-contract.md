@@ -46,7 +46,9 @@ receipt, including when a single rewritten line exceeds 128 writes. The worker
 has one physical slot and a ten-second attempt budget from discovery through
 publication. SQL work and route replay check the deadline, and each writer
 admission waits at most two seconds within that attempt. Preparation reserves
-the final two seconds for recording the outcome or starting the apply. Failure leaves all authored,
+the final two seconds for writer admission. A failed attempt records the
+terminal status in a separate metered writer turn with no content writes. If
+restart interrupts that turn, the pending job is revalidated before any apply. Failure leaves all authored,
 Learning and Queue changes rolled back. A changed basis requires a new preview.
 Successful publication archives affected lines, preserves retained Study history,
 and retires a reply only when no surviving authored route supports it.
