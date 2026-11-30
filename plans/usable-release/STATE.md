@@ -1,5 +1,24 @@
 # Tempo V2 usable release
 
+## Qualified opening Study continuation repair
+
+[Tempo #164](https://github.com/tempo-v2/tempo/pull/164) merged as
+`94eacd81cd73cf28abbb035c9ea44ec1828643b0`. Astra cleared `7154f5646997424a858ca457315317328a0b903a` and tree
+`9639f24baccc4008e414d60fda15b986ccdccd5b`. The [hosted Lean gate](https://github.com/tempo-v2/tempo/actions/runs/46329308843)
+passed. Schema 33 and Core Components 0.2.2 apply.
+
+Opening preparation retains the exact pending rooted Teach as a prerequisite
+for planning. Its dependents become issuable after the parent grade. An
+Advance awaiting a current opening lane retains the board and exact command
+for retry. Study keeps confirmed totals visible while refreshing and clears
+a move instruction when its prompt ends.
+
+SQLite regression tests exercised republishing while a guided parent was
+unanswered, preparation rollback and receipt replay, genuine withdrawal of
+a selected move, and exact grading and allowance. Mounted Chromium and private
+mobile WebKit exercised delayed counts, visibility, reload and a lost Advance
+response with disposable data.
+
 ## Installed opening Study automatic advance
 
 [Tempo #163](https://github.com/tempo-v2/tempo/pull/163) merged as
