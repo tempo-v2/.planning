@@ -1,5 +1,36 @@
 # Tempo V2 usable release
 
+## Installed full playthrough for assigned opening lines
+
+[Tempo #167](https://github.com/tempo-v2/tempo/pull/167) merged as
+`1c4f23e903d8a6691384e8b1626b5478be21ba35`. Astra reviewed
+`8d3380cb8861840c30e176c539d44f9ed93fe9ee` and tree
+`851a641784924596b3913a3f7954af235a55097a` without actionable findings. The
+[hosted Lean gate](https://github.com/tempo-v2/tempo/actions/runs/46401293764)
+passed. Schema 35 and Core Components 0.2.2 apply.
+
+Daily Study starts the first opening at its root and requires each learner
+move through the saved endpoint. Later assigned openings start after the
+longest completed same-day shared prefix, with earlier owed moves taking
+precedence. The same recall rules apply to the tail. An accepted alternate
+keeps its grade and prompts for the authored reply.
+
+Mounted desktop Chromium and private mobile WebKit covered saved endpoints,
+divergent opponent moves, transpositions, a Black first-move branch,
+alternate recovery, tail recall, and command recovery. A marked-move test
+timed out before input in the combined run and passed in isolation. The
+actual schema-34 client recovered both an accepted-lost and an undelivered
+journal entry across migration. Locked workspace tests and strict Clippy
+passed. Physical iPhone behavior was not exercised.
+
+[Planning #168](https://github.com/tempo-v2/.planning/pull/168) records the
+operation contract. [Planning #170](https://github.com/tempo-v2/.planning/pull/170)
+pinned the staged release. Managed rehearsal and cutover preserved
+1,048,373 rows across 92 predecessor
+tables. The verified backup is `20261130T104110.365338Z-before-managed-cutover`.
+Desktop and private assets, both workers, retained Study state and the
+prepared queue matched the installed release.
+
 ## Installed Study and pack automatic continuation
 
 [Tempo #166](https://github.com/tempo-v2/tempo/pull/166) merged as
