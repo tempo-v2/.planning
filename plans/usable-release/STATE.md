@@ -1,5 +1,28 @@
 # Tempo V2 usable release
 
+## Study and pack automatic continuation candidate
+
+[Tempo #166](https://github.com/tempo-v2/tempo/pull/166) merged as
+`98dfccca70df812c0f1011d73248c42c926df678`. Astra cleared
+`7cd4e8cdc04c8b3af4f1945d3eee833dc9079f6e` and tree
+`1d391bb28fc2defcc12aa8fc561b1044baffa596`. The
+[hosted Lean gate](https://github.com/tempo-v2/tempo/actions/runs/46398048384)
+passed. The candidate uses schema 34 and Core Components 0.2.2.
+
+Correct Study cards and Lichess pack puzzles advance after a brief result.
+Explicit review, Capture and backgrounding pause the transition. Packs
+continue within the selected rating band and return to that pack when it
+is complete.
+
+Mounted Chromium covered full-line Study, explicit review during queue
+preparation, exact Next-only retry and title independence. Desktop and
+private WebKit opening checks covered Teach, correction, visibility and
+recovered handoffs. Chromium and mobile WebKit exercised real pack order,
+recovery in a 52-band catalog, exact Start replay across a catalog change,
+and failing optional index or membership reads. Predecessor Answer
+recovery replayed both delivered and undelivered commands on read-only
+copies of the retained data. Synthetic grades used disposable databases.
+
 ## Installed opening Study playback speed
 
 [Tempo #165](https://github.com/tempo-v2/tempo/pull/165) merged as
