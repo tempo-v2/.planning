@@ -1,5 +1,31 @@
 # Tempo V2 usable release
 
+## Installed opening journal and rollover repair
+
+[Tempo #169](https://github.com/tempo-v2/tempo/pull/169) merged as
+`264cc3ea9499a443db971e7e1fd663641dac5a76`. Astra cleared `5b43738065f11317be750c34643463612a94a0d9`
+and tree `ad78ebaaa81730e584094c5a9fa97a4c39ce42d2`. The [hosted Lean gate](https://github.com/tempo-v2/tempo/actions/runs/46403801250)
+passed. Schema 35 and Core Components 0.2.2 apply.
+
+After reload, the current browser resolves exact opening commands saved by
+predecessor tabs. Study records both moves when it accepts an alternate.
+Resuming or leaving the correction on a later Study day records the saved
+reply for that day. Existing exposure records are retained.
+
+Disposable Chromium and WebKit covered accepted and undelivered predecessor
+journals, terminal opponent replies, alternate correction, conflicting modes,
+and corrupt receipt identity. Native SQLite covered guided Play, Leave,
+and exact retries across midnight. Desktop and private WebKit exercised
+the alternate-tail journey.
+
+[Planning #172](https://github.com/tempo-v2/.planning/pull/172) records the
+contract. [Planning #173](https://github.com/tempo-v2/.planning/pull/173)
+pinned the staged release. Managed rehearsal and cutover preserved
+1,139,361 rows across 93
+predecessor tables. The verified backup is `20261130T105719.717457Z-before-managed-cutover`.
+Both workers, retained Study state and the prepared queue matched the
+installed release.
+
 ## Installed full playthrough for assigned opening lines
 
 [Tempo #167](https://github.com/tempo-v2/tempo/pull/167) merged as
