@@ -403,12 +403,14 @@ A route blocked by owed work that it cannot issue leaves the direct-position
 path available. Missing route preparation yields the existing preparing
 result. An already issued step keeps its acceptance and recovery rules.
 
-The daily worker publishes the legal starting FEN, canonical move sequence
-and learner endpoint with the addressed route under the existing authoring
-and due-generation fence. The 32 MiB preparation limit includes the added
-data. Keep the existing 32 candidate, 1,024 ply and six held review limits.
+The daily worker publishes the Chess starting-position identity, canonical
+move sequence and learner endpoint with the addressed route under the
+existing authoring and due-generation fence. The 32 MiB preparation limit
+includes the added data. Keep the existing 32 candidate, 1,024 ply and six
+held review limits.
 Study reads two indexed neighbors in the completed-route order for the exact
-dataset, local day, repertoire, learner side and starting board. It starts
+dataset, local day, repertoire, learner side and starting position. Move
+counters in FEN do not affect position identity. It starts
 at the longest shared move prefix or at the first selected graded step
 when that step is earlier. Chess supplies the board for one divergent
 opponent move when the branch begins on the opponent's turn.
