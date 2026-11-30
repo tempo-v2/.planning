@@ -7130,7 +7130,7 @@ counts. This release scans retained findings without an archive rescan.
 ## Approved oversized Study opening edit candidate
 
 [Tempo #168](https://github.com/tempo-v2/tempo/pull/168) at
-`6a65a01139bcd253738d61ca847c023c72704042` adds per-continuation approval
+`ab73ceec5926e25d83376233b64fccc357734f42` adds per-continuation approval
 and a durable atomic background save in Lean schema 36. It is based on
 installed Tempo `1c4f23e903d8a6691384e8b1626b5478be21ba35` with Core 0.2.2.
 Baseline Planning `793ca8a6fc84a685f27d808396912e9baaf8cf9d` verified guidance
