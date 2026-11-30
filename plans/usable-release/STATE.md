@@ -1,5 +1,24 @@
 # Tempo V2 usable release
 
+## Opening Study playback speed candidate
+
+[Tempo #165](https://github.com/tempo-v2/tempo/pull/165) merged as
+`af0bbdbdc1128498203a08098c4ff2d0ed143127`. Astra cleared
+`48cb6d0f6d1379a0de4ad458236f6107231de697` and tree
+`deedbc79d576d36e98bc4d3fe8cfcf62c367bcf7`. The
+[hosted Lean gate](https://github.com/tempo-v2/tempo/actions/runs/46337658395)
+passed. The candidate uses schema 34 and Core Components 0.2.2.
+
+Desktop Settings saves Normal, Slow or Very slow for desktop and private
+phone Study. Normal retains the previous pace and the slower choices wait
+500 ms or 750 ms per automatic opening move.
+
+Mounted Chromium and private mobile WebKit exercised saving and reading the
+same speed, observing the opponent move, and keeping the exact commands,
+grades and receipts when the preference read failed. Chromium also timed
+the legacy opening lead-in. Locked workspace tests, strict Clippy and the
+SQLite settings migration and route tests passed.
+
 ## Installed opening Study continuation repair
 
 [Tempo #164](https://github.com/tempo-v2/tempo/pull/164) merged as
