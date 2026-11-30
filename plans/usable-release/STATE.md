@@ -1,5 +1,29 @@
 # Tempo V2 usable release
 
+## Installed Lean architecture fixes
+
+[Tempo #170](https://github.com/tempo-v2/tempo/pull/170) makes the browser's
+Board sounds preference editable in private Settings. [#171](https://github.com/tempo-v2/tempo/pull/171)
+isolates optional Games startup and keeps accepted work recoverable during worker loss.
+[#172](https://github.com/tempo-v2/tempo/pull/172) binds interactive Study to named Store
+operations. [#173](https://github.com/tempo-v2/tempo/pull/173) completes the application
+callback removal for the remaining interactive operations.
+
+Managed start installed `ad24a632e239d5f9d578325404fcdd12f90d48c7` with reviewed
+tree `aa123020fa6d4c67b22bdeb6a34602ee3a5c2d86`, SQLite schema 36 and Core Components 0.2.2.
+[Planning #178](https://github.com/tempo-v2/.planning/pull/178) pinned the staged artifacts.
+The cutover preserved 1,102,785 rows across
+94 tables. The verified backup is
+`20261130T123447.759983Z-before-managed-cutover/tempo.sqlite3`.
+The retained Study identity matched, the queue was prepared, and all 25 packaged
+hashes matched the server and both workers. Desktop and private web each served
+22 matching assets.
+
+The hosted Lean gate, strict Clippy, mounted Study, Games, pack and Capture checks
+passed. The near-ceiling opening publication fixture applied 2,664 writes and held
+the writer for about 80 ms. Physical iPhone use and sustained writer load were
+outside qualification.
+
 ## Installed opening journal and rollover repair
 
 [Tempo #169](https://github.com/tempo-v2/tempo/pull/169) merged as
