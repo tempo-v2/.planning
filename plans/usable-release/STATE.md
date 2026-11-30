@@ -7151,8 +7151,10 @@ Independent review and near-ceiling writer timing remain release checks.
 The candidate has not been merged or installed.
 
 The subsequent Astra review candidate is Tempo
-`633e4b6d79a177bfed36e4d66f31e4b94c75fb53`. It meters preparation and
+`cb1838354241a825c5acc1bb061c313cb2c02d21`. It meters preparation and
 publication, fences journal acceptance against repeat-obligation updates,
-and settles a failed writer admission without replaying the apply. The
-focused SQLite suite passed eight tests and measured about 79 ms for a
-2,664-write publication admitted near the conservative estimate ceiling.
+and settles expired claim and publication admission without replaying the
+apply. The focused SQLite suite passed eight tests and measured about 81 ms
+for a 2,664-write publication admitted near the conservative estimate ceiling.
+The packaged browser suite and the retained schema 35 migration rehearsal
+also passed on the updated code.

@@ -29,7 +29,10 @@ one approval for each affected continuation. The existing conservative writer
 estimate determines whether Review requires approvals above 128 writes. If
 that estimate falls within the ordinary limit before admission, the submit
 is rejected as stale and Review can preview again. After admission a job may
-still apply if its estimate falls below 128.
+still apply if its estimate falls below 128. Openings also uses that
+conservative estimate for the 4,096-write admission and apply guard. An edit
+above the estimate ceiling is unavailable even if it might perform fewer
+actual writes.
 
 Store accepts one queued or applying edit per dataset. The dataset and immutable
 submission identity resolve retries before preview freshness checks. Approval
@@ -38,18 +41,20 @@ revalidates the retained completed decision, active reply and authored revisions
 and prepares outside the writer using the existing opening planner work bounds.
 If the worker is unavailable, new submissions are rejected before admission.
 Preparation for preview, impact pages and admission checks the same
-ten-second deadline through SQLite and route replay. Status only reads the request record. Restart resumes an accepted request.
+ten-second deadline through SQLite and route replay. Status only reads the
+request record. Restart resumes an accepted request.
 
 An explicitly approved background publish uses the existing fair writer and
-allows at most 4,096 total writes including downstream effects and the saved
+checks at most 4,096 actual writes including downstream effects and the saved
 receipt, including when a single rewritten line exceeds 128 writes. The worker
 has one physical slot and a ten-second attempt budget from discovery through
 publication. SQL work and route replay check the deadline, and each writer
 admission waits at most two seconds within that attempt. Preparation reserves
 the final two seconds for writer admission. A failed attempt records the
 terminal status in a separate metered writer turn with no content writes. If
-restart interrupts that turn, the pending job is revalidated before any apply. Failure leaves all authored,
-Learning and Queue changes rolled back. A changed basis requires a new preview.
+restart interrupts that turn, the pending job is revalidated before any apply.
+Failure rolls back all authored, Learning and Queue changes. A changed basis
+requires a new preview.
 Successful publication archives affected lines, preserves retained Study history,
 and retires a reply only when no surviving authored route supports it.
 
