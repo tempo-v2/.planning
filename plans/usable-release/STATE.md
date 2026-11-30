@@ -1,13 +1,13 @@
 # Tempo V2 usable release
 
-## Study and pack automatic continuation candidate
+## Installed Study and pack automatic continuation
 
 [Tempo #166](https://github.com/tempo-v2/tempo/pull/166) merged as
 `98dfccca70df812c0f1011d73248c42c926df678`. Astra cleared
 `7cd4e8cdc04c8b3af4f1945d3eee833dc9079f6e` and tree
 `1d391bb28fc2defcc12aa8fc561b1044baffa596`. The
 [hosted Lean gate](https://github.com/tempo-v2/tempo/actions/runs/46398048384)
-passed. The candidate uses schema 34 and Core Components 0.2.2.
+passed. The release uses schema 34 and Core Components 0.2.2.
 
 Correct Study cards and Lichess pack puzzles advance after a brief result.
 Explicit review, Capture and backgrounding pause the transition. Packs
@@ -22,6 +22,13 @@ recovery in a 52-band catalog, exact Start replay across a catalog change,
 and failing optional index or membership reads. Predecessor Answer
 recovery replayed both delivered and undelivered commands on read-only
 copies of the retained data. Synthetic grades used disposable databases.
+
+[Planning #166](https://github.com/tempo-v2/.planning/pull/166) pinned the
+staged artifacts. Managed start rehearsed the replacement and preserved
+766,749 rows across 92 predecessor tables. The verified backup is
+`20261130T101740.226561Z-before-managed-cutover`. Desktop and private assets, both workers,
+the retained dataset and Study read-back matched the installed release.
+Physical iPhone behavior was not exercised.
 
 ## Installed opening Study playback speed
 
