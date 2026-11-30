@@ -7152,3 +7152,35 @@ The worker was observed advancing through the remaining historical catalog.
 Incomplete positions stay unresolved for automatic retry under the same
 bound. Worker status reports the live kept, narrowed, removed and unresolved
 counts. This release scans retained findings without an archive rescan.
+
+## Approved oversized Study opening edit candidate
+
+[Tempo #168](https://github.com/tempo-v2/tempo/pull/168) at
+`ab73ceec5926e25d83376233b64fccc357734f42` adds per-continuation approval
+and a durable atomic background save in Lean schema 36. It is based on
+installed Tempo `1c4f23e903d8a6691384e8b1626b5478be21ba35` with Core 0.2.2.
+Baseline Planning `793ca8a6fc84a685f27d808396912e9baaf8cf9d` verified guidance
+SHA-256 `b82e5bcf398258fa745a59e766356d418b7023e936aa8585d6ab03b9761abae0`.
+
+Mounted Chromium verified a 27-continuation Center Game reply replacement,
+approval across two pages, and recovery after a lost submission reply. SQLite
+tests cover rollback, the actual-write ceiling, restart recovery and accepted
+Study history. An installed schema 35 copy migrated to 36 with matching row
+counts across all 93 predecessor tables, matching playback settings, and
+clean integrity and foreign-key checks.
+
+The local candidate binary SHA-256 is
+`a36208c10b816d3745af5d55c0b8334e102d0fa42e333c3739ec42b313d9e53e`;
+the UI bundle SHA-256 is
+`23199804c0ce94c56b67907eae310ba5c90175a12a4f632cd4ecbf0c7db760c7`.
+Independent review and near-ceiling writer timing remain release checks.
+The candidate has not been merged or installed.
+
+The subsequent Astra review candidate is Tempo
+`cb1838354241a825c5acc1bb061c313cb2c02d21`. It meters preparation and
+publication, fences journal acceptance against repeat-obligation updates,
+and settles expired claim and publication admission without replaying the
+apply. The focused SQLite suite passed eight tests and measured about 81 ms
+for a 2,664-write publication admitted near the conservative estimate ceiling.
+The packaged browser suite and the retained schema 35 migration rehearsal
+also passed on the updated code.
