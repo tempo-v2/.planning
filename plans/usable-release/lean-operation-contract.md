@@ -421,7 +421,8 @@ recall to ungraded rehearsal while still requiring the learner's move.
 Transpositions and direct answers cannot establish an additional shared
 prefix. Existing recall, teaching, grading and repeat rules apply through
 the endpoint. An accepted alternate stores its original assessment and
-returns to the issued board for the authored reply. The guided return
+returns to the issued board for the authored reply. Record exposure to the
+played alternate and shown reply when they are presented. The guided return
 leaves Learning unchanged.
 
 Store records one exact route completion in the final command transaction
