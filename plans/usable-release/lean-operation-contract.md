@@ -422,8 +422,9 @@ Transpositions and direct answers cannot establish an additional shared
 prefix. Existing recall, teaching, grading and repeat rules apply through
 the endpoint. An accepted alternate stores its original assessment and
 returns to the issued board for the authored reply. Record exposure to the
-played alternate and shown reply when they are presented. The guided return
-leaves Learning unchanged.
+played alternate and shown reply on acceptance. Continuing or leaving the
+correction records only the saved reply on that command’s local Study day.
+The guided return leaves Learning unchanged.
 
 Store records one exact route completion in the final command transaction
 for a current, full daily route on its issued Study day. Explicit practice,
@@ -433,3 +434,7 @@ schema-35 migration preserves issued route cursors, phases and exact
 receipts. The opening-line response adds `full_route` for newly issued
 full routes and `feedback.return_to_route` for a guided return. Commands
 and receipt identities retain their existing bounds and replay rules.
+A predecessor tab may submit a command after the server upgrade. On reload,
+the current client resolves that exact journaled command. An older journal
+without a mode flag takes its mode from the validated receipt. Journals
+with an explicit mode require it to match the receipt.
