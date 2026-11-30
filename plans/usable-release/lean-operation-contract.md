@@ -370,10 +370,10 @@ retained ledger before explicitly preparing unresolved events again.
 
 ## Rooted daily opening Study
 
-[Tempo #162](https://github.com/tempo-v2/tempo/pull/162) extends both desktop
-and private Study. The position card and exact issued answer own Learning.
-A saved route organizes the board from its root through the final eligible
-review or introduction.
+[Tempo #162](https://github.com/tempo-v2/tempo/pull/162) introduced rooted
+opening Study on desktop and private web. The position card and exact issued
+answer own Learning. The original release ended at the final eligible review
+or introduction. The playthrough contract below defines schema-35 issuance.
 
 | Operation and owner | Authority, effects and recovery |
 | --- | --- |
@@ -393,3 +393,43 @@ version evidence permits only ungraded practice for that day. Schema 33
 preserves preexisting schedules, committed work, command envelopes and
 receipts. Study work remains independent of optional models, engines and
 Games.
+
+### Required playthrough and shared opening moves
+
+Queue still chooses the fresh anchor from due reviews and eligible
+introductions. Among its bounded candidate routes, prefer the existing
+eligible-work rank on routes that can continue safely to the saved endpoint.
+A route blocked by owed work that it cannot issue leaves the direct-position
+path available. Missing route preparation yields the existing preparing
+result. An already issued step keeps its acceptance and recovery rules.
+
+The daily worker publishes the Chess starting-position identity, canonical
+move sequence and learner endpoint with the addressed route under the
+existing authoring and due-generation fence. The 32 MiB preparation limit
+includes the added data. Keep the existing 32 candidate, 1,024 ply and six
+held review limits.
+Study reads two indexed neighbors in the completed-route order for the exact
+dataset, local day, repertoire, learner side and starting position. Move
+counters in FEN do not affect position identity. It starts
+at the longest shared move prefix or at the first selected graded step
+when that step is earlier. Chess supplies the board for one divergent
+opponent move when the branch begins on the opponent's turn.
+
+Starting at that point, Study requires each learner move through the saved
+endpoint and plays the opponent replies. Exact prior exposure changes blind
+recall to ungraded rehearsal while still requiring the learner's move.
+Transpositions and direct answers cannot establish an additional shared
+prefix. Existing recall, teaching, grading and repeat rules apply through
+the endpoint. An accepted alternate stores its original assessment and
+returns to the issued board for the authored reply. Record exposure to the
+played alternate and shown reply when they are presented. The guided return
+leaves Learning unchanged.
+
+Store records one exact route completion in the final command transaction
+for a current, full daily route on its issued Study day. Explicit practice,
+early leave and predecessor runs cannot publish completion. The daily
+worker reclaims expired completion rows in batches of 16. The additive
+schema-35 migration preserves issued route cursors, phases and exact
+receipts. The opening-line response adds `full_route` for newly issued
+full routes and `feedback.return_to_route` for a guided return. Commands
+and receipt identities retain their existing bounds and replay rules.
