@@ -95,7 +95,7 @@ Study presentation consumes the last confirmed speed and defaults to Normal
 before the first successful read. Normal waits 260 ms per single-answer
 lead-in ply and 100 ms per opening-line arrival, reply or replay ply.
 Slow waits 500 ms and Very slow waits 750 ms in either path. A mounted
-Study or Settings view reads on entry and on returning to the foreground,
+Study view or desktop Settings reads on entry and on returning to the foreground,
 with at most one pending read and no polling. Interrupted and unavailable
 reads retain the last confirmed value. Study keeps at most one pending ply
 timer and cancels it for an obsolete position, closed view or suspended
@@ -369,6 +369,7 @@ workflows approved for the managed Tailscale Serve deployment.
 | Operation and owner | Authoritative inputs | Effect and lifetime |
 | --- | --- | --- |
 | Admit requests, Lean HTTP | The dedicated loopback listener checks the configured HTTPS authority against both Host and Serve’s forwarded Host, the forwarded HTTPS protocol, and the configured owner’s Serve login. Each required header must match exactly once. GET and HEAD accept absent Origin or one exact match. POST requires one exact configured Origin. | Invalid admission or a public Funnel request gets 403 before dispatch. The private router exposes the packaged shell and assets, health, and the shared Study, Tactics and Capture routes. Its Study routes include the Add more POST and addressed receipt GET. Games, Settings, opening review and authoring, and other desktop-only routes stay on the local listener. |
+| Board sounds, browser Settings | One boolean per browser origin, stored under the existing Board sounds preference. Both shells use the same sound controller and Settings control. | Private Settings is browser-only and makes zero Settings API calls. A successful save updates open tabs on that origin and survives reload. If browser storage is unavailable, the change applies in the current tab. Other origins and durable Study state are independent. Muting cancels pending and playing cues. |
 | Resume and save, Study, Tactics and UI | Both interfaces use the same serving process, writer, dataset, active attempt, Learning, catalog and durable receipts. Existing addressed commands, request limits and authorization for Study feedback apply. | The browser keeps pending journals within their origin. Lost delivery retries the original command. After confirmed acceptance, retrying Next only requests Next. Viewport, tactic title and optional source presentation do not affect admission or accepted state. |
 
 ## External opening misses
