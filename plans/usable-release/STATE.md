@@ -17,7 +17,8 @@ The cutover preserved 1,102,785 rows across
 `20261130T123447.759983Z-before-managed-cutover/tempo.sqlite3`.
 The retained Study identity matched, the queue was prepared, and all 25 packaged
 hashes matched the server and both workers. Desktop and private web each served
-22 matching assets.
+22 matching assets. Installed Chromium and private mobile WebKit verified the
+sound control, same-origin tab refresh and persistence after reload.
 
 The hosted Lean gate, strict Clippy, mounted Study, Games, pack and Capture checks
 passed. The near-ceiling opening publication fixture applied 2,664 writes and held
