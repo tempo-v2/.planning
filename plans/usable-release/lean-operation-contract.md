@@ -417,7 +417,9 @@ retained ledger before explicitly preparing unresolved events again.
 [Tempo #162](https://github.com/tempo-v2/tempo/pull/162) introduced rooted
 opening Study on desktop and private web. The position card and exact issued
 answer own Learning. The original release ended at the final eligible review
-or introduction. The playthrough contract below defines schema-35 issuance.
+or introduction. Andy's November 30 clarification restores that boundary:
+practice the tested move in its learned context and stop there. The corrected
+contract below supersedes schema-35's full authored endpoint requirement.
 
 | Operation and owner | Authority, effects and recovery |
 | --- | --- |
@@ -438,46 +440,44 @@ preserves preexisting schedules, committed work, command envelopes and
 receipts. Study work remains independent of optional models, engines and
 Games.
 
-### Required playthrough and shared opening moves
+### Context through the final tested move
 
-Queue still chooses the fresh anchor from due reviews and eligible
-introductions. Among its bounded candidate routes, prefer the existing
-eligible-work rank on routes that can continue safely to the saved endpoint.
-A route blocked by owed work that it cannot issue leaves the direct-position
-path available. Missing route preparation yields the existing preparing
-result. An already issued step keeps its acceptance and recovery rules.
+Queue chooses the fresh anchor from due reviews and eligible introductions.
+Among its bounded candidate routes, prefer the existing eligible-work rank
+through the final included review or selected introduction. Neither a learned
+nor an unlearned suffix adds required prompts. End on the tested learner move,
+without its following opponent reply. Missing route preparation yields the
+existing preparing result; an already issued step keeps its acceptance rules.
 
-The daily worker publishes the Chess starting-position identity, canonical
-move sequence and learner endpoint with the addressed route under the
-existing authoring and due-generation fence. The 32 MiB preparation limit
-includes the added data. Keep the existing 32 candidate, 1,024 ply and six
-held review limits.
-Study reads two indexed neighbors in the completed-route order for the exact
-dataset, local day, repertoire, learner side and starting position. Move
-counters in FEN do not affect position identity. It starts
-at the longest shared move prefix or at the first selected graded step
-when that step is earlier. Chess supplies the board for one divergent
-opponent move when the branch begins on the opponent's turn.
+Selection reads prepared route membership and addressed Learning, version,
+obligation and daily exposure facts. An unintroduced, unselected learner move
+cannot become blind rehearsal. Stop at the first unsafe contextual position
+or unassessable original. Keep preceding work only if it includes the selected
+anchor; otherwise use the existing safe direct-position path. Preserve the
+32 candidate, 1,024 authored ply, six held review, 32 MiB preparation and
+128 attempted-write limits. No new scheduler, graph service or optional
+model dependency is introduced.
 
-Starting at that point, Study requires each learner move through the saved
-endpoint and plays the opponent replies. Exact prior exposure changes blind
-recall to ungraded rehearsal while still requiring the learner's move.
-Transpositions and direct answers cannot establish an additional shared
-prefix. Existing recall, teaching, grading and repeat rules apply through
-the endpoint. An accepted alternate stores its original assessment and
-returns to the issued board for the authored reply. Record exposure to the
-played alternate and shown reply on acceptance. Continuing or leaving the
-correction records only the saved reply on that command’s local Study day.
-The guided return leaves Learning unchanged.
+New runs start at the saved root and use per-position contextual replay.
+On the first blind occurrence of an introduced, non-due reply, correct recall
+saves progress only; a qualifying miss uses ordinary Again. Accepted progress
+records exact local-day exposure immediately. Later shared prefixes and
+transpositions replay automatically, even if the first branch was left before
+its target. The record is exposure, not proof of successful recall: teaching,
+Reveal and correction can also show an answer. Scheduled work takes precedence
+over contextual replay, which cannot consume a separately owed Again retry.
+An accepted alternate in a new bounded run keeps its grade, ends the current
+exercise and releases untouched work; no opponent continuation is invented.
 
-Store records one exact route completion in the final command transaction
-for a current, full daily route on its issued Study day. Explicit practice,
-early leave and predecessor runs cannot publish completion. The daily
-worker reclaims expired completion rows in batches of 16. The additive
-schema-35 migration preserves issued route cursors, phases and exact
-receipts. The opening-line response adds `full_route` for newly issued
-full routes and `feedback.return_to_route` for a guided return. Commands
-and receipt identities retain their existing bounds and replay rules.
+No new schema or wire mode is required. New runs use the established bounded
+rooted mode and do not consult or publish whole-route completion for skipping.
+Retained schema-35 runs keep their issued prompt counts, roles, boards and
+exact receipts. After their final selected target is accepted, a newly
+delivered Advance uses the existing Changed continuation result instead of
+issuing another suffix prompt. An already issued suffix question or cached
+receipt remains recoverable; Leave can end it without undoing accepted grades.
+Their legacy alternate correction and completion records retain their old
+contract and bounded cleanup. No live Learning reset is part of the correction.
 A predecessor tab may submit a command after the server upgrade. On reload,
 the current client resolves that exact journaled command. An older journal
 without a mode flag takes its mode from the validated receipt. Journals
