@@ -7149,3 +7149,10 @@ the UI bundle SHA-256 is
 `23199804c0ce94c56b67907eae310ba5c90175a12a4f632cd4ecbf0c7db760c7`.
 Independent review and near-ceiling writer timing remain release checks.
 The candidate has not been merged or installed.
+
+The subsequent Astra review candidate is Tempo
+`633e4b6d79a177bfed36e4d66f31e4b94c75fb53`. It meters preparation and
+publication, fences journal acceptance against repeat-obligation updates,
+and settles a failed writer admission without replaying the apply. The
+focused SQLite suite passed eight tests and measured about 79 ms for a
+2,664-write publication admitted near the conservative estimate ceiling.
