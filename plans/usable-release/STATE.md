@@ -1,5 +1,30 @@
 # Tempo V2 usable release
 
+## Installed contextual opening recall
+
+[Tempo #174](https://github.com/tempo-v2/tempo/pull/174) ends a new opening
+exercise on the final selected learner move and automatically replays exact
+introduced context already exposed that Study day.
+[Planning #180](https://github.com/tempo-v2/.planning/pull/180) records the
+same endpoint, per-position assessment and retained receipt contracts.
+
+Managed start installed `4d808bf5de1542069e8d7cd0326b3805697a38ae` with
+reviewed tree `76e066718da31599d1db5505df66b1d50391654b`, SQLite schema 36 and Core
+Components 0.2.2. [Planning #181](https://github.com/tempo-v2/.planning/pull/181)
+pinned the staged release. The cutover preserved 901,266
+rows across 94 tables. The verified stopped backup is
+`20261130T234857.382188Z-before-managed-cutover/tempo.sqlite3`.
+
+Opening run 15 at revision 36 remained in its prompt phase.
+The server and both workers served the registered dataset, the Study queue
+read back ready, and all 25 installed artifact hashes matched.
+Desktop and private web asset verification passed. Both Italian branch
+orders passed in Chromium against the packaged binary on disposable
+databases after activation. The reviewed source also passed all 35 mounted
+cases across desktop Chromium and private mobile WebKit.
+[Hosted checks on the merge commit](https://github.com/tempo-v2/tempo/actions/runs/46539482982)
+passed.
+
 ## Installed Lean architecture fixes
 
 [Tempo #170](https://github.com/tempo-v2/tempo/pull/170) makes the browser's
