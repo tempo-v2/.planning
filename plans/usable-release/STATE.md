@@ -1,5 +1,28 @@
 # Tempo V2 usable release
 
+## Private mobile Drill candidate
+
+[Tempo #190](https://github.com/tempo-v2/tempo/pull/190) adds Drill to the
+private phone navigation at `7fe2f7c54e7339dee74536e8210dd143d785abb3`
+with tree `749a05fcfdeec1338e94dfab53fb58a2d7bc459e`. It is based on the
+installed schema-43 release `715b07cf4d6074b70646ede5c55e17f3ba9e4020`
+and Core Components 0.2.7. The managed installation remains at that baseline.
+
+Drill owns the disposable session. Its eligibility read supplies the version
+for each Games lookup and no longer calls the Games authored-reply comparison.
+A failed optional count discards the fork's Games weights. Independent review
+and the mounted touch regression traced the authorized mobile route. With the
+previous dependency, a valid move in a two-branch disposable fixture returned
+HTTP 500 after the Games count projection was made unavailable. The corrected
+browser run advanced and preserved Learning and Study state.
+
+All 18 contextual opening journeys passed in desktop and private-mobile
+Chromium. Both private mobile Drill cases also passed in WebKit emulation.
+The portrait Study check exposed a second navigation row at 320 px on Linux.
+The private header uses four columns on narrow screens to preserve the
+existing Study board fit.
+[Hosted verification](https://github.com/tempo-v2/tempo/actions/runs/46761311051)
+
 ## Installed Tempo Lean usability release
 
 [Tempo #188](https://github.com/tempo-v2/tempo/pull/188) is installed as
