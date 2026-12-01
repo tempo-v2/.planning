@@ -59,6 +59,34 @@ command receipt for the exact retained run and revision. Leaving or replacing
 that run also requires its final Leave or Repeat receipt. A changing view is
 retried within the existing readiness poll.
 
+### Apply the confirmed Capture repairs
+
+After managed activation of the qualified schema-38 release, obtain the
+registered commit and database path from `installed.json` in the Tempo Lean
+state directory. Run its release binary with
+`repair-captured-puzzles DATABASE dry-run` and save the emitted JSON outside
+the repository. Review all four addressed identities, normalized content,
+retirement effects, and affected work in the manifest. Apply with the same
+published Planning checkout used for managed start.
+
+```sh
+python3 -B .planning/scripts/manage_lean.py repair-captured-puzzles /path/to/repair-manifest.json
+```
+
+The launcher verifies the registered release, uses the installation lock and
+stops the managed processes. It takes one verified stopped backup, seals the
+manifest beside it, calls the installed Catalog command and restarts the same
+release. The backup directory records the completion phase and exact apply
+reply. A failed apply may have committed earlier entries. The launcher keeps
+those effects and restarts the service. Use a fresh dry-run to determine the
+remaining work and retry after checking any changed precondition. An abrupt
+interruption while the service is stopped can be recovered with `make start`
+followed by a fresh dry-run. Keep the stopped backup as the recovery point.
+
+Use the installed release binary with `audit-authored-puzzles DATABASE [AFTER]`
+while the tactic companion is running. The audit is read-only. Keep separate
+counts for confirmed, verified, suspicious and unavailable evidence.
+
 ### Development
 
 Use `make start-dev TEMPO_SOURCE=/path/to/lean-checkout` for a separate

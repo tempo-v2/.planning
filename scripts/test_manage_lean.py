@@ -10,7 +10,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import lean_installation as host
 import manage_lean as manage
@@ -76,6 +76,99 @@ class ManagedLeanTest(unittest.TestCase):
         manage.cutover(self.installation, self.receipt, self.previous, self.candidate,
                        self.old_specs, self.identity,
                        (self.installation.receipt.read_bytes(), self.running, self.publication))
+
+    def repair_mocks(self, stack, *, complete=False):
+        self.previous = replace(self.previous, schema=38)
+        self.identity.update(schema=38)
+        manifest = self.workspace / "repair.json"
+        host.write_json(manifest, {"complete": complete})
+        mocks = self.start_mocks(stack)
+        mocks.update(self.mocks(stack, command={}, verify_runtime_locks={}, sqlite_backup={},
+                                compare_database={}, backup_uploads={}))
+        workflow = Mock()
+        for name in ("stop", "sqlite_backup", "compare_database", "backup_uploads", "command", "boot", "readiness"):
+            workflow.attach_mock(mocks[name], name)
+        return manifest, mocks, workflow
+
+    def test_explicit_capture_repair_uses_verified_stopped_backup_and_observes_closed_attempt(self):
+        with ExitStack() as stack:
+            manifest, mocked, workflow = self.repair_mocks(stack)
+            closed = {**self.identity, "active": None}
+
+            def command(*args, **kwargs):
+                if args[-1] == "dry-run":
+                    return SimpleNamespace(stdout=json.dumps({"complete": mocked["identity"].return_value == closed}))
+                self.assertEqual(args[:4], (self.old / "bin/tempo", "repair-captured-puzzles",
+                                            self.installation.database, "apply"))
+                self.assertEqual(args[4].read_bytes(), manifest.read_bytes())
+                mocked["identity"].return_value = closed
+                return SimpleNamespace(returncode=0, stdout='[{"old":"source","corrected":"target"}]', stderr="")
+
+            mocked["command"].side_effect = command
+            manage.repair_captured_puzzles(self.installation, manifest)
+            self.assertEqual([entry[0] for entry in workflow.mock_calls],
+                             ["command", "stop", "sqlite_backup", "compare_database", "backup_uploads",
+                              "command", "command", "boot", "readiness"])
+            mocked["readiness"].assert_called_once_with(self.installation, self.old, self.old_specs,
+                                                        self.previous.hashes, closed)
+            mocked["migrate"].assert_not_called()
+        backup, = (self.installation.state / "backups").iterdir()
+        self.assertEqual(json.loads((backup / "repair-status.json").read_bytes())["phase"], "verified")
+        self.assertEqual(json.loads((backup / "repair-reply.json").read_bytes())[0]["corrected"], "target")
+
+    def test_failed_capture_repair_delivery_preserves_possible_commits_and_restarts(self):
+        with ExitStack() as stack:
+            manifest, mocked, workflow = self.repair_mocks(stack)
+            mocked["command"].side_effect = [SimpleNamespace(stdout=manifest.read_text()),
+                                                SimpleNamespace(returncode=1, stderr="changed precondition")]
+            with self.assertRaisesRegex(ValueError, "changed precondition"):
+                manage.repair_captured_puzzles(self.installation, manifest)
+            self.assertEqual([entry[0] for entry in workflow.mock_calls][-3:], ["command", "boot", "readiness"])
+            mocked["migrate"].assert_not_called()
+        backup, = (self.installation.state / "backups").iterdir()
+        self.assertEqual(json.loads((backup / "repair-status.json").read_bytes())["phase"], "resumed_after_error")
+        self.assertFalse((backup / "repair-reply.json").exists())
+
+    def test_failed_capture_backup_verification_restarts_before_dispatch(self):
+        with ExitStack() as stack:
+            manifest, mocked, _ = self.repair_mocks(stack)
+            mocked["command"].return_value = SimpleNamespace(stdout=manifest.read_text())
+            mocked["compare_database"].side_effect = ValueError("Stopped backup differs")
+            with self.assertRaisesRegex(ValueError, "Stopped backup differs"):
+                manage.repair_captured_puzzles(self.installation, manifest)
+            mocked["command"].assert_called_once_with(self.old / "bin/tempo", "repair-captured-puzzles",
+                                                       self.installation.database, "dry-run", timeout=10)
+            mocked["boot"].assert_called_once_with(self.installation)
+        backup, = (self.installation.state / "backups").iterdir()
+        self.assertEqual(json.loads((backup / "repair-status.json").read_bytes())["phase"], "resumed_after_error")
+
+    def test_partial_capture_shutdown_recovers_without_dispatch(self):
+        with ExitStack() as stack:
+            manifest, mocked, workflow = self.repair_mocks(stack)
+            mocked["command"].return_value = SimpleNamespace(stdout=manifest.read_text())
+            mocked["stop"].side_effect = [ValueError("Partial shutdown"), None]
+            with self.assertRaisesRegex(ValueError, "Partial shutdown"):
+                manage.repair_captured_puzzles(self.installation, manifest)
+            self.assertEqual([entry[0] for entry in workflow.mock_calls],
+                             ["command", "stop", "stop", "boot", "readiness"])
+
+    def test_completed_capture_repair_needs_no_shutdown_or_duplicate_backup(self):
+        with ExitStack() as stack:
+            manifest, mocked, _ = self.repair_mocks(stack)
+            mocked["command"].return_value = SimpleNamespace(stdout='{"complete":true}')
+            manage.repair_captured_puzzles(self.installation, manifest)
+            mocked["stop"].assert_not_called()
+            mocked["sqlite_backup"].assert_not_called()
+        self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
+
+    def test_stale_capture_manifest_stops_before_managed_shutdown(self):
+        with ExitStack() as stack:
+            manifest, mocked, _ = self.repair_mocks(stack)
+            mocked["command"].return_value = SimpleNamespace(stdout='{"complete":false,"entries":[]}')
+            with self.assertRaisesRegex(ValueError, "Capture repair state changed"):
+                manage.repair_captured_puzzles(self.installation, manifest)
+            mocked["stop"].assert_not_called()
+            mocked["sqlite_backup"].assert_not_called()
 
     def lock_cases(self):
         database = self.installation.database
@@ -701,6 +794,45 @@ class ManagedLeanTest(unittest.TestCase):
             db.execute("UPDATE lichess_versions SET moves='[]' WHERE puzzle='capture:card'")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in lichess_versions"):
             host.compare_database(before, after, 30)
+
+    def test_schema38_comparison_requires_no_implicit_import_or_repair(self):
+        before = self.workspace / "before.sqlite3"
+        after = self.workspace / "after.sqlite3"
+        with closing(sqlite3.connect(before)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=37;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES ('retained');
+                CREATE TABLE study(active INTEGER);
+                INSERT INTO study VALUES (12);
+                CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
+                CREATE TABLE opening_session_run(id INTEGER,state TEXT);
+                CREATE TABLE tactics(id TEXT PRIMARY KEY,retired INTEGER);
+                INSERT INTO tactics VALUES ('captured',0),('generated',1);
+            """)
+        host.sqlite_backup(before, after)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.executescript("""
+                PRAGMA user_version=38;
+                CREATE TABLE tactic_import_provenance(card_id TEXT,decision_id TEXT,decision TEXT);
+                CREATE TABLE captured_tactic_repairs(old_card TEXT,corrected_card TEXT,receipt TEXT);
+            """)
+        self.assertEqual(host.compare_database(before, after, 38)["retained_study_attempt"], 12)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("INSERT INTO tactic_import_provenance VALUES ('captured','id','{}')")
+        with self.assertRaisesRegex(ValueError, "unexpectedly populated tactic_import_provenance"):
+            host.compare_database(before, after, 38)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("DELETE FROM tactic_import_provenance")
+            db.execute("INSERT INTO captured_tactic_repairs VALUES ('captured','generated','{}')")
+        with self.assertRaisesRegex(ValueError, "unexpectedly populated captured_tactic_repairs"):
+            host.compare_database(before, after, 38)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("DELETE FROM captured_tactic_repairs")
+            db.execute("UPDATE tactics SET retired=1 WHERE id='captured'")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in tactics"):
+            host.compare_database(before, after, 38)
 
     def test_restore_waits_for_writer_ownership_and_refuses_newer_accepted_data(self):
         database = self.installation.database
