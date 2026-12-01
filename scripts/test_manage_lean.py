@@ -170,7 +170,7 @@ class ManagedLeanTest(unittest.TestCase):
         self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
 
     def test_supported_capture_repair_dry_run_rejects_stale_inputs_and_verifies_replay(self):
-        for schema in (39, 40, 41, 42):
+        for schema in (39, 40, 41, 42, 43):
             with self.subTest(schema=schema):
                 self.check_repair_replay(schema)
 
@@ -1035,9 +1035,12 @@ class ManagedLeanTest(unittest.TestCase):
             host.compare_database(before, after, 42)
         with closing(sqlite3.connect(after)) as db, db:
             db.execute("UPDATE attempts SET issued_answers=NULL WHERE id=17")
+            db.execute("PRAGMA user_version=43")
+        self.assertEqual(host.compare_database(before, after, 43)["retained_study_attempt"], 16)
+        with closing(sqlite3.connect(after)) as db, db:
             db.execute("UPDATE study_answer_archive SET played_in_game='c2c4'")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in study_answer_archive"):
-            host.compare_database(before, after, 42)
+            host.compare_database(before, after, 43)
 
     def test_restore_waits_for_writer_ownership_and_refuses_newer_accepted_data(self):
         database = self.installation.database
