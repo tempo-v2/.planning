@@ -311,7 +311,7 @@ def compare_database(before, after, schema):
         ).fetchall()
         transformed = (study_37_preservation(db, {name for name, in tables})
                        if predecessor["schema"] < 37 <= schema else set())
-        if predecessor["schema"] == 37 and schema == 38:
+        if predecessor["schema"] == 37 and schema >= 38:
             for table in ("tactic_import_provenance", "captured_tactic_repairs"):
                 require(not db.execute(f"SELECT 1 FROM main.{table} LIMIT 1").fetchone(),
                         f"Schema 38 migration unexpectedly populated {table}")

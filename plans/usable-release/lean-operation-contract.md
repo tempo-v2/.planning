@@ -488,8 +488,32 @@ Commands retain the 16 KiB input, 32 KiB saved receipt and 128 trigger-inclusive
 write limits. The addressed context is at most 32 KiB and below the 1,024-ply
 route ceiling; the snapshotted exercise is at most 1 MiB. These are limits on
 one selected exercise, not permission to add candidate-route scans or a held
-window. Study makes zero Games, engine, model, authoring or optional-context
-calls.
+window. Study issuance, progression and acceptance make zero Games, engine,
+model, authoring or optional-context calls.
+
+### Verified game move display on schema 41
+
+Once the prepared answer is visible in Teach, correction or feedback for a
+learner's answered move, the board may request one dated move through
+`GET /api/study/game-departure`. Study checks the dataset, active run and
+revision, issued step, answer version and Study day. Blind prompts and
+automatic Show or Replay have no cue. This disclosure rule also applies when
+restoring an exercise.
+
+The whole-book verifier owns the observation of the learner's first unambiguous
+departure. The lookup uses its previously verified card, pre-move position,
+answer version and current book revision. It selects the latest source-recorded
+game day, breaking ties by game identity and ply. The read has one dedicated
+slot, zero queue wait, a 250 ms server deadline and at most one indexed result.
+It launches zero scans or verification jobs. No usable observation, a stale
+version or an unavailable read leaves the exercise and its durable effects
+unchanged.
+
+The board displays the dated move in legal SAN and draws a red arrow and
+destination circle only on its pre-move position. The prepared move remains
+visible. The cue expires after five seconds. A hidden board cancels this read
+and the board discards stale replies when the step changes. Study commands
+and automatic continuation proceed independently of this display.
 
 ### Verification of the current boundary
 
