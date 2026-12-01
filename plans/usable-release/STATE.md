@@ -1,5 +1,38 @@
 # Tempo V2 usable release
 
+## Installed opening board animation correction
+
+[Tempo #178](https://github.com/tempo-v2/tempo/pull/178) merged as
+`f19539bbd3ccf262f3ee405a3a713caa4bcd01d1` with independently reviewed tree
+`61d17a76bb91816ba6b474847b5cd93709a4ee03`. [Lean checks](https://github.com/tempo-v2/tempo/actions/runs/46698188586)
+passed the workspace and Python checks, the real-server opening and Study
+assessment journeys, Stockfish tactic import, Capture repair recovery, and
+91 mounted Chromium journeys with board audio qualification. The trajectory
+probe reproduced the destination flash and rewind in the prior PR #176
+bundle. The integrated build also held input when the glide preference
+changed during a move. The controlled live-preference variant advanced
+while the renderer still showed motion.
+
+[Planning pin](https://github.com/tempo-v2/.planning/pull/194) recorded the staged Core 0.2.6 artifacts.
+Managed activation rehearsed on a disposable database and retained the same
+schema 39, dataset, and 389,614 rows across
+83 predecessor tables. The verified stopped
+backup is `20261201T171019.975776Z-before-managed-cutover/tempo.sqlite3`. The Capture repair operation
+was outside this cutover and the four existing receipts were verified.
+
+The registered server and both workers ran the merged release. All 25
+staged hashes matched, the database passed integrity and foreign-key checks,
+and the Study queue was ready. Live desktop and authorized private web
+served matching HTML, JavaScript and CSS. Chromium and Playwright WebKit
+displayed the retained opening run 73 at revision 14 with its stored
+repertoire, White practice color and “Your move” with zero writes.
+
+The installed binary passed five desktop real-server opening journeys on
+disposable SQLite data. The installed UI passed normal, slow and automatic
+motion, the mid-glide setting change, and board-audio qualification in
+Chromium. The automatic trajectory also passed in Playwright WebKit on
+desktop and with a touch layout. Physical-iPhone acceptance is unverified.
+
 ## Captured puzzle start incident
 
 The schema-37 managed release `e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e`
