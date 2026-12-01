@@ -996,6 +996,38 @@ class ManagedLeanTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Retained rows differ in opening_playback"):
                     host.compare_database(before, after, 41)
 
+    def test_schema42_cutover_requires_exact_retained_answer_archive(self):
+        before = self.workspace / "schema39.sqlite3"
+        after = self.workspace / "schema42.sqlite3"
+        with closing(sqlite3.connect(before)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=39;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES ('retained');
+                CREATE TABLE study(active INTEGER);
+                INSERT INTO study VALUES (12);
+                CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
+                CREATE TABLE opening_session_run(id INTEGER,state TEXT);
+                CREATE TABLE cards(id TEXT PRIMARY KEY,kind TEXT,played_move TEXT);
+                INSERT INTO cards VALUES ('tactic','tactic','d2d4'),('user','tactic',NULL),('opening','opening','c2c4');
+                CREATE TABLE attempts(id INTEGER PRIMARY KEY,card_id TEXT,result TEXT);
+                INSERT INTO attempts VALUES (12,'tactic','{"v1":{}}'),(13,'tactic','{"played_in_game":"g1f3"}'),
+                    (14,'user','{"v1":{}}'),(15,'opening','{"v1":{}}'),(16,'tactic',NULL);
+            """)
+        host.sqlite_backup(before, after)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.executescript("""
+                PRAGMA user_version=42;
+                CREATE TABLE study_answer_archive(attempt INTEGER PRIMARY KEY,played_in_game TEXT);
+                INSERT INTO study_answer_archive VALUES (12,'d2d4');
+            """)
+        self.assertEqual(host.compare_database(before, after, 42)["retained_study_attempt"], 12)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("UPDATE study_answer_archive SET played_in_game='c2c4'")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in study_answer_archive"):
+            host.compare_database(before, after, 42)
+
     def test_restore_waits_for_writer_ownership_and_refuses_newer_accepted_data(self):
         database = self.installation.database
         backup = self.installation.state / "backups/previous.sqlite3"

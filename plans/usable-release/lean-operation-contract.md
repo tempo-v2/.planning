@@ -28,6 +28,21 @@ The runtime has one write connection, at most eight waiting proposals, two secon
 
 Display titles, provenance, optional game metadata and equivalent representation do not change acceptance or queue policy. A changed authoritative due time, card availability, saved rank or committed repeat position may change selection. Qualification uses the real HTTP and browser consumers, read-only SQL access checks and row budgets, writer contention, restarted imports, and original pending Answer envelopes from the preceding installed build on disposable data.
 
+## Study recovery and tactical Answer replay
+
+Study displays Current independently of browser journal delivery. The issued
+view supplies its dataset and activity address. When Current is empty, the
+application context query supplies the dataset with one addressed metadata
+read. Desktop and private Study use the same contract. Existing Capture context
+clients use the same query. Queue counts are display data.
+
+| Operation and owner | Inputs and limits | Effects and failure |
+| --- | --- | --- |
+| Resume Study, browser | Match a pending Answer, puzzle Move, or opening action using dataset and the current attempt, play and step, or run and revision. Only the matching unresolved decision holds competing input. Journal admission checks the decision in the same browser transaction that saves the command, including across tabs. A matching key reuses its original envelope. | Read Current using its existing deadline. Keep the board visible on failure to deliver a matching command. Retain the immutable intent for retry after an uncertain delivery. A typed stale-dataset reply refreshes Current and context before another Next. An acknowledged Leave hands off to the same dataset-fenced Next operation. Only the response to that handoff’s Next, including an empty response, or its addressed successor status can settle it. A local cleanup failure leaves the confirmed successor visible. |
+| Read an opening handoff, Study and Store | GET /api/study/opening-handoff takes dataset, run, and revision. In one read snapshot, verify the accepted Leave through indexed receipt lookups and return whether Study has a current activity. Read only metadata, the two bounded receipt relations and Study current identities. | Use a separate one-slot 250 ms reader. Unknown addresses return a typed conflict. Failure keeps cleanup pending and leaves Current, Next, and current decision input independent. |
+| Recover other Study commands, browser | Same-dataset journal keys scoped to Study. At most eight examined entries for each command type per visible pass and one outstanding background delivery per mounted Study. Foreground input has its own delivery. | Preserve other datasets' envelopes. Recover unrelated entries independently of the current board and Next. A transient failure retains its exact envelope and can be retried without locking Study. A validated reply or typed terminal decision settles only the original entry. Navigation stops new background delivery and late replies never replace the current board. |
+| Project accepted tactical Answer, Study and Store | Immutable Answer receipt, attempt address and saved position. An accepted versioned predecessor receipt may use one indexed lookup in the Study-owned archive. | A new Answer returns the existing nullable game-move field as null. A retained legacy receipt keeps its embedded value. Schema 42 freezes the predecessor's non-null representation for accepted versioned tactical receipts in the stopped migration. Current and Answer replay use this frozen field solely for wire compatibility. Interactive tactical Study has zero reads of the live game move or Games storage. Accepted replay never reads the mutable or issued answer set and retains zero durable effects. |
+
 ## Retired Study authoring and analysis
 
 Schema 37 removes in-Study repertoire editing, engine review, optional Games

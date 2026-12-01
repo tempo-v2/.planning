@@ -315,6 +315,12 @@ def compare_database(before, after, schema):
             for table in ("tactic_import_provenance", "captured_tactic_repairs"):
                 require(not db.execute(f"SELECT 1 FROM main.{table} LIMIT 1").fetchone(),
                         f"Schema 38 migration unexpectedly populated {table}")
+        if predecessor["schema"] < 42 <= schema:
+            equal_rows(db, "SELECT a.id,c.played_move FROM predecessor.attempts a "
+                       "JOIN predecessor.cards c ON c.id=a.card_id "
+                       "WHERE c.kind='tactic' AND c.played_move IS NOT NULL "
+                       "AND json_type(CASE WHEN json_valid(a.result) THEN a.result END,'$.v1')='object'",
+                       "SELECT attempt,played_in_game FROM main.study_answer_archive", "study_answer_archive")
         count = 0
         for (name,) in tables:
             table = '"' + name.replace('"', '""') + '"'
