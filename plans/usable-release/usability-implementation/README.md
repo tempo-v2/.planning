@@ -240,3 +240,12 @@ from reading the accepted position, so a failed position read retries only
 that read. A redirected position's Retry checks its actual issued step.
 Mounted negatives reproduced each stale activation or missing current-step
 delivery. The corrected cases passed on both desktop and private mobile.
+
+Candidate `b26b483ffd53104c49c6ee76632bbea234a7f7b8` at tree
+`7440cdef49659f576342c7d1072f2426cbf0bcd3` removes the puzzle-level Start
+observer. A credited Start always loads the current view for its exact play
+before enabling input. A known accepted Start remains credited if that read
+fails. The board stays held until a successful Retry of the view. The same
+Practice case behaves identically with and without an older play of the same
+puzzle settling. A terminal same-play `answer_conflict` still leads to the
+current authoritative board. These mounted regressions cover both surfaces.

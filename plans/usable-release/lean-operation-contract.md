@@ -74,7 +74,9 @@ timers. Navigation cancels them. Study retries the same addressed Next
 after queue preparation at 300, 900 and 1800 ms, then exposes an explicit
 retry. It retains its opening Leave identity through Next. Packs use the
 existing indexed Start journal and save the accepted play before resolving
-the matching command. Restore an issued play by dataset and play identity.
+the matching command. After Start is accepted, read the exact play by dataset
+and the accepted play identity before enabling input. Retry an unavailable
+position read independently of the Start receipt.
 Restore its selected pack against the current catalog revision and
 matching membership. Catalog views have bounded reads and an unavailable
 view does not block the issued play. Existing commands own
@@ -93,11 +95,12 @@ unresolved move or Start may recover independently. A newly issued Start
 holds its matching action immediately. A lost response keeps the same request
 for Retry. If the addressed play advances during recovery, check each newly
 issued step before unlocking it. If it advances again after three checks, keep
-the latest board visible and offer Retry. An unavailable play read leaves its own Retry available
-while catalog reads and unrelated commands proceed. Catalog browsing can
-cancel obsolete play presentation. Leaving Pack cancels outstanding disposable
-reads and prevents new background delivery. A tab keeps the in-flight delivery
-and immutable command available to a reentered Pack controller.
+the latest board visible and offer Retry. An unavailable play read leaves
+its own Retry available while catalog reads and unrelated commands proceed.
+Catalog browsing can cancel obsolete play presentation. Leaving Pack cancels
+outstanding disposable reads and prevents new background delivery. A tab keeps
+the in-flight delivery and immutable command available to a reentered Pack
+controller.
 
 ## Board motion
 
