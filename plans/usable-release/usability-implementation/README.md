@@ -91,6 +91,10 @@ also reproduces on Core 0.2.6. The managed private listener occupied the native
 private-test port on macOS. Mounted private-mobile tests use an independent
 surface and hosted native tests run on their own listener.
 
+Both hosted Lean jobs passed on the pinned candidate, including native private
+Study, Capture and schema-37 recovery, mounted Chromium, and board Web Audio.
+[Hosted verification](https://github.com/tempo-v2/tempo/actions/runs/46723427019)
+
 The candidate is composed from open Tempo workstreams #183, #185, #186 and
 #187 with exact pins recorded in the Tempo draft. It must be reconciled with
 those final heads before release. This evidence qualifies the pinned composition.
