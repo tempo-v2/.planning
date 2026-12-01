@@ -1,0 +1,73 @@
+# Lean usability implementation evidence
+
+The [task-based review](https://github.com/tempo-v2/.planning/pull/203) identified
+T01–T09. The [Tempo candidate](https://github.com/tempo-v2/tempo/pull/188) and
+[Core board package](https://github.com/tempo-v2/tempo-core-components/pull/11)
+are draft changes. The tested Tempo candidate is `635ac2548dcf8c063bc1b6aac5c52d2f72f1725a`.
+The installed Lean receipt, schema 41, and served home page
+were checked at Tempo `47a6d993648280d23302fbe661bca3957773e125`. All actions
+below used disposable data. No managed upgrade or live Learning write was part
+of this work.
+
+## Independent walkthroughs
+
+GPT-6.1 Terra reviewers used independent browser contexts and synthetic data.
+The initial walkthrough build was `877f9d6e9ed63bf325de7a582886bc6ca7a226b0`.
+Chrome viewport was 1366 × 900 unless noted. Screenshots depict observed UI.
+
+| Task | Observed result | Evidence and limit |
+| --- | --- | --- |
+| Begin daily Study · T01, T07 | Started from the board, identified the named White repertoire and played e4. The next prompt displayed Nf3. | [Study](study.png) |
+| Learn from a mistake · T02 | d4 produced “Marked for review,” the saved e4 move and its arrow. “Play shown move” advanced to “Next opening move.” | [Correction](correction.png). One reviewer still found the briefly repeated position ambiguous. |
+| Follow an opening · T07, T08 | In touch WebKit at 390 × 844, identified the long repertoire title and White. Played e4 and Nf3 by tapping and saw subsequent authored prompts. | Two prompts exercised. |
+| Find help · T01 | Teach supplied the move and arrow. In a separate blind run, the reviewer read the consequence, revealed e4, then played the shown move and continued to Nf3. | Durable grade and receipt behaviour covered by automated checks. |
+| Interrupt and return · T09 | Visited Games and returned to the same e4 prompt and count. After acceptance, a second return displayed Nf3 with the decreased count. | Same-session UI. Reload and retained commands are covered separately. |
+| Add a tactic · T03 | Capture rejected the first, illegal fixture. With corrected PGN, switching starts showed Black to move and fxg7 as setup. Verification completed and the saved puzzle was found in the library. | [Solver choice](capture.png). The native journey uses the exact receipt destination. |
+| Manage an opening · T04 | Castling at move 4 conflicted with saved c3. A compatible 4. c3 Nf6 5. d4 line saved and reopened with nine plies. | [Conflict](openings-conflict.png). The authoring field now marks the separate line name as required. |
+| Empty Study · T05 | Saw a confirmed zero, followed Add an opening and reached authoring. Rechecked at `35d97cc` and found the required name and board/PGN instruction clear. | [Final authoring](empty-opening.png). A zero is availability evidence. It cannot establish why no cards are ready. |
+
+Keyboard-only Teach, blind recall and promotion were driven through the
+mounted board. The narrow suite includes standard and 160-character repertoire
+names, visible correction playback, and an actual board tap without scrolling.
+The board-audio harness observes decoded Web Audio starts, retries and
+cancellation. Physical audio output and actual phone hardware remain outside
+these observations. Andy received disposable preview links. His own task trial
+has no recorded result.
+
+## Ownership and verification
+
+| Affected path | Before | Candidate and permitted effects |
+| --- | --- | --- |
+| Opening instruction, correction and next | Issued role and guide rendered with a duplicate Teach Reveal. Correction and scheduling cues competed with the board. | Study uses issued role, accepted rating, guide and delivered run. Optional title lookup is addressed by dataset and run and can fail without affecting input or accepted receipts. Correction dispatches one existing Play. Queue owns work selection and Learning owns accepted storage effects. |
+| Retained board and keyboard | The renderer mounted before it received the retained FEN. | Core creates the board from the issued FEN, orientation and turn. Keyboard selects the same legal squares as pointer input. The controller owns promotion selection and submits through the normal command. |
+| Capture preview and save | The start was implicit. Comparing two generic starts could spawn two processes within one deadline. | Preview uses bounded authored PGN interpretation and has zero engine or publication effects. Save needs exact independent root frames. The sidecar admits one subprocess for a pair, resets it between positions and waits for physical reap before releasing the slot. An accepted receipt supplies the exact library address. |
+| Capture transport and maintenance audit | The listener used a shared pre-parse Busy status. The audit recorded separately delivered evidence. | The paired reader accepts that same status, and HTTP still returns a retryable overload. The maintenance audit receives starts separately under its original bounded deadline and retains already completed evidence when the second transport fails. Neither audit diagnostics nor failed comparison can authorize publication. |
+| Browser recovery | A subsequent automatic pass could clear a transient failure notice or silently retry a failed command. | Park the failed local journal identity. Allow separate receipts and handoffs to recover. Retry clears the parked identities and applies the existing exact replay flow. A failed handoff cleanup retains its acknowledged identity. |
+| Opening add and refusal | A conflict reported the position without both concrete replies. | Openings prepares and saves the addressed line. Chess formats the existing and proposed moves as legal SAN on refusal. The existing replacement confirmation retains ownership of changes to saved replies. |
+
+Controlled negatives used the actual HTTP Capture/engine consumer: the previous
+paired decoder converted the real listener Busy frame into 422, and the
+paired audit lost its first result on a second-position disconnect. The fixed
+cases expect 503 with no receipt and preserve the first audit evidence,
+respectively. The physical cancellation test holds one process into the second
+search, checks occupied admission, cancels and confirms both reaping and
+subsequent reuse. A mounted recovery probe holds an Answer until Study is
+hidden. It fails on the old dataset-wide halt. The fixed browser settles a
+separate opening receipt after visibility returns, then clears the failed
+Answer only after an explicit retry. A second negative aborts an opening
+handoff's local deletion and observes an unintended repeat lookup on focus.
+The fixed test observes one lookup until explicit retry. Both browser checks
+wait for the exact IndexedDB transaction.
+
+Local verification covered 203 Rust workspace tests, the two normally ignored
+Stockfish 19 tests, the 12 repository Python tests, the native Capture flow,
+the seven desktop real-server opening journeys, and the mounted browser
+suite. Core's packed-board keyboard and retained position checks passed in
+Chromium. Its complete macOS test run had a WebKit tooltip-hover failure that
+also reproduces on Core 0.2.6. The managed private listener occupied the native
+private-test port on macOS. Mounted private-mobile tests use an independent
+surface and hosted native tests run on their own listener.
+
+The candidate is composed from open Tempo workstreams #183, #185, #186 and
+#187 with exact pins recorded in the Tempo draft. It must be reconciled with
+those final heads before release. This evidence qualifies the pinned composition.
