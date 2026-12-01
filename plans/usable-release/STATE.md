@@ -1,5 +1,76 @@
 # Tempo V2 usable release
 
+## Captured puzzle start incident
+
+The schema-37 managed release `e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e`
+retained four authored puzzles whose published routes began with the
+opponent's setup move. Study played the issued routes and recorded the
+resulting Good or Again normally. Original PGN, format choice, setup choice
+and source URL were unavailable for all four. The affected attempt IDs are
+1915, 1918, 1922 and 1928. The audit also found four game-generated sample
+puzzles with no evidence of this defect.
+
+| Attempt | Recorded result | Corrected solver start | Original card | Production-derived corrected card |
+| --- | --- | --- | --- | --- |
+| 1915 | Good | White `Bd4+` | `4ef8a44b3bcf0eb99a22e85c3f557b29b81caf901171fdcf39ce63efd3ee4f2c` | `84a118ef02da156ff698567a12c3b7e62b10cdef1bf5c108ddfa4f5e67596c57` |
+| 1918 | Again | White `Rd1+` | `785a973b9a4f9d5c4e032e7ef0af8730787a5cacbf8946a7b43e016aad0a9920` | `38f9f791fe8cf8b5c994e19d08b44a0b9d1d01afda2d4476529fdd6e8b0b5845` |
+| 1922 | Again | Black `c1=Q+` | `5ca9156c18579c54d8862edd522380d809f35f432acdd761499daa9a0350bc85` | `bb654d065232eef553d8e74cf581da65d81732b2c3d314b6b74a51edd974d1b4` |
+| 1928 | Good | White `Nc7+` | `d857423940ea0ceaba453ed99e0747893d1bfe38334bbae8ddf5aa817a6e9541` | `34686a8bbfedefaa6d83a9a0aa601088a4b1b72da44ba6eef2347d5553fc9c68` |
+
+Read-only live inspection matched the four original catalog routes and
+historical results on dataset `0162a514fa332c8f7e0489c524244d77`.
+A read-only snapshot of all 49 authored rows and their version bindings
+produced four confirmed malformed, six verified solver-first, one suspicious
+unresolved, and 38 unavailable or inconclusive. The additional finding
+`0e07b4b7b456c4809945fb4a6ab2d3ffd5bb741a8de5d2dbcf1b8fdb411321a9`
+starts with White `Nh4` and ends with Black's `Qxb2#`. It is outside the
+four-target manifest. The latest pre-upgrade dry-run found one active lease
+on the original from attempt 1918 and one pending obligation on the original
+from attempt 1922. The managed repair takes a new manifest after migration
+and checks current preconditions again inside each repair transaction.
+
+In the baseline, PGN Capture interpreted source hints and bound its
+normalized route. Legacy HTTP and CLI authored intake could publish from
+their default interpretation without any score evidence. Study consumed
+the resulting immutable exercise independently. The schema retirement
+projection accepted only game-sourced tactics. The proposed repair retains
+the same Study input contract, adds verification before authored publication,
+and extends Catalog retirement to captured tactics. Each successful import
+has its own durable verification decision without replacing evidence from
+another import of the same card. Catalog, Queue and Study accept addressed
+repair facts through their owned boundaries. The
+[operation contract](lean-operation-contract.md#captured-puzzle-assessment-in-lean)
+specifies budgets, retention and failure behavior.
+
+Capture has a read-only receipt lookup addressed by dataset and request.
+It can recover a previously accepted submission larger than the new write
+limit without resubmitting or interpreting the old payload. The browser
+retains a definitive verification rejection as an editable draft with its
+original choices and explanation. Uncertain delivery keeps the exact
+pending command for recovery.
+
+The source review also found that generated tactic qualification let Catalog
+read and update issued Study answers and cancel Queue work. Catalog now
+returns the addressed content effect to application composition. Study and
+Queue apply their own effects in the existing transaction. A regression denied
+Catalog access to Study state and passed on the candidate. Restoring the
+former query in an isolated copy made the regression fail with SQLite
+authorization error 23.
+
+The four corrected identities were derived through the production Catalog in a
+disposable schema-37 upgrade and repair. Mounted Chromium exercised a lost
+intermediate reply, exact replay after retirement, transient failure with
+journal retention, and permanent stale settlement of only the affected entry.
+The subsequent corrected issue used the same dataset and a new attempt.
+Managed replay of completed repairs verifies a healthy service read-only
+and restarts the exact registered release if an interruption left it stopped.
+[Tempo #179](https://github.com/tempo-v2/tempo/pull/179) merged as
+`4b7f3fce6f603aaf72dcc02ab2ef5c428fa4413e` with reviewed tree
+`717fd5264a44602da36b97b1be2546fe48c6ca64`. Hosted Lean checks, native
+Stockfish 19 qualification, both mounted browser journeys and independent
+source review passed. Managed activation and the explicit live repair remain
+pending.
+
 ## Installed shared Study feedback
 
 [Tempo #175](https://github.com/tempo-v2/tempo/pull/175) demonstrates the
