@@ -326,6 +326,10 @@ def compare_database(before, after, schema):
                 continue
             new = f"SELECT {columns} FROM main.{table}"
             retained = old
+            if name == "opening_playback" and (predecessor["schema"], schema) == (38, 39):
+                retained = ("SELECT singleton, CASE speed WHEN 'normal' THEN 100 WHEN 'slow' THEN 500 "
+                            "WHEN 'very_slow' THEN 750 END FROM predecessor.opening_playback")
+                new = "SELECT singleton, delay_ms FROM main.opening_playback"
             if 23 <= predecessor["schema"] < 30 <= schema:
                 # Schema 30 adds only the exact full-line bindings and routes
                 # addressable by accepted Capture receipts.
