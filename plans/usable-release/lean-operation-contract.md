@@ -512,7 +512,7 @@ one selected exercise, not permission to add candidate-route scans or a held
 window. Study issuance, progression and acceptance make zero Games, engine,
 model, authoring or optional-context calls.
 
-### Verified game move display on schema 41
+### Verified game move display
 
 Once the prepared answer is visible in Teach, correction or feedback for a
 learner's answered move, the board may request one dated move through
@@ -529,6 +529,20 @@ slot, zero queue wait, a 250 ms server deadline and at most one indexed result.
 It launches zero scans or verification jobs. No usable observation, a stale
 version or an unavailable read leaves the exercise and its durable effects
 unchanged.
+
+On schema 43, Games re-verifies previously evaluated archive rows after a
+change to the whole-book revision. The existing view immediately excludes
+older revisions. A separate worker owns one bounded turn at a time, seeks
+at most 12 retained rows per turn, and has a 15-second deadline including
+writer admission. It persists the addressed cue results and next cursor
+together against the captured revision and cursor. Publication uses zero
+SQLite lock wait and checks the turn deadline and shutdown before commit.
+A failed turn retries on its own lane. The verifier marks an evaluated row
+only after it has checked its archived mainline. Schema 43 seeds that marker
+from the predecessor’s known completed outcomes. The refresh reads archived
+mainline, learner side and source date for each eligible row.
+The worker’s writes are limited to the cue projection and cursor. Its
+progress is independent of the automatic opening miss setting.
 
 The board displays the dated move in legal SAN and draws a red arrow and
 destination circle only on its pre-move position. The prepared move remains
