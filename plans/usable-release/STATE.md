@@ -1,5 +1,25 @@
 # Tempo V2 usable release
 
+## Installed background Study cue refresh and Study recovery
+
+[Tempo #185](https://github.com/tempo-v2/tempo/pull/185) is installed as
+`f33988c603d68846524a7329a5aac771541d58e7` with reviewed head `2049c24420f835341597a6b816205935be073204` and tree
+`adb67d1c7627935cb7cf21147512138dafaefc82`. Lean runs schema 43 with Core Components 0.2.6.
+The release includes [Tempo #183](https://github.com/tempo-v2/tempo/pull/183)
+and [Planning #199](https://github.com/tempo-v2/.planning/pull/199) for Study
+recovery, plus [Planning #204](https://github.com/tempo-v2/.planning/pull/204)
+for game-cue refresh. [Combined hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46730640293)
+and fresh Astra review passed. Controlled tests showed that unrelated archive
+metadata and an expired or locked write cannot stall or publish a cue batch.
+
+The managed installer checked 391,058
+predecessor rows across 86 tables and
+preserved the registered dataset and Study identity. The stopped backup is
+`20261201T195928.320453Z-before-managed-cutover/tempo.sqlite3`. The server and both workers were checked
+against the staged artifacts. The live refresh reached retained row 1,352
+against book revision 583, with 695 current observations across
+151 opening cards. Live checks were read-only.
+
 ## Installed shared Study and Drill board playback
 
 [Tempo #186](https://github.com/tempo-v2/tempo/pull/186) merged as
