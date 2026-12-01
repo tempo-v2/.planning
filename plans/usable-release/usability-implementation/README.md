@@ -213,7 +213,7 @@ Answer identities in one mounted pass. The repair continues unfinished
 scans and acknowledgements in later bounded passes. Failed commands still
 need explicit Retry. The focused cases cover both desktop and private mobile.
 
-The final assembled candidate is `54f06b63cca828b6d7ba678f51687b64b6ac54c9`
+The next review candidate was `54f06b63cca828b6d7ba678f51687b64b6ac54c9`
 at tree `963b77c49efa322108e07bc3f6d304fddec5d1d9`. The last Pack change
 checks the exact pending key before a fresh POST. If a Move settled while a
 returning view waited for Context, it reads the accepted position and sends
@@ -221,3 +221,13 @@ no second POST. Study charges a retained Answer or Puzzle compatibility
 decision check to the same eight-entry allowance. The controlled predecessor
 probes observed a ninth distinct indexed identity on the old build. With the
 repair, an ordinary pass without retained work still scans up to eight.
+
+The reconciled release candidate is `bf9906e89bc6937b535c0ea962b07e3e020f9937`
+at tree `69441193ad37177f8c5ed2482e7b8aa8050d4935`, against the merged
+Tempo `c9d03b8b2bd715c66607c640252821333fdfdfd5`. It preserves the merged
+Pack navigation and redirected-Retry behavior. If a play read overlaps a
+same-play Move that settles before its captured response arrives, Pack
+refreshes the addressed view before unlocking its input. A mounted negative
+held the stale response until after the original receipt cleared the journal.
+It exposed Reveal a second time on the graded position. The corrected check
+requires the accepted position and one physical POST. [Tempo #187](https://github.com/tempo-v2/tempo/pull/187)
