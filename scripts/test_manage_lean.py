@@ -1010,9 +1010,10 @@ class ManagedLeanTest(unittest.TestCase):
                 INSERT INTO study VALUES (1,NULL);
                 CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
                 CREATE TABLE opening_session_run(id INTEGER,state TEXT);
-                CREATE TABLE openings(id TEXT PRIMARY KEY,repertoire_id TEXT,color TEXT,archived INTEGER);
-                INSERT INTO openings VALUES ('line','rep','white',0),('sibling','rep','white',0),
-                    ('archived','rep','white',1);
+                CREATE TABLE openings(id TEXT PRIMARY KEY,repertoire_id TEXT,color TEXT,archived INTEGER,
+                    name TEXT DEFAULT 'Line',route TEXT DEFAULT '{}',start_at INTEGER DEFAULT 0);
+                INSERT INTO openings(id,repertoire_id,color,archived) VALUES
+                    ('line','rep','white',0),('sibling','rep','white',0),('archived','rep','white',1);
                 CREATE VIEW authored_openings AS SELECT * FROM openings WHERE archived=0;
                 CREATE TABLE cards(id TEXT PRIMARY KEY,repertoire_id TEXT,color TEXT,kind TEXT);
                 INSERT INTO cards VALUES ('reply','rep','white','opening'),('other','foreign','white','opening');
@@ -1030,6 +1031,9 @@ class ManagedLeanTest(unittest.TestCase):
             """)
         host.compare_database(before, after, 44)
         cases = [
+            ("DROP VIEW authored_openings; CREATE VIEW authored_openings AS SELECT * FROM openings "
+             "WHERE archived=0 AND id<>'sibling'; DELETE FROM opening_reply_line WHERE line='sibling'",
+             "published line"),
             ("DELETE FROM opening_reply_line WHERE line='sibling'", "published line membership"),
             ("INSERT INTO opening_reply_line VALUES ('reply','archived')", "published line membership"),
             ("UPDATE opening_reply_line SET card='other' WHERE line='line'", "outside the saved line"),
@@ -1043,7 +1047,7 @@ class ManagedLeanTest(unittest.TestCase):
                 broken = Path(directory) / "broken.sqlite3"
                 host.sqlite_backup(after, broken)
                 with closing(sqlite3.connect(broken)) as db, db:
-                    db.execute(mutation)
+                    db.executescript(mutation)
                 with self.assertRaisesRegex(ValueError, failure):
                     host.compare_database(before, broken, 44)
 

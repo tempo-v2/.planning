@@ -304,12 +304,17 @@ def check_initial_line_membership(db):
             "Schema 44 introduced an opening line label during migration")
     require(db.execute("SELECT 1 FROM main.gap_batch WHERE indexed <> 0 LIMIT 1").fetchone() is None,
             "Schema 44 marked a predecessor gap import prefix as already indexed")
-    equal_rows(db, "SELECT id FROM main.authored_openings",
+    # All predecessors eligible for managed cutover to 44 already publish
+    # authored_openings. Keep that original relation as the independent basis.
+    fields = "id,repertoire_id,color,name,route,start_at"
+    equal_rows(db, f"SELECT {fields} FROM predecessor.authored_openings",
+               f"SELECT {fields} FROM main.authored_openings", "published line content")
+    equal_rows(db, "SELECT id FROM predecessor.authored_openings",
                "SELECT DISTINCT line FROM main.opening_reply_line", "published line membership")
     invalid = db.execute("""
         SELECT 1 FROM main.opening_reply_line m
-        JOIN main.authored_openings o ON o.id=m.line
-        LEFT JOIN main.cards c ON c.id=m.card
+        JOIN predecessor.authored_openings o ON o.id=m.line
+        LEFT JOIN predecessor.cards c ON c.id=m.card
         WHERE c.kind IS NOT 'opening' OR c.repertoire_id IS NOT o.repertoire_id OR c.color IS NOT o.color
         LIMIT 1
     """).fetchone()
