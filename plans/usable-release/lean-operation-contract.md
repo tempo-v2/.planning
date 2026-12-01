@@ -1,62 +1,45 @@
 # Lean operation contract
 
-Tempo #104 used `4f97e742b0f259ba3c26109d69aa365d570439f8` on Lean schema 2 as its baseline. Keep live data, first-answer Good/Again, FSRS, the repeat deck, opening preferences, provider imports, and scanner-driven tactic publication. This contract governs Lean. The older structural-cleanup contract remains evidence for the predecessor.
+This contract governs Lean. [Tempo #176](https://github.com/tempo-v2/tempo/pull/176)
+replaces the opening Study and Queue execution contract on schema 37. Its
+[opening Study boundary](https://github.com/tempo-v2/tempo/blob/e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e/docs/opening-study-boundary.md)
+and the current rules below govern selection, progression and cutover. Keep
+Learning, authored content, accepted receipts, opening preferences, provider
+imports and scanner-driven tactic publication. Pending work belongs to Queue;
+there is no executable legacy repeat deck or alternate opening controller.
+
+Tempo #104's schema-2 baseline was
+`4f97e742b0f259ba3c26109d69aa365d570439f8`. Numbered schema sections record the
+origin of retained rules and explicitly identified migration history. They do
+not require a retired Study path to remain executable. The older
+structural-cleanup contract is predecessor evidence.
 
 The [daily Study queue contract](lean-daily-queue.md) supersedes the prior selection and prepared-membership rules for the daily queue increment.
 
 | Operation | Owner and permitted facts | Effect and lifetime |
 | --- | --- | --- |
-| Study resume and Next | Study identifies the active attempt. Queue uses the committed deck, prepared availability, due times, previous card kind and saved new-opening policy. | Resume first. Check at most 32 prepared entries and hydrate at most one definition. Missing or stale membership means preparing. Done requires a complete exhausted order. No catalog fallback. |
-| Answer | Study validates dataset, attempt and immutable submission. Chess grades the issued moves. Learning computes FSRS. Queue draws and places Again. | Store atomically accepts one grade, schedule, receipt and repeat obligation. If fresh membership is unavailable, the obligation retains its original draw and blocks only subsequent issuance until placed once. Saved answers replay before current-attempt checks. Prior accepted response encodings remain readable. |
+| Study resume and Next | Study identifies its current exercise or attempt. Queue selects one target from its own current lease, ready pending work and prepared daily selection, using its saved kind alternation and new-work policy. It returns only `Selected { work, card, kind }`; `work` is opaque to Study. | Every selected opening enters the same contextual builder, independent of selection origin. Tactics retain their single-answer or full-line activity. Missing preparation returns Preparing; Next never creates the day, scans the retry backlog, or selects through a fallback. An expired opening exercise has no playable prompt and must close before restarting from context. |
+| Answer | Study validates dataset, issued identity and immutable submission. Chess grades the issued moves. Learning computes FSRS. Queue saves a failed target's pending obligation and spacing draw through the application transaction. | Store atomically accepts the assessment, Learning effect, exact receipt and applicable Queue effect. Again selects and charges no unrelated cards. An issued answer remains acceptable while daily preparation is stale; a later Next may return Preparing. Exact replay has zero new effects and precedes current-state checks. |
 | Prepared membership | Store captures the revision and owns publication. Queue owns ordering. Use card identity, kind, active status, due or unseen state, saved rank and reservations. | Apply addressed deltas in the original mutation. Initial seeding and its cursor commit together in turns of at most 128 affected rows. While seeding, every authoritative mutation updates its addressed entry in the same transaction, including inserts behind the cursor. Only an exhausted cursor may mark the queue ready. Any future builder that computes from an independent snapshot must fence publication against that snapshot’s original revision. Never use stale membership to issue new work. Use exact Lean due times, with no new calendar or review policy. |
 | Games | Provider adapters supply normalized games. Runner owns checkpoints and retries. Scanner returns versioned observations, and Tactics publishes puzzles through its existing intake. | Archive acceptance, scanning and publication have separate durable progress and retry. Status reads never advance jobs. No provider, scan or optional enrichment gates Study acceptance or issuance. |
-| Content and settings | Chess validates submitted content. Openings owns the repertoire destination, position and one-active-reply rule. Settings saves one authoritative value per preference. | Ordinary online content saves that would change more than 128 rows reject atomically. The explicitly approved Study reply edit below has a separate background path. Settings and catalog mutations update only their addressed facts and affected projection. Large Games uploads retain the 64 MiB limit and run in bounded, resumable batches. |
+| Content and settings | Chess validates submitted content. Openings owns the repertoire destination, position and one-active-reply rule. Settings saves one authoritative value per preference. | Ordinary online content saves that would change more than 128 rows reject atomically. Authoring occurs in Openings; Study has no edit or engine-review path. Settings and catalog mutations update only their addressed facts and affected projection. Large Games uploads retain the 64 MiB limit and run in bounded, resumable batches. |
 
 The runtime has one write connection, at most eight waiting proposals, two seconds to enter execution, and at most four foreground turns ahead of a waiting background apply. A claimed proposal can finish after a disconnect. Parse, network, ranking, and scanning run outside write transactions. Offline writers acquire the same exclusive database lock as the service. Ordinary JSON uses the 16 KiB budget. Deliberate PGN inputs have a separate bounded path. Online applies count all affected rows, including projection changes.
 
 Display titles, provenance, optional game metadata and equivalent representation do not change acceptance or queue policy. A changed authoritative due time, card availability, saved rank or committed repeat position may change selection. Qualification uses the real HTTP and browser consumers, read-only SQL access checks and row budgets, writer contention, restarted imports, and original pending Answer envelopes from the preceding installed build on disposable data.
 
-## Explicit approval for oversized Study opening edits
+## Retired Study authoring and analysis
 
-Openings owns the requested reply change and its continuation impact. Preview
-uses the currently displayed completed opening decision, stable repertoire,
-saved reply and authored revisions. Its complete impact is addressed by a
-preview digest of canonical before and after routes and their disposition,
-and delivered in pages of 25 saved-line identities. Presentation
-labels, optional analysis, provider data and unrelated repertoires have no
-authority. The approval submit body is limited to 256 KiB and requires exactly
-one approval for each affected continuation. The existing conservative writer
-estimate determines whether Review requires approvals above 128 writes. If
-that estimate falls within the ordinary limit before admission, the submit
-is rejected as stale and Review can preview again. After admission a job may
-still apply if its estimate falls below 128. Openings also uses that
-conservative estimate for the 4,096-write admission and apply guard. An edit
-above the estimate ceiling is unavailable even if it might perform fewer
-actual writes.
+Schema 37 removes in-Study repertoire editing, engine review, optional Games
+context and opponent-move lookups, including their routes and workers. Opening
+authoring remains in Openings. Study presentation does not launch these retired
+paths after an answer or as a fallback.
 
-Store accepts one queued or applying edit per dataset. The dataset and immutable
-submission identity resolve retries before preview freshness checks. Approval
-does not depend on which card Study displays after admission. The worker
-revalidates the retained completed decision, active reply and authored revisions,
-and prepares outside the writer using the existing opening planner work bounds.
-If the worker is unavailable, new submissions are rejected before admission.
-Preparation for preview, impact pages and admission checks the same
-ten-second deadline through SQLite and route replay. Status only reads the
-request record. Restart resumes an accepted request.
-
-An explicitly approved background publish uses the existing fair writer and
-checks at most 4,096 actual writes including downstream effects and the saved
-receipt, including when a single rewritten line exceeds 128 writes. The worker
-has one physical slot and a ten-second attempt budget from discovery through
-publication. SQL work and route replay check the deadline, and each writer
-admission waits at most two seconds within that attempt. Preparation reserves
-the final two seconds for writer admission. A failed attempt records the
-terminal status in a separate metered writer turn with no content writes. If
-restart interrupts that turn, the pending job is revalidated before any apply.
-Failure rolls back all authored, Learning and Queue changes. A changed basis
-requires a new preview.
-Successful publication archives affected lines, preserves retained Study history,
-and retires a reply only when no surviving authored route supports it.
+Historical cutover: pending Study edit publications are closed as failed, and
+their complete accepted payloads are retained in `retired_study_edits`.
+Published edits remain published. The migration reports the number of
+unpublished commands it closes. Preserving this evidence does not authorize
+resuming the old editing worker or its oversized-publication exception.
 
 ## Study and pack continuation after a correct result
 
@@ -69,7 +52,7 @@ view. Practice returns to browsing. Titles, game context and optional
 analysis do not participate.
 
 Each visible exercise has at most one 800 ms completion timer and one
-continuation in flight. Capture, explicit review and hidden tabs suspend
+continuation in flight. Capture and hidden tabs suspend
 timers. Navigation cancels them. Study retries the same addressed Next
 after queue preparation at 300, 900 and 1800 ms, then exposes an explicit
 retry. It retains its opening Leave identity through Next. Packs use the
@@ -92,9 +75,9 @@ slot, 250 ms deadline and one indexed row lookup. Schema 34 seeds Normal
 on first creation and upgrade from older releases.
 
 Study presentation consumes the last confirmed speed and defaults to Normal
-before the first successful read. Normal waits 260 ms per single-answer
-lead-in ply and 100 ms per opening-line arrival, reply or replay ply.
-Slow waits 500 ms and Very slow waits 750 ms in either path. A mounted
+before the first successful read. Normal waits 100 ms per contextual opening
+arrival, reply or replay ply. Slow waits 500 ms and Very slow waits 750 ms.
+The former direct-opening lead-in path is retired. A mounted
 Study view or desktop Settings reads on entry and on returning to the foreground,
 with at most one pending read and no polling. Interrupted and unavailable
 reads retain the last confirmed value. Study keeps at most one pending ply
@@ -128,8 +111,8 @@ installed artifacts. The schema-4 merge is the managed predecessor to schema 5.
 
 | Operation | Owner and permitted facts | Independence, limits and lifetime |
 | --- | --- | --- |
-| Committed repeat lookup | Queue reads the saved repeat slots and active card identities. | Slot and active state determine the result. Catalog growth outside the deck adds no work. Next still hydrates one issued card. |
-| Study context and Games status | Each reader serves only its own read operation. Context is addressed by attempt, and status reports durable jobs. | Each family has one physical slot, immediate admission, zero SQLite lock wait, a 250 ms deadline and a two-million-step budget. Failure or browser cancellation has no durable effect. The browser drops obsolete reads by identity or visibility. |
+| Pending repeat lookup | Queue reads its indexed pending obligations, saved spacing position and active card identities. | Lookup work does not grow with unrelated catalog data. Schema 37 uses Queue-owned pending work and leases; the predecessor repeat deck is retired. Every opening still enters the one contextual builder. |
+| Games status | The reader reports durable Games jobs without advancing them. | One physical slot, immediate admission, zero SQLite lock wait, a 250 ms deadline and a two-million-step budget. Failure or browser cancellation has no durable effect. The browser drops obsolete reads by identity or visibility. The predecessor Study context reader is retired in schema 37. |
 | Games job turns | The runner owns rotation at one provider window, PGN record, scanned game, or publication batch. Store owns the indexed ready order and commits progress and requeue together. | Only ready order selects the next job. Restart retains jobs, checkpoints, and ordering. Archive acceptance, scanning and tactic publication remain separate. Provider inventory is frozen for the job after discovery, and the account checkpoint advances on job completion. |
 
 A full archive rescan captures the archive high-water mark on its first turn.
@@ -187,7 +170,7 @@ they interpret.
 | --- | --- | --- |
 | Archive, Games | Normalize one finished orthodox mainline from manual PGN, Lichess or Chess.com. Compare normalized players, learner side, full starting position and moves. Compare UTC day, UTC time paired with UTC day, local date and non-placeholder round only when both records know the same fact. Numeric and named rounds are normalized at intake. Select the compatible row with most shared facts, then lowest rowid. Conflicting known occurrence facts create a distinct game. | Links and display text cannot choose the game. Missing facts can be filled without rekeying. A known result fills a historical unknown; contradictory known results reject the incoming record and advance its checkpoint. Keep historical IDs and unlabelled dates. Encode moves in a bounded versioned binary payload and use at most 16 indexed occurrence probes. |
 | Detection, Games runner | Give each versioned detector the addressed game. Comparison also receives a coherent set of authored reply/version facts from Openings. Capture uses only the game. Commit a sealed result and its cursor before applying batches. | Apply at most 117 observations and 128 affected rows per write, including queue trigger writes. Retrying a sealed turn uses its exact facts. Failed work does not undo its sibling. Versioned findings coexist; Tactics retains its original game/ply publication identity. Replay and the Stats qualification consumer use the same Game reader. |
-| Answer, Study | Translate predecessor wire into a dataset, attempt and explicit play or reveal. Study accepts the first valid action once and replays exact intent. Store records a typed accepted receipt with the original repeat disposition in the Learning transaction. | A display edit and optional Games failure have no effect. Legacy receipts retain their original interpretation. The browser journals each intent durably before sending, clears only matching resolution, and retries Next separately. Incomplete success replies retain the intent, and display context stays optional. Imported predecessor envelopes retain their original request. |
+| Answer, Study | Translate predecessor wire into a dataset, attempt and explicit play or reveal. Study accepts the first valid action once and replays exact intent. Store records a typed accepted receipt with the original repeat disposition in the Learning transaction. | A display edit and Games failure have no effect. Legacy receipts retain their original interpretation. The browser journals each intent durably before sending, clears only matching resolution, and retries Next separately. Incomplete success replies retain the intent; Study performs no Games enrichment. Imported predecessor envelopes retain their original request. |
 | File staging, Games I/O owner | Reserve bounded capacity before staging; pass only an ID and memory-only lease to the writer. Reclaim after all leases finish and a fresh indexed durable-reference check succeeds. | No cleanup I/O runs under writer admission or on the writer. Keep two foreground staging slots and one worker slot, with four provisional/orphan file reservations and at most 256 MiB. Retryable exhaustion affects staging; uncertain ownership retains the file. |
 
 ## Schema-7 bounded browsing
@@ -202,7 +185,8 @@ cancellation, invalidation, and the current page or selection.
 
 Each read family has one physical slot, immediate admission, zero SQLite
 lock wait, a 250 ms deadline through serialization, two million cumulative
-SQLite steps, and a 2 MiB JSON response limit. Study context and the optional opponent-move lookup use separate slots.
+SQLite steps, and a 2 MiB JSON response limit. Schema 37 removes the optional
+Study context and opponent-move lookup readers.
 Busy, expired, and budget
 failures return the existing typed unavailable reply. A cancelled caller
 does not free a running slot early. Archive pages keep 50 rows and opening
@@ -327,7 +311,7 @@ Core 0.2.2. It reconciles redundant authored lines in one managed cutover.
 | Gap review and picker, Coverage and Openings | A report and gap address selects optional analysis. A valid reply can stage a legal move. Malformed or unavailable evidence leaves the existing draft and manual authoring available. A repertoire choice is its saved ID and practice color. | Browse admits one 50-row keyset page at a time. Later pages require an explicit action, and an off-page choice or report label uses an addressed point read. Page and point results are disposable and cannot settle Save or Apply. The Stockfish budget is five seconds within a 5.75-second review deadline. |
 | PGN intake, Games and authored Tactics | Give each route one receive permit. Exhaustion returns a typed receive-capacity error on that route before writer admission. | Keep two aggregate receive permits, the existing byte limits and ten-second receive deadline. Completing a Games turn reserves the exact released file against the four-file and 256 MiB staging budget before clearing its durable reference. Cleanup checks leases and the indexed job reference before unlinking. Startup accounts for crash orphans in batches of at most 32 entries. Quota pressure uses the existing rotation with unchanged checkpoint. |
 | Full-line activity and browser delivery, Study and Tactics | Every nonempty Study Current and Next projection carries the issued activity mode. Invalid or contradictory mode or payload displays recovery and emits no alternative command. Every full-line Move, Reveal and Tactics Start journals its exact immutable intent before delivery. Matching valid replies and typed terminal decisions settle only their own intents. Move replies add the addressed issued position before the submitted step. The browser verifies that the reported transition yields the returned board before accepting it. Full-line live projections carry the complete legal input for the current solver board. Terminal projections carry an empty input list and display the issued solution at the reported step. | Existing request shapes and saved receipts remain readable. The server reconstructs the before-position from the immutable issued route on exact replay. The new journal carries pending intents across tab close, and imports a surviving predecessor tab's exact journal before removing its session entry. A tab already closed before upgrade has no session envelope to import. Acceptance and subsequent reads or Next retry separately. Display titles and optional data do not determine commands. |
-| Opening line identity, Chess and catalog | Chess supplies full canonical starting FEN and ordered canonical moves. Existing-line identity uses repertoire, practice color, canonical route and start ply. Equivalent submissions reuse one representative independently of display name. Explicit New creation retries with the same creation name and canonical route reuse the root. Distinct names on New retain deliberate separate repertoire creation. | Keep the root when present, otherwise the earliest saved row. A group with an active member retains one active line even when its representative was archived. Preserve the prior archive flag when transferring that state. Historical alias rows keep their IDs, names and routes and cannot independently authorize writes. Reconciliation does not change the accepted reply set, Learning, deck, or semantic revisions. A distinct authored route or retirement still changes freshness. Stop managed cutover if inventory requires a cross-repertoire or Learning merge. |
+| Opening line identity, Chess and catalog | Chess supplies full canonical starting FEN and ordered canonical moves. Existing-line identity uses repertoire, practice color, canonical route and start ply. Equivalent submissions reuse one representative independently of display name. Explicit New creation retries with the same creation name and canonical route reuse the root. Distinct names on New retain deliberate separate repertoire creation. | Keep the root when present, otherwise the earliest saved row. A group with an active member retains one active line even when its representative was archived. Preserve the prior archive flag when transferring that state. Historical alias rows keep their IDs, names and routes and cannot independently authorize writes. Reconciliation does not change the accepted reply set, Learning, queued work, or semantic revisions. A distinct authored route or retirement still changes freshness. Stop managed cutover if inventory requires a cross-repertoire or Learning merge. |
 | Gaps acceptance and batches, Openings and Store | Replay accepted Save, replacement and Apply receipts by original identity. A partially completed predecessor batch resumes from its saved cursor and original completed line IDs. New completed lines contribute the actual resolved IDs. | Keep the old accepted encoding. Progress and line IDs commit together, and the final receipt commits with completion under the existing 128 affected-row limit. A current authoritative repertoire change still fences an unaccepted replacement or batch. |
 
 ## Captured puzzle assessment in Lean
@@ -343,7 +327,7 @@ Core 0.2.2. It reconciles redundant authored lines in one managed cutover.
 | --- | --- | --- |
 | List eligible repertoires, Games and Openings | Address an archived game and use its learner color with Openings' repertoire choices. Read one color-indexed page and optionally the retained choice by ID. Titles label choices. | 50 choices and one lookahead, one addressed retained choice. No job or content mutation. |
 | Request a comparison, Games | Address one game and eligible repertoire. The request carries the observed Openings revision and work generation. Reuse a queued or running pair. A stale request or already current result returns the latest identity without enqueuing. Retry resumes the pair's sealed work when present. Temporary file-access failures retain the sealed basis. Positively missing or invalid content can be recomputed on explicit retry. | At most four active pair jobs, a separate cap within the existing Games runner and writer. One work generation and one completed report per pair. Comparison cannot block archive acceptance or depend on capture analysis. |
-| Compare and publish, Openings, Chess and Games | Snapshot the authoritative reply revision and the addressed replies for all learner occurrences. The pure comparator uses canonical positions and legal moves, with the existing single-active-authored-reply policy. Absent, unresolved, and unusable replies are unassessed. Publish a whole completed report with the original move and answer facts. | At most 512 learner decisions and 256 KiB sealed per pair. One existing Games turn per prepare or bounded apply. Checkpoint the legacy mismatch projection in batches of at most 40 decisions. Publish under the exact job generation and sealed checkpoint. A failed replacement preserves the completed report. Capture and optional Study context keep their existing boundaries. |
+| Compare and publish, Openings, Chess and Games | Snapshot the authoritative reply revision and the addressed replies for all learner occurrences. The pure comparator uses canonical positions and legal moves, with the existing single-active-authored-reply policy. Absent, unresolved, and unusable replies are unassessed. Publish a whole completed report with the original move and answer facts. | At most 512 learner decisions and 256 KiB sealed per pair. One existing Games turn per prepare or bounded apply. Checkpoint the legacy mismatch projection in batches of at most 40 decisions. Publish under the exact job generation and sealed checkpoint. A failed replacement preserves the completed report. Capture keeps its own boundary; Study does not read feedback. |
 | Traverse and read, Games | Imports and explicit backfill feed the same pair work. Use the existing archive cutoff and indexed game and repertoire positions. Feedback reads compare the completed basis with the live authored-reply and comparator versions. Recent jobs' new-findings counts remain capture counters. | Visit one addressed pair per feeder turn and advance after it completes. A scoped Retry only requeues its own pair. A feedback GET reads one addressed result with the existing 250 ms, two-million-step and 2 MiB read bounds. Poll only for the visible game and repertoire; obsolete replies have no UI effect. Historical mismatch-only evidence supplies no denominator. |
 
 A relevant reply edit can change outcomes and marks an older report outdated.
@@ -353,14 +337,6 @@ a separate learner decision. The browser uses the archived learner side and
 zero-based pre-move ply for replay. Ordinary Study Next and Answer never read
 feedback. No comparison writes Learning, attempts, receipts or queue state.
 
-## Review an opening move from Study
-
-| Operation and owner | Accepted rule | Version, work and failure |
-| --- | --- | --- |
-| Mark and open, Study UI and Study | Marking only holds the addressed opening card after its accepted answer. Existing Reveal grades Again. The active, completed opening attempt supplies its issued answer. Title, authorship and evidence never determine grading or scheduling. | The mark is in-memory and attempt-scoped. No new wire fields on existing Study commands or receipts. The optional review starts only when opened. |
-| Compare saved reply, Openings and analysis readers | Show the current authored reply only when it matches the issued answer and a saved route proves authorship in this repertoire. Show a score for every legal root and similarity from another canonical position in the same repertoire and practice color. Route labels are display data. | Fence each independent optional source by dataset, attempt, answer identity and the reply and line revisions. Existing 250 ms optional reads and five-second engine slot apply. Missing evidence has no effect on grading, preview or Save. |
-| Preview and confirm changed reply, Openings and Store | A legal different reply uses the existing continuation and conflict rules. Removal truncates every route which authors the addressed reply before its first owned occurrence. Retire only unsupported reply versions. The user confirms the exact before/after impact. | Requests are at most 16 KiB. Reuse the bounded content preparation slots, ten-second preparation wait, route limits and one 128-write transaction. An over-budget or stale plan has no durable effect. Verify the completed attempt and revisions again at commit. Commit the receipt with the change. Exact replay resolves before current-state checks and produces zero new writes. Accepted Study history is retained. |
-
 ## Private Lean web access
 
 The active Lean profile exposes the private Study, Tactics and Capture
@@ -369,7 +345,7 @@ workflows approved for the managed Tailscale Serve deployment.
 
 | Operation and owner | Authoritative inputs | Effect and lifetime |
 | --- | --- | --- |
-| Admit requests, Lean HTTP | The dedicated loopback listener checks the configured HTTPS authority against both Host and Serve’s forwarded Host, the forwarded HTTPS protocol, and the configured owner’s Serve login. Each required header must match exactly once. GET and HEAD accept absent Origin or one exact match. POST requires one exact configured Origin. | Invalid admission or a public Funnel request gets 403 before dispatch. The private router exposes the packaged shell and assets, health, and the shared Study, Tactics and Capture routes. Its Study routes include the Add more POST and addressed receipt GET. Games, Settings, opening review and authoring, and other desktop-only routes stay on the local listener. |
+| Admit requests, Lean HTTP | The dedicated loopback listener checks the configured HTTPS authority against both Host and Serve’s forwarded Host, the forwarded HTTPS protocol, and the configured owner’s Serve login. Each required header must match exactly once. GET and HEAD accept absent Origin or one exact match. POST requires one exact configured Origin. | Invalid admission or a public Funnel request gets 403 before dispatch. The private router exposes the packaged shell and assets, health, and the shared Study, Tactics and Capture routes. Its Study routes include the Add more POST and addressed receipt GET. Games, Settings, Openings authoring, and other desktop-only routes stay on the local listener. The retired Study review routes are absent from both listeners. |
 | Board sounds, browser Settings | One boolean per browser origin, stored under the existing Board sounds preference. Both shells use the same sound controller and Settings control. | Private Settings is browser-only and makes zero Settings API calls. A successful save updates open tabs on that origin and survives reload. If browser storage is unavailable, the change applies in the current tab. Other origins and durable Study state are independent. Muting cancels pending and playing cues. |
 | Resume and save, Study, Tactics and UI | Both interfaces use the same serving process, writer, dataset, active attempt, Learning, catalog and durable receipts. Existing addressed commands, request limits and authorization for Study feedback apply. | The browser keeps pending journals within their origin. Lost delivery retries the original command. After confirmed acceptance, retrying Next only requests Next. Viewport, tactic title and optional source presentation do not affect admission or accepted state. |
 
@@ -382,8 +358,10 @@ workflows approved for the managed Tailscale Serve deployment.
 | Read or cancel a goal, Queue and Store | Dataset and exact goal ID. Goal state is independent of its acceptance receipt. | Status reads bounded current progress, no more than 20 next cards and the total remaining. Cancellation is idempotent and withdraws authority over future uncommitted introductions. A grade, committed slot and historical receipt survive. |
 | Apply a batch, Python HTTP client | A reviewed manifest of up to 1,000 explicit events and a journal of finalized payloads. | One request in flight. Preserve identity across uncertain delivery. Advance the known schedule version only from a newly accepted Again in this batch or its exact replay. Imports, comparisons, reports and browsing never apply misses. Manual acceptance and ordinary Study remain independent of Games, providers and optional ranking. |
 
-The schema migration inventories duplicate card obligations and persistent
-deck/obligation overlap before changing queue constraints. A restore may omit
+The historical external-miss migration inventoried duplicate card obligations
+and persistent deck/obligation overlap before changing queue constraints.
+Schema 37 converts retained work to Queue-owned obligations and removes the
+old deck. A restore may omit
 later accepted receipts. Stop stale manifest replay and reconcile against the
 retained ledger before explicitly preparing unresolved events again.
 
@@ -400,85 +378,106 @@ retained ledger before explicitly preparing unresolved events again.
 
 | Operation and owner | Authoritative inputs | Effect, independence and lifetime |
 | --- | --- | --- |
-| Answer and context, Study and Store | The addressed attempt's stored assessment kind, the existing activity surface, and the operation's existing identity and acceptance checks. | An external opening-miss assessment is rejected with the existing wrong-surface conflict. An ordinary Answer or exact replay uses Study and Learning state independently of opening-miss receipts. Titles, source evidence, and the state of the recovery worker do not determine the surface. Store records the kind at creation; the fenced migration backfills from retained unique assessment links and verifies the predecessor marker agrees in both directions. Existing IDs, outcomes and wire replies survive. |
+| Answer, Study and Store | The addressed attempt's stored assessment kind, the existing activity surface, and the operation's existing identity and acceptance checks. | An external opening-miss assessment is rejected with the existing wrong-surface conflict. An ordinary Answer or exact replay uses Study and Learning state independently of opening-miss receipts. Titles, source evidence, and the state of the recovery worker do not determine the surface. Store records the kind at creation; the fenced migration backfills from retained unique assessment links and verifies the predecessor marker agrees in both directions. Existing IDs, outcomes and wire replies survive. |
 | Schedule book recovery, Games and application composition | The saved run, archive cursor and authoring basis, and the saved opt-in for automatic acceptance. | One separately scheduled worker owns recovery reads, computation and retries. Games import and comparison claim and publish their work independently. Recovery uses its existing 15-second turn, 32 MiB capture and page limits, and at most one outstanding proposal to the same application writer. Each recovery write turn has at most 128 trigger-inclusive effects and existing opening-miss acceptance retains its VM budget. Shutdown cancels unclaimed work and lets a claimed transaction resolve. Restart resumes the existing durable cursor and exact command. |
 
 
-## Study context isolation and HTTP storage access
+## HTTP storage access
 
 | Operation and owner | Authoritative inputs | Result, bounds and recovery |
 | --- | --- | --- |
-| Read completed Study context, Study | Addressed attempt, its stored assessment kind and completed result, and the issued opening context or source identity. | Establish eligibility before any Games lookup. Serialize the base context within the existing 250 ms read budget and 2 MiB reply limit. Reserve 50,000 of the existing two million SQLite VM steps for Games enrichment. Preserve the existing response fields and wrong-surface decision. |
-| Enrich completed Study context, Games | The exact position, repertoire and answer version from that issued context. | Search the indexed mismatch projection with a distinct reader slot, zero SQLite lock wait, the reserved 50,000 SQLite VM steps and the remaining context time, capped at 50 ms. A matching result can supply game, ply and played move. An absent, failed or unavailable lookup returns the authorized base response. The browser reads the preceding move independently. Neither read accepts or advances Study. |
 | Dispatch an interactive command or read, HTTP and application | The route's typed command or addressed query, with the existing dataset, attempt, day, version and receipt rules. | Each HTTP route extracts only its named operation. Application handlers that coordinate reads and writes receive typed Store capabilities bound at composition. SQLite callbacks remain within the Store adapter and dedicated persistence owners. Existing writer admission, transactions and read budgets apply. Existing durable effects, replay and endpoint shapes apply. |
 
-## Rooted daily opening Study
+## Contextual opening Study on schema 37
 
-[Tempo #162](https://github.com/tempo-v2/tempo/pull/162) introduced rooted
-opening Study on desktop and private web. The position card and exact issued
-answer own Learning. The original release ended at the final eligible review
-or introduction. Andy's November 30 clarification restores that boundary:
-practice the tested move in its learned context and stop there. The corrected
-contract below supersedes schema-35's full authored endpoint requirement.
+Every selected opening target follows one exercise from its saved context root
+through its selected answer, ending without an authored suffix or a following
+opponent reply. Queue order determines which target comes first. Fresh work,
+retained work, same-day retries and work carried across midnight all enter the
+same builder. No selection-origin flag, direct-position opening path, singleton
+exception or compatibility runner exists.
 
-| Operation and owner | Authority, effects and recovery |
+| Operation and owner | Authoritative inputs and permitted effects | Independence and failure |
+| --- | --- | --- |
+| Select one target, Queue | Prepared daily work, current availability, Learning-derived schedule facts, Queue's lease, pending obligations and saved selection policy. Return only the card, kind and opaque completion ticket. | Queue cannot read Study attempts, phases, cursors, daily recall coverage or run tables. Queue owns introduction charges and retry spacing. It never constructs an exercise or preselects filler. |
+| Prepare one exercise, opening content adapter | The selected card's saved context, canonical positions, exact reply versions, Learning introduction facts and daily Study coverage. Snapshot one exercise ending at that target. | Read addressed content rather than scanning authored routes. Do not read daily plans, prepared queue, reservations, retry tables or selection provenance. Missing, malformed or mismatched context is unavailable; it never falls back to a contextless opening. |
+| Progress, `opening-study` | Pure steps, actions and coverage facts determine prompt, recall, automatic reply, correction and completion. | The crate depends only on serde. It receives no database, Queue handle or application callback. Desktop and private Study use the same progression and feedback contract. |
+| Accept, application, Learning and Store | Deliver the immutable command; accept a qualifying Learning intent; save progression, exact receipt and any addressed ticket completion atomically. | A valid issued answer does not require fresh daily preparation. Exact replay creates zero additional effects. Queue and Learning do not call back into Study to determine their own effects. |
+| Leave or expire, Study and Queue | Closing the addressed exercise returns its opaque ticket through Queue's existing completion interface. An unfinished target becomes pending work. | Yield to one other actual target selection when work is available. Preserve any independently saved Again obligation. An expired unfinished Current has no playable prompt; close it and rebuild from context instead of resuming yesterday's deep cursor. |
+
+The first contextual encounter with an introduced prefix reply asks for recall.
+Correct incidental recall updates only Study coverage. A qualifying blind miss
+or Reveal applies ordinary Again to that exact contextual decision. Unknown
+prefix moves are shown without a grade, introduction or recall coverage. Guided
+correction creates no second assessment. Opponent moves play automatically.
+An accepted incidental alternative retains its grade; if it leaves the saved
+route, show the route move before continuing.
+
+Later encounters replay exact position/reply versions covered that day,
+including transpositions. Issuing an exercise alone establishes no coverage.
+The selected target always receives its normal assessment, even if encountered
+as context earlier. Correct contextual recall cannot settle a separately owed
+review or retry. Opening Again records the content-versioned next local Study
+day obligation; a successful same-day retry preserves it.
+
+Again saves only the failed target and its original spacing draw. Spacing counts
+subsequent actual target selections, never contextual moves. Shortening spacing
+is allowed only after the independently prepared daily selector is exhausted.
+Opening a new day and carrying reserved introductions forward belong to the
+background planner. Next returns Preparing until the required day is ready;
+it does not perform rollover or scan the retained retry backlog inline.
+
+Commands retain the 16 KiB input, 32 KiB saved receipt and 128 trigger-inclusive
+write limits. The addressed context is at most 32 KiB and below the 1,024-ply
+route ceiling; the snapshotted exercise is at most 1 MiB. These are limits on
+one selected exercise, not permission to add candidate-route scans or a held
+window. Study makes zero Games, engine, model, authoring or optional-context
+calls.
+
+### Verification of the current boundary
+
+Exercise the real application consumer with fresh, retained and retry work,
+including converted schema-36 reservations. Deny Queue storage reads from the
+opening adapter and Study storage reads from Queue's actual planner and
+selector. With target, content, Learning and daily Study coverage fixed,
+selection origin must not change the exercise. Confirm zero coverage at issue,
+zero new effects on receipt replay, zero unrelated selections or charges on
+Again, preserved pending work on unfinished Leave, and no direct-position
+fallback for invalid context. An expired exercise must not bypass a new day's
+recall. The browser consumer must make zero retired source or authoring calls.
+
+Existing checks for this contract include:
+
+| Consumer check | Boundary exercised |
 | --- | --- |
-| Prepare authored membership, Openings and Chess | Use the saved repertoire, canonical legal route, practice color, authored start ply, position and active reply version. Keep known replies before the authored start playable. Only the authorized training scope can teach a new card. The required daily worker captures within 32 MiB, processes 15-second slices, writes in bounded batches and publishes a fenced due generation. An incomplete route projection leaves opening work preparing. |
-| Select an opening exercise, Queue | Resume active and then committed work first. Use ordinary mix, kind alternation and rank for the fresh anchor. Read at most 32 indexed candidate routes, each within the existing 1,024-ply authoring limit. Choose most eligible work, then fewer other prompts and canonical route order. A blocked original can end or disqualify a candidate. A fresh opening without a safe route uses its prepared direct position. Unrelated ready work remains available while opening preparation is pending. |
-| Issue or advance, Study and Queue | Hold up to six exact original due versions at a time. Renew the bounded window inside the same exercise. Only the current prompt is issued. Charge an eligible guided introduction at issue after its exact selected parents are learned. Leaving preserves an already-issued Teach and releases still-valid unvisited claims. Changing a future member preserves completed effects and fences the affected continuation. |
-| Accept and grade, Study, Learning and Store | Due and guided steps apply normal Good or Again. First blind recall of an introduced non-due reply accepts correct input without Learning and grades a qualifying miss with ordinary Again. Setup without a licensed card, correction, implicit replay and explicit practice have no Learning, repeat or allowance effects. Opening Study Again also records the next local Study day for the exact reply version. A successful same-day retry preserves it. |
-| Resolve and present, Study and Browser | Exact accepted receipt lookup precedes live checks. Each accepted assessment, its progress, accounting, repeat and receipt commit together. A rooted Current read hydrates its addressed step. The browser animates the first opponent move from the saved root and replays only same-day exact presented moves. Reveal exposes one current move. Desktop marks edits for completion, and private Study uses the same controller without desktop edit authority. |
+| `src/review.rs`: `next_uses_the_same_contextual_exercise_for_fresh_retained_and_retry_targets` | Real Next delivery uses the same contextual exercise across selection origins. |
+| `src/opening_line/tests.rs`: `adapter_commands_are_independent_of_selection_and_generation_storage` and `missing_or_wrong_context_never_issues_a_direct_position_fallback` | Deny Queue reads through opening commands and reject invalid context without issuing another mode. |
+| `src/queue_store.rs`: `opening_daily_preparation_and_selection_cannot_read_study_state` and `again_saves_only_the_failed_target_and_selects_no_unrelated_work` | Deny Study reads through actual preparation/selection and prohibit speculative filler during Again. |
+| `tools/qualify_opening_line.cjs` | Exercise the browser against the application, including source-independent presentation and zero retired source/authoring reads. |
 
-Commands use the existing 16 KiB limit, 32 KiB stored receipt limit and
-128 trigger-inclusive effects per accepted step. Current and progression
-use one addressed published position and the held window. Explicit
-practice validates the addressed route it repeats. First-blind presentation
-is scoped to dataset, authoritative local day, exact reply version and
-played or shown movement. A predecessor record without exact move and
-version evidence permits only ungraded practice for that day. Schema 33
-preserves preexisting schedules, committed work, command envelopes and
-receipts. Study work remains independent of optional models, engines and
-Games.
+The Rust checks run under `cargo test --locked --workspace` in `tools/check.sh`.
+The browser check runs in the ordinary job of `.github/workflows/checks.yml`.
+These checks cover the current Lean consumer; the historical seven-package
+scaffold dependency checker is not proof of this boundary.
 
-### Context through the final tested move
+### Historical cutover and retained evidence
 
-Queue chooses the fresh anchor from due reviews and eligible introductions.
-Among its bounded candidate routes, prefer the existing eligible-work rank
-through the final included review or selected introduction. Neither a learned
-nor an unlearned suffix adds required prompts. End on the tested learner move,
-without its following opponent reply. Missing route preparation yields the
-existing preparing result; an already issued step keeps its acceptance rules.
+[Tempo #162](https://github.com/tempo-v2/tempo/pull/162) and subsequent schema-35
+and schema-36 revisions used grouped rooted exercises and alternate opening
+paths. Schema 37 removes their six-target claim windows, daily authored-route
+projections, direct-opening setup/autoplay, full-route variants, singleton
+flags, speculative filler decks and old repeat interpreter. Their historical
+behavior is not an active requirement.
 
-Selection reads prepared route membership and addressed Learning, version,
-obligation and daily exposure facts. An unintroduced, unselected learner move
-cannot become blind rehearsal. Stop at the first unsafe contextual position
-or unassessable original. Keep preceding work only if it includes the selected
-anchor; otherwise use the existing safe direct-position path. Preserve the
-32 candidate, 1,024 authored ply, six held review, 32 MiB preparation and
-128 attempted-write limits. No new scheduler, graph service or optional
-model dependency is introduced.
+The finite migration retains Learning and content, converts pending targets
+and retries into Queue-owned obligations, and gives an active tactical attempt
+its own lease. Unaccepted direct openings are requeued for contextual Study.
+Old opening controllers are not resumed. Transient legacy exposure is discarded
+because predecessor issuance could mark unpractised context as seen.
 
-New runs start at the saved root and use per-position contextual replay.
-On the first blind occurrence of an introduced, non-due reply, correct recall
-saves progress only; a qualifying miss uses ordinary Again. Accepted progress
-records exact local-day exposure immediately. Later shared prefixes and
-transpositions replay automatically, even if the first branch was left before
-its target. The record is exposure, not proof of successful recall: teaching,
-Reveal and correction can also show an answer. Scheduled work takes precedence
-over contextual replay, which cannot consume a separately owed Again retry.
-An accepted alternate in a new bounded run keeps its grade, ends the current
-exercise and releases untouched work; no opponent continuation is invented.
-
-No new schema or wire mode is required. New runs use the established bounded
-rooted mode and do not consult or publish whole-route completion for skipping.
-Retained schema-35 runs keep their issued prompt counts, roles, boards and
-exact receipts. After their final selected target is accepted, a newly
-delivered Advance uses the existing Changed continuation result instead of
-issuing another suffix prompt. An already issued suffix question or cached
-receipt remains recoverable; Leave can end it without undoing accepted grades.
-Their legacy alternate correction and completion records retain their old
-contract and bounded cleanup. No live Learning reset is part of the correction.
-A predecessor tab may submit a command after the server upgrade. On reload,
-the current client resolves that exact journaled command. An older journal
-without a mode flag takes its mode from the validated receipt. Journals
-with an explicit mode require it to match the receipt.
+Accepted opening commands are copied verbatim to `opening_command_archive`.
+An exact retry returns the saved response without new effects. The browser
+settles the old journal and reloads current state without interpreting a legacy
+controller. Unaccepted commands for retired runs are stale. Ordinary accepted
+answer receipts remain with their original attempts. Pending Study edits follow
+the explicit failed-and-archived cutover above; no legacy worker remains.
