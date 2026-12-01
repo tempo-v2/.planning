@@ -3,7 +3,7 @@
 The [task-based review](https://github.com/tempo-v2/.planning/pull/203) identified
 T01–T09. The [Tempo candidate](https://github.com/tempo-v2/tempo/pull/188) and
 [Core board package](https://github.com/tempo-v2/tempo-core-components/pull/11)
-are draft changes. The tested Tempo candidate is `635ac2548dcf8c063bc1b6aac5c52d2f72f1725a`.
+are draft changes. The tested Tempo candidate is `9208b1c3029a492b477fe15fd9fc8e2dc29fd04c`.
 The installed Lean receipt, schema 41, and served home page
 were checked at Tempo `47a6d993648280d23302fbe661bca3957773e125`. All actions
 below used disposable data. No managed upgrade or live Learning write was part
@@ -42,7 +42,7 @@ has no recorded result.
 | Retained board and keyboard | The renderer mounted before it received the retained FEN. | Core creates the board from the issued FEN, orientation and turn. Keyboard selects the same legal squares as pointer input. The controller owns promotion selection and submits through the normal command. |
 | Capture preview and save | The start was implicit. Comparing two generic starts could spawn two processes within one deadline. | Preview uses bounded authored PGN interpretation and has zero engine or publication effects. Save needs exact independent root frames. The sidecar admits one subprocess for a pair, resets it between positions and waits for physical reap before releasing the slot. An accepted receipt supplies the exact library address. |
 | Capture transport and maintenance audit | The listener used a shared pre-parse Busy status. The audit recorded separately delivered evidence. | The paired reader accepts that same status, and HTTP still returns a retryable overload. The maintenance audit receives starts separately under its original bounded deadline and retains already completed evidence when the second transport fails. Neither audit diagnostics nor failed comparison can authorize publication. |
-| Browser recovery | A subsequent automatic pass could clear a transient failure notice or silently retry a failed command. | Park the failed local journal identity. Allow separate receipts and handoffs to recover. Retry clears the parked identities and applies the existing exact replay flow. A failed handoff cleanup retains its acknowledged identity. |
+| Browser recovery | A subsequent automatic pass could clear a transient failure notice or silently retry a failed command. | Park the failed local journal identity. Allow separate receipts and handoffs to recover. Retry revisits a bounded page of parked identities using exact replay. Unprocessed commands retain their pending notice, and a peer tab’s committed acknowledgement clears the matching notice. A failed handoff cleanup retains its acknowledged identity. |
 | Opening add and refusal | A conflict reported the position without both concrete replies. | Openings prepares and saves the addressed line. Chess formats the existing and proposed moves as legal SAN on refusal. The existing replacement confirmation retains ownership of changes to saved replies. |
 
 Controlled negatives used the actual HTTP Capture/engine consumer: the previous
@@ -57,7 +57,7 @@ separate opening receipt after visibility returns, then clears the failed
 Answer only after an explicit retry. A second negative aborts an opening
 handoff's local deletion and observes an unintended repeat lookup on focus.
 The fixed test observes one lookup until explicit retry. Both browser checks
-wait for the exact IndexedDB transaction.
+wait for the exact IndexedDB transaction. Separate browser tests cover a peer acknowledgement and a ninth failure beyond the eight-command retry budget.
 
 Local verification covered 203 Rust workspace tests, the two normally ignored
 Stockfish 19 tests, the 12 repository Python tests, the native Capture flow,
