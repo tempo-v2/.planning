@@ -1,5 +1,33 @@
 # Tempo V2 usable release
 
+## Installed shared Study feedback
+
+[Tempo #175](https://github.com/tempo-v2/tempo/pull/175) demonstrates the
+accepted correction on the current board in ordinary Study, contextual
+opening exercises, and full-solution tactics. Study and Tactics packs share
+answer feedback. The redundant solution browser and repeat-placement hints
+were retired. Guided opening continuation and accepted assessment recovery
+retain their existing owners.
+
+Managed start installed `eede699ad8f141f7e34ce9132c57306e7e6df924` with
+reviewed tree `9f108da3dcb82bf28c24efc9d92946e480234162`, SQLite schema 36 and
+Core Components 0.2.2. The
+[Planning release pin](https://github.com/tempo-v2/.planning/pull/183) fixed the staged artifact inventory.
+The cutover preserved 873,955 rows
+across 94 tables. The verified
+stopped backup is `20261201T021412.055870Z-before-managed-cutover/tempo.sqlite3`.
+
+The registered server and both workers served the retained dataset. The
+Study queue read back ready. All 25 artifact hashes
+matched, and desktop and Tailscale private web served the new versioned
+JavaScript and CSS. The installed binary reproduced the exact Nb4 miss,
+the later tactical miss with lost-response recovery, and both Italian
+branch orders on disposable databases. Additional candidate qualification
+covered 30 controlled Chromium feedback journeys, 35 real-server opening
+journeys in desktop Chromium and private mobile WebKit, tactic pack
+continuation in Chromium and WebKit, Study receipt recovery and board audio.
+[Hosted merge checks](https://github.com/tempo-v2/tempo/actions/runs/46559316778) passed.
+
 ## Installed contextual opening recall
 
 [Tempo #174](https://github.com/tempo-v2/tempo/pull/174) ends a new opening
