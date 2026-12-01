@@ -92,8 +92,8 @@ reply leaves the original envelope in place. Wait for current application
 context before replaying a move from an addressed play read. Each unrelated journal pass examines at most eight entries, including
 skipped entries and addressed earlier receipts. Resume the indexed cursor in
 later browser tasks while the tab is visible and Capture is closed. Preserve
-failed envelopes for bounded explicit Retry. Deliver at most one unrelated
-background command at a time. The selected board's exact
+failed envelopes for bounded explicit Retry, including across Pack navigation
+within the tab. Deliver at most one unrelated background command at a time. The selected board's exact
 unresolved move or Start may recover independently. A newly issued Start
 holds its matching action immediately. A lost response keeps the same request
 for Retry. If the addressed play advances during recovery, check each newly
