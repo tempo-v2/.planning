@@ -1,5 +1,29 @@
 # Tempo V2 usable release
 
+## Installed review of similar repertoire positions
+
+[Tempo #184](https://github.com/tempo-v2/tempo/pull/184) merged as
+`47a6d993648280d23302fbe661bca3957773e125`. Fresh Astra review cleared
+`992350679f03fd97c6a4aaca0298d3854f91c1d9` against `791ce560c21602648f10c7fe8970c5b3f482620d`.
+The merged tree `066bdf80ee8b9675e55636d8f30726354d3739b2` matches the reviewed tree.
+Both [hosted Lean checks](https://github.com/tempo-v2/tempo/actions/runs/46708490431)
+passed. [Planning #205](https://github.com/tempo-v2/.planning/pull/205) pinned the
+25 artifacts and three build inputs after managed rehearsal. The operation
+contract is [Review similar positions](https://github.com/tempo-v2/tempo/blob/47a6d993648280d23302fbe661bca3957773e125/docs/repertoire-consistency.md).
+
+The managed schema-41 installation preserved 390,931 rows across 86
+predecessor tables and retained the dataset and opening run 84 at revision 6, phase `prompt`. The verified stopped
+backup is `20261201T180641.422678Z-before-managed-cutover/tempo.sqlite3`. The registered server and both workers use the released
+artifacts with Core 0.2.6, and health and Study readback
+passed.
+
+Mounted Chromium on disposable data verified native Stockfish comparison,
+continued browsing during engine work, exact replacement preview, and replay
+of a saved replacement after its response was lost. The installed desktop
+read-only check scanned 7,495 saved positions, showed a
+page of 24 pairs, and compared both boards through the
+registered Stockfish companion at depth 8.
+
 ## Installed verified game departures in Study
 
 [Tempo #182](https://github.com/tempo-v2/tempo/pull/182) merged as
