@@ -81,6 +81,18 @@ view does not block the issued play. Existing commands own
 acceptance and replay. Presentation creates no grades, eligibility or
 schedule updates.
 
+On Pack entry, the addressed play, catalog visibility and durable command
+recovery have independent lifetimes. Read the current dataset from the
+application context for a journal scan. Recover only immutable commands
+for that dataset. Keep every other dataset's command or predecessor
+envelope available until its own service can settle it. A stale-dataset
+reply leaves the original envelope in place. At most one background
+command is delivered at a time. Only the exact unresolved move or
+successor may hold the matching action. An unavailable play read leaves
+its own retry available while catalog reads and unrelated commands proceed.
+Navigating away cancels disposable reads and prevents new background
+delivery without discarding a durable command.
+
 ## Board motion
 
 Desktop Settings owns one opening move pause per Lean installation. The
