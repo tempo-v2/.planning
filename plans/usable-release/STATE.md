@@ -37,6 +37,13 @@ repair facts through their owned boundaries. The
 [operation contract](lean-operation-contract.md#captured-puzzle-assessment-in-lean)
 specifies budgets, retention and failure behavior.
 
+Capture has a read-only receipt lookup addressed by dataset and request.
+It can recover a previously accepted submission larger than the new write
+limit without resubmitting or interpreting the old payload. The browser
+retains a definitive verification rejection as an editable draft with its
+original choices and explanation. Uncertain delivery keeps the exact
+pending command for recovery.
+
 The source review also found that generated tactic qualification let Catalog
 read and update issued Study answers and cancel Queue work. Catalog now
 returns the addressed content effect to application composition. Study and
@@ -49,7 +56,10 @@ The four corrected identities were derived through the production Catalog in a
 disposable schema-37 upgrade and repair. Mounted Chromium exercised a lost
 intermediate reply, exact replay after retirement, transient failure with
 journal retention, and permanent stale settlement of only the affected entry.
-The subsequent corrected issue used the same dataset and a new attempt. Live
+The subsequent corrected issue used the same dataset and a new attempt.
+Managed replay of completed repairs verifies a healthy service read-only
+and restarts the exact registered release if an interruption left it stopped.
+Live
 activation, full-population audit and repair remain pending before publication
 of reviewed commits, artifact qualification and an explicit managed apply.
 

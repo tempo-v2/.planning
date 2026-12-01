@@ -79,9 +79,13 @@ manifest beside it, calls the installed Catalog command and restarts the same
 release. The backup directory records the completion phase and exact apply
 reply. A failed apply may have committed earlier entries. The launcher keeps
 those effects and restarts the service. Use a fresh dry-run to determine the
-remaining work and retry after checking any changed precondition. An abrupt
-interruption while the service is stopped can be recovered with `make start`
-followed by a fresh dry-run. Keep the stopped backup as the recovery point.
+remaining work and retry after checking any changed precondition. After an
+interruption, retry the managed command with the exact manifest if all repair
+receipts were committed. The launcher verifies the healthy service or
+restarts the same registered release if any process remained stopped. This
+recovery uses the existing backup. If the repair is incomplete, use `make
+start` to restore the registered service and review a fresh dry-run. Keep the
+stopped backup as the recovery point.
 
 Use the installed release binary with `audit-authored-puzzles DATABASE [AFTER]`
 while the tactic companion is running. The audit is read-only. Keep separate

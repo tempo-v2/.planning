@@ -420,16 +420,35 @@ def repair_captured_puzzles(installation, manifest):
     if current["complete"]:
         require({**selected, "complete": True} == current,
                 "Capture repair is already complete. Read the current dry-run receipts")
-        print("Capture repair is already complete. The managed service was left running.")
-        return
-    require(selected == current, "Capture repair state changed. Review a fresh dry-run manifest")
-    backups = installation.state / "backups"
-    require(backups.resolve(strict=True) == backups and backups.is_dir(), "Managed backup directory is redirected")
+    else:
+        require(selected == current, "Capture repair state changed. Review a fresh dry-run manifest")
     require(published_planning() == publication and installation.receipt.read_bytes() == receipt_bytes,
             "Installation changed during repair preflight")
     running = host.registrations_match_live(installation, records, release)
     host.verify_runtime_locks(database, running)
 
+    def resume():
+        # Use the post-command identity. An interrupted delivery may have committed.
+        host.verify_runtime_locks(database, {})
+        retained = host.identity(database)
+        require(all(retained[key] == expected[key] for key in ("dataset", "schema")),
+                "Repair changed the registered dataset or schema")
+        host.boot(installation)
+        observed = host.readiness(installation, release, records, installed.hashes, retained)
+        host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
+
+    if current["complete"]:
+        if running.keys() == host.EXECUTABLES.keys():
+            host.readiness(installation, release, records, installed.hashes, expected)
+            print("Capture repair is complete. Verified the running managed service.")
+        else:
+            host.stop(installation, records, release)
+            resume()
+            print("Capture repair is complete. Restarted and verified the managed service.")
+        return
+
+    backups = installation.state / "backups"
+    require(backups.resolve(strict=True) == backups and backups.is_dir(), "Managed backup directory is redirected")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     directory = backups / (stamp + "-before-capture-repair")
     directory.mkdir(mode=0o700)
@@ -472,14 +491,7 @@ def repair_captured_puzzles(installation, manifest):
         if not stopped:
             # A partially stopped launchd profile must be stopped fully before boot.
             host.stop(installation, records, release)
-        # The Catalog may have committed an item even when delivery failed.
-        # Use the retained post-command identity and never restore over it.
-        retained = host.identity(database)
-        require(all(retained[key] == expected[key] for key in ("dataset", "schema")),
-                "Repair changed the registered dataset or schema")
-        host.boot(installation)
-        observed = host.readiness(installation, release, records, installed.hashes, retained)
-        host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
+        resume()
         record("verified" if applied else "resumed_after_error")
     print(f"Verified running Tempo Lean after Capture repair. Backup and repair reply: {directory}")
 
