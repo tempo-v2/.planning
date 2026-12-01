@@ -3,12 +3,13 @@
 ## Drill release candidate
 
 [Tempo PR 181](https://github.com/tempo-v2/tempo/pull/181) publishes source
-`0cab735e509b3f78e01a10e78c6d4ca2d77327d6` for the Lean local application,
+`de9a681a291a384aa4884fd649d7a154e13ea3ee` for the Lean local application,
 schema 40 and Core Components 0.2.6. Its operation contract and managed upgrade
 support are in [Planning PR 193](https://github.com/tempo-v2/.planning/pull/193).
 The installed assembly continues to identify the merged release.
 
-A disposable upgrade of the installed schema-39 backup preserved all 389,614
+The initial candidate at `0cab735e509b3f78e01a10e78c6d4ca2d77327d6` qualified
+the schema migration. A disposable upgrade of its schema-39 backup preserved all 389,614
 predecessor rows across 83 tables, passed integrity and foreign-key checks,
 and retained opening run 73 at revision 14. Repeating migration preserved the
 same identity. The live service remained on its merged release.

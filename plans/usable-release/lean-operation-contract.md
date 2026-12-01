@@ -554,13 +554,19 @@ automatically restarts while the page is active.
 Only start, continue, move, restart, reveal and stop may change session state.
 Start and continue inspect up to four distinct authored roots per call and
 choose uniformly among eligible roots across pages. The
-client supplies a random session identity and addresses each subsequent
-action by revision. Retrying the latest accepted move returns the same draw.
-All effects are in memory. Expiry permits a new start. A hidden or unmounted
+client supplies a random start identity. The server assigns a fresh incarnation
+when it creates the session. Each subsequent command, including stop, carries
+that incarnation and the displayed revision. A stale command cannot move or
+close a replacement session. Retrying the latest accepted move returns the
+same draw. All effects are in memory. After expiry the client starts with a
+fresh identity. Leaving the page closes the last observed session after its
+pending delivery settles. A session whose response was lost can expire. A hidden or unmounted
 page owns no polling or autonomous repetitions.
 
 The Drill reader admits one operation with zero queue wait, a 250 ms
-deadline, the serving SQL work limit, and 1 KiB maximum request bodies.
+deadline from HTTP body admission, the serving SQL work limit, and 1 KiB
+maximum request bodies. An admitted reader retains its slot through physical
+completion. It checks cancellation and deadline before publishing cursor state.
 The service retains at most 32 sessions with 30 minutes of idle lifetime.
 A step is bounded by the chess legal moves and the published route ply cap.
 Read only the addressed authored path, current reply and introduction facts,
