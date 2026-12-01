@@ -399,7 +399,7 @@ def repair_captured_puzzles(installation, manifest):
     receipt_bytes = regular_file(installation.state, installation.receipt.name).read_bytes()
     receipt = json.loads(receipt_bytes)
     installed, candidate = read_selection(installation, json.loads(publication[1]), receipt)
-    require(candidate is None and installed.schema in (38, 39, 40),
+    require(candidate is None and installed.schema in (38, 39, 40, 41),
             "Activate the qualified Capture repair release with make start first")
     release = installation.release(installed.commit)
     records = host.registrations(installation, release)

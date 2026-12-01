@@ -168,9 +168,14 @@ class ManagedLeanTest(unittest.TestCase):
         self.assertEqual(self.installation.receipt.read_bytes(), receipt)
         self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
 
-    def test_schema39_capture_repair_dry_run_rejects_stale_inputs_and_verifies_replay(self):
+    def test_supported_capture_repair_dry_run_rejects_stale_inputs_and_verifies_replay(self):
+        for schema in (39, 40, 41):
+            with self.subTest(schema=schema):
+                self.check_repair_replay(schema)
+
+    def check_repair_replay(self, schema):
         with ExitStack() as stack:
-            manifest, mocked, _ = self.repair_mocks(stack, schema=39)
+            manifest, mocked, _ = self.repair_mocks(stack, schema=schema)
             receipt = self.installation.receipt.read_bytes()
             mocked["command"].side_effect = [
                 SimpleNamespace(stdout='{"complete":false,"entries":[]}'),
@@ -856,8 +861,13 @@ class ManagedLeanTest(unittest.TestCase):
             host.compare_database(before, after, 30)
 
     def test_schema38_comparison_requires_no_implicit_import_or_repair(self):
-        before = self.workspace / "before.sqlite3"
-        after = self.workspace / "after.sqlite3"
+        for schema in (38, 40, 41):
+            with self.subTest(schema=schema), TemporaryDirectory(dir=self.workspace) as directory:
+                self.check_no_implicit_capture_repair(Path(directory), schema)
+
+    def check_no_implicit_capture_repair(self, directory, schema):
+        before = directory / "before.sqlite3"
+        after = directory / "after.sqlite3"
         with closing(sqlite3.connect(before)) as db, db:
             db.executescript("""
                 PRAGMA application_id=1414352946;
@@ -873,26 +883,26 @@ class ManagedLeanTest(unittest.TestCase):
             """)
         host.sqlite_backup(before, after)
         with closing(sqlite3.connect(after)) as db, db:
+            db.execute(f"PRAGMA user_version={schema}")
             db.executescript("""
-                PRAGMA user_version=38;
                 CREATE TABLE tactic_import_provenance(card_id TEXT,decision_id TEXT,decision TEXT);
                 CREATE TABLE captured_tactic_repairs(old_card TEXT,corrected_card TEXT,receipt TEXT);
             """)
-        self.assertEqual(host.compare_database(before, after, 38)["retained_study_attempt"], 12)
+        self.assertEqual(host.compare_database(before, after, schema)["retained_study_attempt"], 12)
         with closing(sqlite3.connect(after)) as db, db:
             db.execute("INSERT INTO tactic_import_provenance VALUES ('captured','id','{}')")
         with self.assertRaisesRegex(ValueError, "unexpectedly populated tactic_import_provenance"):
-            host.compare_database(before, after, 38)
+            host.compare_database(before, after, schema)
         with closing(sqlite3.connect(after)) as db, db:
             db.execute("DELETE FROM tactic_import_provenance")
             db.execute("INSERT INTO captured_tactic_repairs VALUES ('captured','generated','{}')")
         with self.assertRaisesRegex(ValueError, "unexpectedly populated captured_tactic_repairs"):
-            host.compare_database(before, after, 38)
+            host.compare_database(before, after, schema)
         with closing(sqlite3.connect(after)) as db, db:
             db.execute("DELETE FROM captured_tactic_repairs")
             db.execute("UPDATE tactics SET retired=1 WHERE id='captured'")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in tactics"):
-            host.compare_database(before, after, 38)
+            host.compare_database(before, after, schema)
 
     def test_schema39_cutover_and_restore_preserve_each_opening_pause(self):
         for preset, delay in (("normal", 100), ("slow", 500), ("very_slow", 750)):
@@ -931,10 +941,11 @@ class ManagedLeanTest(unittest.TestCase):
                     """)
                     db.execute("INSERT INTO opening_playback VALUES (1,?)", (delay,))
 
-                # A schema-38 installation may step directly to the Drill release.
-                with closing(sqlite3.connect(after)) as db, db:
-                    db.execute("PRAGMA user_version=40")
-                self.assertEqual(host.compare_database(before, after, 40)["predecessor_rows"], 3)
+                # A retained installation may upgrade past the original migration.
+                for schema in (40, 41):
+                    with closing(sqlite3.connect(after)) as db, db:
+                        db.execute(f"PRAGMA user_version={schema}")
+                    self.assertEqual(host.compare_database(before, after, schema)["predecessor_rows"], 3)
                 with closing(sqlite3.connect(after)) as db, db:
                     db.execute("PRAGMA user_version=39")
 
@@ -957,6 +968,33 @@ class ManagedLeanTest(unittest.TestCase):
                 self.assertEqual(host.identity(after)["schema"], 38)
                 self.assertEqual(host.compare_database(before, after, 38), report)
                 self.assertEqual(host.compare_database(before, evidence / after.name, 39), report)
+
+    def test_schema41_preserves_existing_fine_grained_opening_delay_exactly(self):
+        for predecessor in (39, 40):
+            with self.subTest(predecessor=predecessor), TemporaryDirectory(dir=self.workspace) as directory:
+                before = Path(directory) / "old.sqlite3"
+                after = Path(directory) / "upgraded.sqlite3"
+                with closing(sqlite3.connect(before)) as db, db:
+                    db.execute(f"PRAGMA user_version={predecessor}")
+                    db.executescript("""
+                        PRAGMA application_id=1414352946;
+                        CREATE TABLE metadata(dataset TEXT);
+                        INSERT INTO metadata VALUES ('retained');
+                        CREATE TABLE study(active INTEGER);
+                        INSERT INTO study VALUES (12);
+                        CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
+                        CREATE TABLE opening_session_run(id INTEGER,state TEXT);
+                        CREATE TABLE opening_playback(singleton INTEGER PRIMARY KEY, delay_ms INTEGER);
+                        INSERT INTO opening_playback VALUES (1,325);
+                    """)
+                host.sqlite_backup(before, after)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.execute("PRAGMA user_version=41")
+                self.assertEqual(host.compare_database(before, after, 41)["predecessor_rows"], 3)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.execute("UPDATE opening_playback SET delay_ms=300")
+                with self.assertRaisesRegex(ValueError, "Retained rows differ in opening_playback"):
+                    host.compare_database(before, after, 41)
 
     def test_restore_waits_for_writer_ownership_and_refuses_newer_accepted_data(self):
         database = self.installation.database
