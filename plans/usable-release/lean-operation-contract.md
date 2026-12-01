@@ -38,9 +38,10 @@ clients use the same point query through a separate read slot. Queue counts are 
 
 | Operation and owner | Inputs and limits | Effects and failure |
 | --- | --- | --- |
-| Resume Study, browser | Match a pending Answer, puzzle Move, or opening action using dataset and the current attempt, play and step, or run and revision. Only the matching unresolved decision holds competing input. Journal admission checks the decision in the same browser transaction that saves the command, including across tabs. A matching key reuses its original envelope. | Read Current using its existing deadline. Keep the board visible on failure to deliver a matching command. Retain the immutable intent for retry after an uncertain delivery. A typed stale-dataset reply from foreground or background recovery fences further Next requests for that dataset until Current or the empty-Study context is refreshed. An acknowledged Leave hands off to the same dataset-fenced Next operation. Only the response to that handoff’s Next, including an empty response, or its addressed successor status can settle it. A local cleanup failure leaves the confirmed successor visible. |
+| Resume Study, browser | Match a pending Answer, puzzle Move, or opening action using dataset and the current attempt, play and step, or run and revision. Only the matching unresolved decision holds competing input. Journal admission checks the decision in the same browser transaction that saves the command, including across tabs. A matching key reuses its original envelope. | Read Current using its existing deadline. Keep the board visible on failure to deliver a matching command. Retain the immutable intent after an uncertain delivery or a stale-dataset rejection and recover it against its original dataset. A stale-dataset reply fences further Next requests for that dataset until Current or the empty-Study context is refreshed. An acknowledged Leave hands off to the same dataset-fenced Next operation. Only a successful response to that handoff’s Next, including an empty response, or its addressed successor status can settle it. A local cleanup failure leaves the confirmed successor visible. |
 | Read an opening handoff, Study and Store | GET /api/study/opening-handoff takes dataset, run, and revision. In one read snapshot, verify the accepted Leave through indexed receipt lookups and return whether Study has a current activity. Read only metadata, the two bounded receipt relations and Study current identities. | Use a separate one-slot 250 ms reader. Unknown addresses return a typed conflict. Failure keeps cleanup pending and leaves Current, Next, and current decision input independent. |
 | Recover other Study commands, browser | Same-dataset journal keys scoped to Study. At most eight examined entries for each command type per visible pass and one outstanding background delivery per mounted Study. Foreground input has its own delivery. | Preserve other datasets' envelopes. Recover unrelated entries independently of the current board and Next. A transient failure retains its exact envelope and can be retried without locking Study. A validated reply or typed terminal decision settles only the original entry. Navigation stops new background delivery and late replies never replace the current board. |
+| Grade a single-answer tactic, Study and Chess | The addressed attempt's issued position and answer set. Study pins the answer set at issuance. | Schema 42 fills the answer set of the active, unaccepted predecessor single-answer attempt if its snapshot is missing. The stopped migration makes at most one addressed update. First acceptance uses the issued answer set with zero reads of the mutable Catalog answer set. A missing snapshot at runtime yields an attempt conflict. |
 | Project accepted tactical Answer, Study and Store | Immutable Answer receipt, attempt address and saved position. An accepted versioned predecessor receipt may use one indexed lookup in the Study-owned archive. | A new Answer returns the existing nullable game-move field as null. A retained legacy receipt keeps its embedded value. Schema 42 freezes the predecessor's non-null representation for accepted versioned tactical receipts in the stopped migration. Current and Answer replay use this frozen field solely for wire compatibility. Interactive tactical Study has zero reads of the live game move or Games storage. Accepted replay never reads the mutable or issued answer set and retains zero durable effects. |
 
 ## Retired Study authoring and analysis
@@ -356,11 +357,12 @@ An import result describes legal route validation, verified solver orientation
 and the set of engine-checked roots independently.
 
 Generated tactic qualification retains its existing outcome and engine policy.
-Catalog applies the addressed content change and returns a narrowed card with
-its previous answer set, a removed card identity, or a non-lifecycle outcome.
-Application composition preserves old issued answers through Study for a
-narrowing, or cancels addressed Queue work for a removal, inside the same
-writer transaction. Catalog has no access to Study or Queue state. Schema 38
+Catalog applies the addressed content change and returns the outcome, including
+the card identity on removal. Application composition cancels addressed Queue
+work for a removal in the same writer transaction. Narrowing changes the answer
+set offered on future issuance. Study grades an existing attempt against the
+answer set saved when it was issued. Catalog and qualification publication do
+not access Study state on narrowing. Schema 38
 adds empty import provenance and repair receipt tables. The managed migration
 check requires every predecessor row to match and both tables to remain empty
 until their respective commands accept work.

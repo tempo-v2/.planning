@@ -1005,15 +1005,19 @@ class ManagedLeanTest(unittest.TestCase):
                 PRAGMA user_version=39;
                 CREATE TABLE metadata(dataset TEXT);
                 INSERT INTO metadata VALUES ('retained');
-                CREATE TABLE study(active INTEGER);
-                INSERT INTO study VALUES (12);
+                CREATE TABLE study(singleton INTEGER PRIMARY KEY,active INTEGER);
+                INSERT INTO study VALUES (1,16);
                 CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
                 CREATE TABLE opening_session_run(id INTEGER,state TEXT);
-                CREATE TABLE cards(id TEXT PRIMARY KEY,kind TEXT,played_move TEXT);
-                INSERT INTO cards VALUES ('tactic','tactic','d2d4'),('user','tactic',NULL),('opening','opening','c2c4');
-                CREATE TABLE attempts(id INTEGER PRIMARY KEY,card_id TEXT,result TEXT);
-                INSERT INTO attempts VALUES (12,'tactic','{"v1":{}}'),(13,'tactic','{"played_in_game":"g1f3"}'),
-                    (14,'user','{"v1":{}}'),(15,'opening','{"v1":{}}'),(16,'tactic',NULL);
+                CREATE TABLE cards(id TEXT PRIMARY KEY,kind TEXT,played_move TEXT,answers TEXT);
+                INSERT INTO cards VALUES ('tactic','tactic','d2d4','["e2e4"]'),
+                    ('user','tactic',NULL,'["g1f3"]'),('opening','opening','c2c4','["d2d4"]');
+                CREATE TABLE lichess_plays(review INTEGER UNIQUE);
+                CREATE TABLE attempts(id INTEGER PRIMARY KEY,card_id TEXT,result TEXT,
+                    issued_answers TEXT,assessment_kind TEXT DEFAULT 'review');
+                INSERT INTO attempts(id,card_id,result) VALUES (12,'tactic','{"v1":{}}'),
+                    (13,'tactic','{"played_in_game":"g1f3"}'),(14,'user','{"v1":{}}'),
+                    (15,'opening','{"v1":{}}'),(16,'tactic',NULL),(17,'tactic',NULL);
             """)
         host.sqlite_backup(before, after)
         with closing(sqlite3.connect(after)) as db, db:
@@ -1021,11 +1025,17 @@ class ManagedLeanTest(unittest.TestCase):
                 PRAGMA user_version=42;
                 CREATE TABLE study_answer_archive(attempt INTEGER PRIMARY KEY,played_in_game TEXT);
                 INSERT INTO study_answer_archive VALUES (12,'d2d4');
+                UPDATE attempts SET issued_answers='["e2e4"]' WHERE id=16;
             """)
-        self.assertEqual(host.compare_database(before, after, 42)["retained_study_attempt"], 12)
+        self.assertEqual(host.compare_database(before, after, 42)["retained_study_attempt"], 16)
         with closing(sqlite3.connect(after)) as db, db:
+            db.execute("UPDATE attempts SET issued_answers='[1]' WHERE id=17")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in attempts"):
+            host.compare_database(before, after, 42)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("UPDATE attempts SET issued_answers=NULL WHERE id=17")
             db.execute("PRAGMA user_version=43")
-        self.assertEqual(host.compare_database(before, after, 43)["retained_study_attempt"], 12)
+        self.assertEqual(host.compare_database(before, after, 43)["retained_study_attempt"], 16)
         with closing(sqlite3.connect(after)) as db, db:
             db.execute("UPDATE study_answer_archive SET played_in_game='c2c4'")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in study_answer_archive"):
