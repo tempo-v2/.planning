@@ -1,5 +1,27 @@
 # Tempo V2 usable release
 
+## Installed Study navbar recovery
+
+[Tempo #187](https://github.com/tempo-v2/tempo/pull/187) is installed as
+`c9d03b8b2bd715c66607c640252821333fdfdfd5` on schema 43 with Core Components 0.2.6.
+Fresh Astra review cleared `6af8c2b4433850c52b08d4b9a37b1993448ea1a2`, and the merged tree
+`a6a7ebf9ad0f81b91e91ab008b7ca0c1ef6fc8ad` matches the reviewed tree.
+Both [hosted Lean checks](https://github.com/tempo-v2/tempo/actions/runs/46740253600)
+passed, along with 198 local mounted feedback journeys and the board audio checks.
+[Planning #208](https://github.com/tempo-v2/.planning/pull/208) records the
+operation contract. [Planning #214](https://github.com/tempo-v2/.planning/pull/214)
+pinned 25 artifacts and 3 build inputs after managed rehearsal.
+
+The managed installer preserved 391,387 rows across 88
+predecessor tables and confirmed retained Study attempt 1981 in the installed
+readback. The stopped backup is `20261201T205128.411735Z-before-managed-cutover/tempo.sqlite3`.
+Health, both workers, the installed artifact hashes, and the served asset hashes verified.
+
+Read-only Chromium completed 12 ordinary Games-to-Study returns. Two
+overlapping reads against the installed Study endpoint returned HTTP 200
+and 503. The browser received the real 503 and recovered to HTTP 200 on its
+automatic retry without showing the error banner. The browser sent no writes.
+
 ## Installed background Study cue refresh and Study recovery
 
 [Tempo #185](https://github.com/tempo-v2/tempo/pull/185) is installed as
