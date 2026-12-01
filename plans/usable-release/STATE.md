@@ -27,9 +27,11 @@ repertoire choices, and read the saved 125 ms opening
 pause. The browser sent zero writes. Touch play was exercised on disposable
 data. Physical iPhone acceptance was not run.
 
+The entries below record prior Lean installations.
+
 ## Installed Tempo Lean usability release
 
-[Tempo #188](https://github.com/tempo-v2/tempo/pull/188) is installed as
+[Tempo #188](https://github.com/tempo-v2/tempo/pull/188) was installed as
 `715b07cf4d6074b70646ede5c55e17f3ba9e4020` on schema 43 with Core Components 0.2.7.
 Fresh GPT-6.2 Astra review cleared head `888884f871c7465ea8750036513857786d787225`.
 The merged tree `f48f6c167b2ca0639e2a3b00a1df7b0fb8469d50` matches the reviewed tree.
@@ -51,7 +53,7 @@ sent zero writes.
 
 ## Installed Study navbar recovery
 
-[Tempo #187](https://github.com/tempo-v2/tempo/pull/187) is installed as
+[Tempo #187](https://github.com/tempo-v2/tempo/pull/187) was installed as
 `c9d03b8b2bd715c66607c640252821333fdfdfd5` on schema 43 with Core Components 0.2.6.
 Fresh Astra review cleared `6af8c2b4433850c52b08d4b9a37b1993448ea1a2`, and the merged tree
 `a6a7ebf9ad0f81b91e91ab008b7ca0c1ef6fc8ad` matches the reviewed tree.
