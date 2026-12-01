@@ -231,3 +231,12 @@ refreshes the addressed view before unlocking its input. A mounted negative
 held the stale response until after the original receipt cleared the journal.
 It exposed Reveal a second time on the graded position. The corrected check
 requires the accepted position and one physical POST. [Tempo #187](https://github.com/tempo-v2/tempo/pull/187)
+
+The follow-on candidate is `5de05f5e94a45401f7aa4dc07b05c6c5bb3d314a` at
+tree `9f6f1e43b66f598f26fee737e21229e9fd2ae461`. Both manual Resume and
+Start that returns an existing play fence the issued snapshot against a Move
+that settled while it was outstanding. Start acknowledgement stays separate
+from reading the accepted position, so a failed position read retries only
+that read. A redirected position's Retry checks its actual issued step.
+Mounted negatives reproduced each stale activation or missing current-step
+delivery. The corrected cases passed on both desktop and private mobile.
