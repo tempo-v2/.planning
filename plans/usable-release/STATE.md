@@ -260,7 +260,7 @@ staged artifacts. Managed start rehearsed the replacement and preserved
 the retained dataset and Study read-back matched the installed release.
 Physical iPhone behavior was not exercised.
 
-## Board motion settings candidate
+## Installed board motion settings
 
 [Tempo #180](https://github.com/tempo-v2/tempo/pull/180) at
 `0fa021a4198086560716ec6003b979a0662284ef` uses schema 39 and vendors Core 0.2.6
@@ -286,7 +286,16 @@ Both hosted Lean jobs passed. Tempo merged as
 `a70a83059b565adfbb09207586df74d67839c07f`. Astra cleared the
 revised managed preservation checks. The staged release rehearsed schema
 38 to 39, preserving 389,614 rows across 83 predecessor tables and
-opening run 73 at revision 14. Live activation is pending.
+opening run 73 at revision 14.
+
+[Planning #191](https://github.com/tempo-v2/.planning/pull/191) merged as
+`4c8b901ca0a728e0eb2d1c6c8ecc366b49250d0b` and pinned the managed
+cutover. The same 389,614 rows, 83 tables and opening run passed live
+preservation and read-back. Desktop and private settings both returned
+500 ms for the retained Slow preset. Verified all 25 artifacts, the
+registered service and its two workers, and retained Study identity.
+The stopped backup is
+`20261201T170048.808646Z-before-managed-cutover/tempo.sqlite3`.
 
 ## Installed opening Study playback speed
 
