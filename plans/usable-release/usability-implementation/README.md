@@ -249,3 +249,10 @@ fails. The board stays held until a successful Retry of the view. The same
 Practice case behaves identically with and without an older play of the same
 puzzle settling. A terminal same-play `answer_conflict` still leads to the
 current authoritative board. These mounted regressions cover both surfaces.
+
+Candidate `888884f871c7465ea8750036513857786d787225` at tree
+`f48f6c167b2ca0639e2a3b00a1df7b0fb8469d50` applies that same read hold to
+the in-board Next puzzle action when Start returns a terminal Again. The
+mounted regression permits Back to pack and explicit read Retry, keeps the
+single credited Start during the hold, then verifies the normal successor
+after the read succeeds.
