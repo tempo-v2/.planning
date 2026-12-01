@@ -132,3 +132,28 @@ Check again explicit. A generic one-move PGN still requires a solver choice
 after a format override. The corresponding hosted assessment test checks
 that fresh issuance includes arrival and settled Current omits only that
 presentation field. [Tempo #188](https://github.com/tempo-v2/tempo/pull/188)
+
+### Pack recovery boundary
+
+The Pack controller previously awaited the saved play before scanning pending
+commands. The scan used the Tactics prefix across all datasets. A rejection
+from a different dataset happened before the server consulted its receipt and
+could trigger browser journal deletion.
+
+The controller now loads Pack browsing and the saved play independently. The
+application context supplies the dataset key for unrelated recovery. The exact
+selected move and saved Start keep their original acceptance identities. An
+obsolete addressed read cannot choose the current dataset or cancel recovery
+for an unrelated play. The journal deletes a matching settled command and
+keeps an envelope when the service reports a dataset change.
+
+The combined review candidate is `7d7aac64c1f41c38da0bb93fb775c117d06f6cc1`
+at tree `d189144fe9eafa1d5bae61760bcd9bae2aef56a3`. It incorporates the
+reviewed Pack activation work through `bc70d357a875c138f192f29bb0d24643211db3e8`
+and the recovery scenarios from `737fddac4ef6bbd286ff9bcd872ff7db5246cdba`.
+On both mounted surfaces, the controlled probes cover a held or failed play
+lookup alongside browsing and a sibling receipt, one delivery per recovery
+lane, a dataset switch, and resuming the original command when its dataset
+returns. The Add more regression uses a secure intercepted test origin, as
+loopback and private HTTPS do in service. The earlier insecure fixture failed
+before the submission could create its request ID. [Tempo #188](https://github.com/tempo-v2/tempo/pull/188)
