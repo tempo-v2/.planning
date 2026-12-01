@@ -324,14 +324,27 @@ def compare_database(before, after, schema):
         count = 0
         for (name,) in tables:
             table = '"' + name.replace('"', '""') + '"'
-            columns = ", ".join('"' + col[1].replace('"', '""') + '"'
-                                for col in db.execute(f"PRAGMA predecessor.table_info({table})"))
+            column_names = [col[1] for col in db.execute(f"PRAGMA predecessor.table_info({table})")]
+            quoted = ['"' + name.replace('"', '""') + '"' for name in column_names]
+            columns = ", ".join(quoted)
             old = f"SELECT {columns} FROM predecessor.{table}"
             if name in transformed:
                 count += db.execute(f"SELECT count(*) FROM ({old})").fetchone()[0]
                 continue
             new = f"SELECT {columns} FROM main.{table}"
             retained = old
+            if name == "attempts" and predecessor["schema"] < 42 <= schema and "issued_answers" in column_names:
+                selectors = [f"a.{column}" for column in quoted]
+                review_only = "AND a.assessment_kind='review' " if "assessment_kind" in column_names else ""
+                selectors[column_names.index("issued_answers")] = (
+                    "CASE WHEN a.id=(SELECT active FROM predecessor.study WHERE singleton=1) "
+                    "AND a.result IS NULL AND a.issued_answers IS NULL "
+                    f"{review_only}"
+                    "AND NOT EXISTS(SELECT 1 FROM predecessor.lichess_plays WHERE review=a.id) "
+                    "THEN (SELECT c.answers FROM predecessor.cards c WHERE c.id=a.card_id AND c.kind='tactic') "
+                    "ELSE a.issued_answers END"
+                )
+                retained = f"SELECT {', '.join(selectors)} FROM predecessor.attempts a"
             if name == "opening_playback" and predecessor["schema"] < 39 <= schema:
                 retained = ("SELECT singleton, CASE speed WHEN 'normal' THEN 100 WHEN 'slow' THEN 500 "
                             "WHEN 'very_slow' THEN 750 END FROM predecessor.opening_playback")
