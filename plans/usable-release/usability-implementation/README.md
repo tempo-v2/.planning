@@ -147,7 +147,7 @@ obsolete addressed read cannot choose the current dataset or cancel recovery
 for an unrelated play. The journal deletes a matching settled command and
 keeps an envelope when the service reports a dataset change.
 
-The combined review candidate is `7d7aac64c1f41c38da0bb93fb775c117d06f6cc1`
+An earlier combined review examined `7d7aac64c1f41c38da0bb93fb775c117d06f6cc1`
 at tree `d189144fe9eafa1d5bae61760bcd9bae2aef56a3`. It incorporates the
 reviewed Pack activation work through `bc70d357a875c138f192f29bb0d24643211db3e8`
 and the recovery scenarios from `737fddac4ef6bbd286ff9bcd872ff7db5246cdba`.
@@ -156,4 +156,40 @@ lookup alongside browsing and a sibling receipt, one delivery per recovery
 lane, a dataset switch, and resuming the original command when its dataset
 returns. The Add more regression uses a secure intercepted test origin, as
 loopback and private HTTPS do in service. The earlier insecure fixture failed
-before the submission could create its request ID. [Tempo #188](https://github.com/tempo-v2/tempo/pull/188)
+before the submission could create its request ID. That hosted run passed 226
+mounted journeys. Its audio fixture needed the current dataset and an empty
+Pack index from their owned endpoints. With those responses, the original
+audio assertions passed on the same build. [Tempo #188](https://github.com/tempo-v2/tempo/pull/188)
+
+That review reproduced early replay from a previous dataset, duplicate
+delivery after navigation, a second request on a lost Start response, and
+unlocking the next decision while its command was still unresolved. It also
+held a selected Start while independent work waited and let an obsolete
+catalog response issue a read after leaving Pack.
+
+```mermaid
+flowchart LR
+  Play[Saved play read] --> Old[Prior Pack controller]
+  Old --> Sweep[Cross-dataset scan, selected Start first]
+  Sweep --> Wire[Durable POST]
+  Reentry[New controller] --> Sweep
+```
+
+```mermaid
+flowchart LR
+  Context[Application Context dataset] --> Selected[Exact selected decision]
+  Context --> Journal[Addressed dataset journal scan]
+  Play[Bounded saved play read] --> Selected
+  Selected --> OwnedDelivery[Tab-owned durable delivery]
+  Journal --> OwnedDelivery
+  OwnedDelivery --> Receipt[Exact server receipt]
+  Catalog[Independent catalog reads] --> Browse[Pack browser]
+```
+
+The next combined candidate is `55dc4a8dcaecd883cb61dac9fea4429f29b2a047`
+at tree `b6b4c1543e336dc2b6016d90f136780530f55e1d`. Its mounted checks
+replay the original lost Start, hold Context in both arrival orders, remount
+with a physical request still unresolved, and open a pack while an independent
+receipt is pending. They also check the exact redirected move before unlocking,
+require explicit Retry after three consecutive decision changes, and verify
+that late catalog pagination cannot dispatch after navigation.

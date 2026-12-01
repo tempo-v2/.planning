@@ -86,14 +86,18 @@ recovery have independent lifetimes. Read the current dataset from the
 application context for a journal scan. Recover only immutable commands
 for that dataset. Keep every other dataset's command or predecessor
 envelope available until its own service can settle it. A stale-dataset
-reply leaves the original envelope in place. Deliver at most one unrelated
-background command at a time. The selected board's exact unresolved move
-may recover independently and hold that board until it settles. Only an
-exact unresolved successor may hold its matching advance. An unavailable
-play read leaves its own retry available while catalog reads and unrelated
-commands proceed. Catalog browsing can cancel obsolete play presentation.
-Leaving Pack cancels outstanding disposable reads and prevents new
-background delivery without discarding a durable command.
+reply leaves the original envelope in place. Wait for current application
+context before replaying a move from an addressed play read. Deliver at most
+one unrelated background command at a time. The selected board's exact
+unresolved move or Start may recover independently. A newly issued Start
+holds its matching action immediately. A lost response keeps the same request
+for Retry. If the addressed play advances during recovery, check each newly
+issued step before unlocking it. If it advances again after three checks, keep
+the latest board visible and offer Retry. An unavailable play read leaves its own Retry available
+while catalog reads and unrelated commands proceed. Catalog browsing can
+cancel obsolete play presentation. Leaving Pack cancels outstanding disposable
+reads and prevents new background delivery. A tab keeps the in-flight delivery
+and immutable command available to a reentered Pack controller.
 
 ## Board motion
 
