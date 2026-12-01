@@ -4,144 +4,6 @@
   "core_version": "0.2.6",
   "installed": {
     "artifact_hashes": {
-      "bin/tempo": "f1aa5e90ea5e74e5a2e5e15cdf68bd0a7524addc22669348fd2bdbecb9ba79aa",
-      "bin/tempo-tactic-worker": "297c9a2befe44d31d643d23298757c795aaa4449e856470d145aec132d063c32",
-      "ui/dist/assets/app.css": "a14bde7308fe95e48d387bc9b94143b2de66fa80054b7e7e5a78de2e89a26aca",
-      "ui/dist/assets/app.js": "bce8436edc10382b577a0b9f2ab0f35f2301fef6e3c572f81250437aa7aba669",
-      "ui/dist/assets/bB-GT5SSGJP.svg": "a5d2ee9100f3b0b74beb3c95f88e3b43a46a790a00d41aa1db8ca9a0905568f1",
-      "ui/dist/assets/bK-675NAWJZ.svg": "d74cd8e5e49ca921e765c6c0c3a87ce7f5f437ca95bca44948b92771f7bdd65c",
-      "ui/dist/assets/bN-JOUYBUTG.svg": "f1f4e2a1eed37dd366b61b38f857ea8fd0b890b8f02215ceb99f0e710a7950fa",
-      "ui/dist/assets/bP-3PVWADTM.svg": "d0e48e03ec340c39e9fde73d0ae0c8b251d42a32c13381ad0664edce77ce7eb3",
-      "ui/dist/assets/bQ-PBUQEJQM.svg": "8ad433fa5876894ca03b9412e9e39b8d770e90bf1c59428ee8e06bf6bc472098",
-      "ui/dist/assets/bR-CBGYAKGK.svg": "32c8ae60d594e037839cb2f0815ee1739b58d1aea09b5df8b96fec62a6868884",
-      "ui/dist/assets/capture.mp3": "7158a77f3eb9a763fe723e9c9291819de8748444a1192d10383159fd8175709b",
-      "ui/dist/assets/castle.mp3": "da05719e6b3f0d04a2ac1a551e643ab14f4e840ae3b9410c0ea15ba4bcac5010",
-      "ui/dist/assets/check.mp3": "ef4764a74d19d0db1659e413e8afadc25f1e8cfba83a4a76e6e64f28f3077d52",
-      "ui/dist/assets/illegal.mp3": "3224eb7a6d93e52229ddcb49c62e584764d1474c123d25c91ecb2c74aa6291f9",
-      "ui/dist/assets/move-opponent.mp3": "0931855637e50e4edbc7916ec7a66cca2f0eee763e1c791ff774a9945517ea61",
-      "ui/dist/assets/move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
-      "ui/dist/assets/promote.mp3": "69219212aa2dce6031d6a641f8813779809bdff33562a8418d8e003eea465815",
-      "ui/dist/assets/wB-YLMC6FHU.svg": "b9db43162732aae75cd51b6f071185b000c514cd1b8a93a134bd8c6676351f9d",
-      "ui/dist/assets/wK-AUE64UFO.svg": "e1dc9b6358585210119b92c389551fc70fa6566316089b3eba017142153fd3f4",
-      "ui/dist/assets/wN-CSRTRN5I.svg": "25c6f4d7446b9f99d6b62239bf0cd0abcf2ebb902e96aa93a73b7816d8431b7d",
-      "ui/dist/assets/wP-63DUNQX4.svg": "0c77297b4870b95653edaf7514d3b8f36816d1a7f05c718f4c0f7f0dff016d50",
-      "ui/dist/assets/wQ-6YL7MNW5.svg": "b05f4b8902f333d4e7eeb5475af4c6015a91fb7fdd3266bdd0adc84ad1f7076c",
-      "ui/dist/assets/wR-IQNXS3HT.svg": "494fff9b13a24122b4fa6df1fd1070b0470a7cf8d603ac14f4290d00a149bec3",
-      "ui/dist/index.html": "a26924185180c771f55004b2f0efe495a4417bf7067b4af44eb6f475d84132e9",
-      "ui/dist/private.html": "c3d6d3cda2cf69933148a62c06a0fa0097fa6a194415c8d79d54faef7b902255"
-    },
-    "assets": {
-      "index.html": "a26924185180c771f55004b2f0efe495a4417bf7067b4af44eb6f475d84132e9",
-      "assets/app.js": "bce8436edc10382b577a0b9f2ab0f35f2301fef6e3c572f81250437aa7aba669",
-      "assets/app.css": "a14bde7308fe95e48d387bc9b94143b2de66fa80054b7e7e5a78de2e89a26aca"
-    },
-    "binary_sha256": "f1aa5e90ea5e74e5a2e5e15cdf68bd0a7524addc22669348fd2bdbecb9ba79aa",
-    "board_audio_assets": {
-      "move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
-      "move-opponent.mp3": "0931855637e50e4edbc7916ec7a66cca2f0eee763e1c791ff774a9945517ea61",
-      "capture.mp3": "7158a77f3eb9a763fe723e9c9291819de8748444a1192d10383159fd8175709b",
-      "check.mp3": "ef4764a74d19d0db1659e413e8afadc25f1e8cfba83a4a76e6e64f28f3077d52",
-      "castle.mp3": "da05719e6b3f0d04a2ac1a551e643ab14f4e840ae3b9410c0ea15ba4bcac5010",
-      "promote.mp3": "69219212aa2dce6031d6a641f8813779809bdff33562a8418d8e003eea465815",
-      "illegal.mp3": "3224eb7a6d93e52229ddcb49c62e584764d1474c123d25c91ecb2c74aa6291f9"
-    },
-    "commit": "f19539bbd3ccf262f3ee405a3a713caa4bcd01d1",
-    "coverage_model": {
-      "name": "Maia-3 5M",
-      "ratings": [
-        1500,
-        1500
-      ],
-      "weights_sha256": "ba14208b2992d85502f5fb501934abf6aaaeb355e9f3fdf90e326911f562524f"
-    },
-    "daily_queue_worker": {
-      "label": "com.tempo-v2.lean.daily-queue",
-      "release": "f19539bbd3ccf262f3ee405a3a713caa4bcd01d1",
-      "verified_pid": 86645,
-      "binary_sha256": "f1aa5e90ea5e74e5a2e5e15cdf68bd0a7524addc22669348fd2bdbecb9ba79aa"
-    },
-    "lichess_catalog": {
-      "artifact_sha256": "eb116a0a08076e314a8edb820c9e77973094bcde6d3846b1864029e3921bec6c",
-      "revision": "8b16d5f9f9cbff2189afd8fe7cd193179220f58a4ec46b6f04b5b19390107bbc",
-      "packs": 1332,
-      "themes": 74,
-      "puzzles": 18214
-    },
-    "opening_order": {
-      "count": 7082,
-      "source_model": "Maia-2 Rapid",
-      "ratings": [
-        1500,
-        1500
-      ],
-      "weights_sha256": "65aae8465eed5e65df66a24ea7370715579f9e5435098d06fe18bdb1e267e997",
-      "rank_file_sha256": "2971b693085ddd7b7b4bac211074a0f8184a37c37e8b089ba6ae042039b8864c",
-      "rank_file": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261124-135304-after-gustafsson-part2-maia-order.json",
-      "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261124-135304-before-gustafsson-part2.sqlite3"
-    },
-    "preservation": {
-      "predecessor_tables": 83,
-      "predecessor_rows": 389614,
-      "retained_study_attempt": null,
-      "retained_opening_line": {
-        "run": 73,
-        "revision": 14,
-        "phase": "prompt"
-      }
-    },
-    "previous_commit": "0313b5fe538c173cdfdbd0efaa3d4579d7450189",
-    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261201T171019.975776Z-before-managed-cutover/tempo.sqlite3",
-    "private_web": {
-      "origin": "https://andrews-macbook-air.tail925a84.ts.net:10000",
-      "listener": "127.0.0.1:41824",
-      "html_sha256": "c3d6d3cda2cf69933148a62c06a0fa0097fa6a194415c8d79d54faef7b902255"
-    },
-    "study_readback": {
-      "retained_attempt": null,
-      "observed_active_attempt": null,
-      "retained_opening_line": {
-        "run": 73,
-        "revision": 14,
-        "phase": "prompt"
-      },
-      "observed_opening_line": {
-        "run": 73,
-        "revision": 14,
-        "phase": "prompt"
-      }
-    },
-    "tactic_worker": {
-      "label": "com.tempo-v2.lean.tactics",
-      "binary_sha256": "297c9a2befe44d31d643d23298757c795aaa4449e856470d145aec132d063c32",
-      "engine": "Stockfish 19 by the Stockfish developers (see AUTHORS file)",
-      "activation_counts": {
-        "kept": 1517,
-        "narrowed": 66,
-        "published": 26,
-        "rejected_unpublished": 9,
-        "removed": 719,
-        "retrying": 3,
-        "unresolved": 3
-      },
-      "verified_pid": 86643,
-      "release": "f19539bbd3ccf262f3ee405a3a713caa4bcd01d1"
-    },
-    "verified_pid": 86641,
-    "inputs": {
-      "Cargo.lock": "25aefab0703e7ba7f89df7d80e83bf67cd5fd61982dc161b335ddc65814d8789",
-      "ui/package-lock.json": "b4a230a5a1fc55d0d6169c035cc7c72073a0b994bbff48b06184680673d2ab59",
-      "ui/vendor/tempo-v2-core-components-0.2.6.tgz": "fcdaa61872318a519bbc5761d6a14034d1c17c6dcd5aaf5a1eb9d3161490c685"
-    },
-    "reviewed_tree": "61d17a76bb91816ba6b474847b5cd93709a4ee03",
-    "sqlite_schema": 39,
-    "pull_request": "https://github.com/tempo-v2/tempo/pull/178",
-    "reviewed_head": "1a5aa7abe4fc7d09c28c0bd5ec5b97da9965b692"
-  },
-  "candidate": {
-    "commit": "22fc5ae78f22003e9ebe230189773bccd30c0690",
-    "reviewed_tree": "738d8dfe72aa695fc2f69f2762522af0f445f15e",
-    "predecessor": "f19539bbd3ccf262f3ee405a3a713caa4bcd01d1",
-    "artifacts": {
       "bin/tempo": "c3e09d3b55141339f7c3f7697441af39d79ced09248cae861f6704cfe0ff6489",
       "bin/tempo-tactic-worker": "297c9a2befe44d31d643d23298757c795aaa4449e856470d145aec132d063c32",
       "ui/dist/assets/app.css": "a14bde7308fe95e48d387bc9b94143b2de66fa80054b7e7e5a78de2e89a26aca",
@@ -168,14 +30,114 @@
       "ui/dist/index.html": "13c6e3a0764756c50fedad7c4c9280c9e044d148c0e68a527c51ad4ea85a4d08",
       "ui/dist/private.html": "111266da0e08d7a2ed0c1cc4b8607922ebb595d341f3644967e7c6873ab12cc7"
     },
-    "core_version": "0.2.6",
+    "assets": {
+      "index.html": "13c6e3a0764756c50fedad7c4c9280c9e044d148c0e68a527c51ad4ea85a4d08",
+      "assets/app.js": "22e3a4fd8e8cd2d988c728f627968992f3d23c84d6749055fac23526bad4a7f6",
+      "assets/app.css": "a14bde7308fe95e48d387bc9b94143b2de66fa80054b7e7e5a78de2e89a26aca"
+    },
+    "binary_sha256": "c3e09d3b55141339f7c3f7697441af39d79ced09248cae861f6704cfe0ff6489",
+    "board_audio_assets": {
+      "move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
+      "move-opponent.mp3": "0931855637e50e4edbc7916ec7a66cca2f0eee763e1c791ff774a9945517ea61",
+      "capture.mp3": "7158a77f3eb9a763fe723e9c9291819de8748444a1192d10383159fd8175709b",
+      "check.mp3": "ef4764a74d19d0db1659e413e8afadc25f1e8cfba83a4a76e6e64f28f3077d52",
+      "castle.mp3": "da05719e6b3f0d04a2ac1a551e643ab14f4e840ae3b9410c0ea15ba4bcac5010",
+      "promote.mp3": "69219212aa2dce6031d6a641f8813779809bdff33562a8418d8e003eea465815",
+      "illegal.mp3": "3224eb7a6d93e52229ddcb49c62e584764d1474c123d25c91ecb2c74aa6291f9"
+    },
+    "commit": "22fc5ae78f22003e9ebe230189773bccd30c0690",
+    "coverage_model": {
+      "name": "Maia-3 5M",
+      "ratings": [
+        1500,
+        1500
+      ],
+      "weights_sha256": "ba14208b2992d85502f5fb501934abf6aaaeb355e9f3fdf90e326911f562524f"
+    },
+    "daily_queue_worker": {
+      "label": "com.tempo-v2.lean.daily-queue",
+      "release": "22fc5ae78f22003e9ebe230189773bccd30c0690",
+      "verified_pid": 97632,
+      "binary_sha256": "c3e09d3b55141339f7c3f7697441af39d79ced09248cae861f6704cfe0ff6489"
+    },
+    "lichess_catalog": {
+      "artifact_sha256": "eb116a0a08076e314a8edb820c9e77973094bcde6d3846b1864029e3921bec6c",
+      "revision": "8b16d5f9f9cbff2189afd8fe7cd193179220f58a4ec46b6f04b5b19390107bbc",
+      "packs": 1332,
+      "themes": 74,
+      "puzzles": 18214
+    },
+    "opening_order": {
+      "count": 7082,
+      "source_model": "Maia-2 Rapid",
+      "ratings": [
+        1500,
+        1500
+      ],
+      "weights_sha256": "65aae8465eed5e65df66a24ea7370715579f9e5435098d06fe18bdb1e267e997",
+      "rank_file_sha256": "2971b693085ddd7b7b4bac211074a0f8184a37c37e8b089ba6ae042039b8864c",
+      "rank_file": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261124-135304-after-gustafsson-part2-maia-order.json",
+      "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261124-135304-before-gustafsson-part2.sqlite3"
+    },
+    "preservation": {
+      "predecessor_tables": 83,
+      "predecessor_rows": 389776,
+      "retained_study_attempt": null,
+      "retained_opening_line": {
+        "run": 83,
+        "revision": 12,
+        "phase": "prompt"
+      }
+    },
+    "previous_commit": "f19539bbd3ccf262f3ee405a3a713caa4bcd01d1",
+    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261201T173750.009347Z-before-managed-cutover/tempo.sqlite3",
+    "private_web": {
+      "origin": "https://andrews-macbook-air.tail925a84.ts.net:10000",
+      "listener": "127.0.0.1:41824",
+      "html_sha256": "111266da0e08d7a2ed0c1cc4b8607922ebb595d341f3644967e7c6873ab12cc7"
+    },
+    "study_readback": {
+      "retained_attempt": null,
+      "observed_active_attempt": null,
+      "retained_opening_line": {
+        "run": 83,
+        "revision": 12,
+        "phase": "prompt"
+      },
+      "observed_opening_line": {
+        "run": 83,
+        "revision": 12,
+        "phase": "prompt"
+      }
+    },
+    "tactic_worker": {
+      "label": "com.tempo-v2.lean.tactics",
+      "binary_sha256": "297c9a2befe44d31d643d23298757c795aaa4449e856470d145aec132d063c32",
+      "engine": "Stockfish 19 by the Stockfish developers (see AUTHORS file)",
+      "activation_counts": {
+        "kept": 1517,
+        "narrowed": 66,
+        "published": 26,
+        "rejected_unpublished": 9,
+        "removed": 719,
+        "retrying": 3,
+        "unresolved": 3
+      },
+      "verified_pid": 97630,
+      "release": "22fc5ae78f22003e9ebe230189773bccd30c0690"
+    },
+    "verified_pid": 97628,
     "inputs": {
       "Cargo.lock": "25aefab0703e7ba7f89df7d80e83bf67cd5fd61982dc161b335ddc65814d8789",
       "ui/package-lock.json": "b4a230a5a1fc55d0d6169c035cc7c72073a0b994bbff48b06184680673d2ab59",
       "ui/vendor/tempo-v2-core-components-0.2.6.tgz": "fcdaa61872318a519bbc5761d6a14034d1c17c6dcd5aaf5a1eb9d3161490c685"
     },
-    "sqlite_schema": 40
+    "reviewed_tree": "738d8dfe72aa695fc2f69f2762522af0f445f15e",
+    "sqlite_schema": 40,
+    "pull_request": "https://github.com/tempo-v2/tempo/pull/181",
+    "reviewed_head": "de9a681a291a384aa4884fd649d7a154e13ea3ee"
   },
+  "candidate": null,
   "predecessor_assembly": {
     "role": "One source manifest for the current review assembly and the separate running baseline",
     "components": {

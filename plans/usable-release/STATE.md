@@ -1,28 +1,19 @@
 # Tempo V2 usable release
 
-## Drill release candidate
+## Installed repertoire Drill
 
-[Tempo PR 181](https://github.com/tempo-v2/tempo/pull/181) publishes source
-`de9a681a291a384aa4884fd649d7a154e13ea3ee` for the Lean local application,
-schema 40 and Core Components 0.2.6. Its operation contract and managed upgrade
-support are in [Planning PR 193](https://github.com/tempo-v2/.planning/pull/193).
-The installed assembly continues to identify the merged release.
+[Tempo PR 181](https://github.com/tempo-v2/tempo/pull/181) merged as `22fc5ae78f22003e9ebe230189773bccd30c0690`. Two Astra review passes
+covered runtime and [Planning PR 193](https://github.com/tempo-v2/.planning/pull/193).
+The final reviewed runtime was `de9a681a291a384aa4884fd649d7a154e13ea3ee`, tree `738d8dfe72aa695fc2f69f2762522af0f445f15e`.
+Both hosted Lean checks passed. The managed schema-40 cutover preserved
+389,776 rows across 83 predecessor tables.
+Backup: `/Users/andy/Library/Application Support/Tempo Lean/backups/20261201T173750.009347Z-before-managed-cutover/tempo.sqlite3`.
 
-The initial candidate at `0cab735e509b3f78e01a10e78c6d4ca2d77327d6` qualified
-the schema migration. A disposable upgrade of its schema-39 backup preserved all 389,614
-predecessor rows across 83 tables, passed integrity and foreign-key checks,
-and retained opening run 73 at revision 14. Repeating migration preserved the
-same identity. The live service remained on its merged release.
-
-The real-server board journey covers both colors, reveal, correction, automatic
-restart, a lost move response, and the introduced frontier. An isolated build
-using prepared Queue rows for eligibility played beyond that frontier and failed
-the mounted completion assertion. Replay with the corrected eligibility passed.
-The source grants Drill read access to addressed published facts and keeps session
-effects in memory. Candidate preparation verified canonical guidance digest
-`2e0022c9fb0e125b67546fee2ed92d6457e44983273e37d75ab709127a4bb699`
-against Planning, including integration revision
-`4c8b901ca0a728e0eb2d1c6c8ecc366b49250d0b`.
+The running desktop served the Drill repertoire picker, and the installed
+binary and UI passed the Drill board journey on a disposable database.
+Session revision and incarnation fence stale commands, including stop.
+The single reader admits before receiving a request body and checks the
+deadline before changing session state.
 
 ## Installed opening board animation correction
 
