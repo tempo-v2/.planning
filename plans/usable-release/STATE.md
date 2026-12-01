@@ -277,7 +277,10 @@ failure, and live reduced motion. Controlled probes disconnected the pause
 and glide in turn and failed their respective timing checks. The correct
 bundle passed again. SQLite checks preserved all three schema 38 presets
 and private readers observed the desktop-saved value. Thirty-four mounted
-Study feedback cases and five desktop opening journeys passed. The candidate
+Study feedback cases and ten real-server opening journeys passed. A disposable
+private listener on an alternate port confirmed browser glide persistence and
+shared opening pause through the mounted Settings and Study screens. The
+packed Core consumer passed against the exact vendored package. The candidate
 has not been merged, staged for managed cutover, or installed.
 
 ## Installed opening Study playback speed
