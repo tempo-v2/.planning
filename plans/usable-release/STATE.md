@@ -260,6 +260,26 @@ staged artifacts. Managed start rehearsed the replacement and preserved
 the retained dataset and Study read-back matched the installed release.
 Physical iPhone behavior was not exercised.
 
+## Board motion settings candidate
+
+[Tempo #180](https://github.com/tempo-v2/tempo/pull/180) at
+`0fa021a4198086560716ec6003b979a0662284ef` uses schema 39 and vendors Core 0.2.6
+from [Core #10](https://github.com/tempo-v2/tempo-core-components/pull/10)
+at `15ce7e93ddf8ba5e79ff025e48cdcafabcd1daec`. The package SHA-256 is
+`fcdaa61872318a519bbc5761d6a14034d1c17c6dcd5aaf5a1eb9d3161490c685`.
+The baseline is installed Tempo `4b7f3fce6f603aaf72dcc02ab2ef5c428fa4413e`
+and Planning `16c9323a46cb947e5d54b19932810393d66e2c9b`. Verified guidance
+SHA-256 `2e0022c9fb0e125b67546fee2ed92d6457e44983273e37d75ab709127a4bb699`.
+
+The Lean check entry point passed. Mounted Chromium exercised a saved
+300 ms opening pause, 500 ms piece glide, retry after browser storage
+failure, and live reduced motion. Controlled probes disconnected the pause
+and glide in turn and failed their respective timing checks. The correct
+bundle passed again. SQLite checks preserved all three schema 38 presets
+and private readers observed the desktop-saved value. Thirty-four mounted
+Study feedback cases and five desktop opening journeys passed. The candidate
+has not been merged, staged for managed cutover, or installed.
+
 ## Installed opening Study playback speed
 
 [Tempo #165](https://github.com/tempo-v2/tempo/pull/165) merged as
