@@ -64,26 +64,33 @@ view does not block the issued play. Existing commands own
 acceptance and replay. Presentation creates no grades, eligibility or
 schedule updates.
 
-## Opening Study playback speed
+## Board motion
 
-Settings owns one saved speed per Lean installation. Desktop Settings writes
-`normal`, `slow` or `very_slow` through `POST /api/settings/opening-playback`.
-The request is at most 1 KiB and the foreground writer updates one addressed
-row. Repeating the same value preserves that value. Desktop and authorized
-private browsers use the same read-only GET. The read has its own physical
-slot, 250 ms deadline and one indexed row lookup. Schema 34 seeds Normal
-on first creation and upgrade from older releases.
+Desktop Settings owns one opening move pause per Lean installation. The
+GET and desktop-only POST at `/api/settings/opening-playback` return the
+confirmed `delay_ms`. POST accepts an integer from 100 to 750 in 25 ms
+steps, within the existing 1 KiB body limit. The foreground writer updates
+one addressed row. Repeating a save preserves that value. An interrupted
+write response triggers a read-back. Desktop and authorized private Study
+share a read-only lookup with one physical slot and a 250 ms deadline.
+Schema 39 replaces the preset with the equivalent delay in one transaction.
+The migrated values are 100, 500 and 750 ms. Fresh databases start at 100 ms.
 
-Study presentation consumes the last confirmed speed and defaults to Normal
-before the first successful read. Normal waits 100 ms per contextual opening
-arrival, reply or replay ply. Slow waits 500 ms and Very slow waits 750 ms.
-The former direct-opening lead-in path is retired. A mounted
-Study view or desktop Settings reads on entry and on returning to the foreground,
-with at most one pending read and no polling. Interrupted and unavailable
-reads retain the last confirmed value. Study keeps at most one pending ply
-timer and cancels it for an obsolete position, closed view or suspended
-playback. The issued move order, piece animation, answer and continuation
-commands, grades, receipts and completion pause follow their existing rules.
+Study uses the confirmed pause before each automatic opening arrival, reply,
+or replay ply. It uses 100 ms until the first successful read and keeps the
+last confirmed value when a read is unavailable. Mounted Study and desktop
+Settings read on entry and foreground return with no polling. Study keeps
+at most one pending ply timer and cancels it when playback is suspended or
+the view becomes obsolete. Issued move order, sound cues, answer and
+continuation commands, grades, receipts and completion pause follow their
+existing rules.
+
+Desktop and private Settings also own a piece glide duration per browser
+origin. The local preference accepts 80 to 500 ms in 20 ms steps and defaults
+to 180 ms. The shared Board receives only the duration and respects the
+system preference for reduced motion. Glide does not change move dispatch
+or the opening pause. A newer position can supersede an in-flight glide.
+Browser storage failures leave the chosen glide active for the current tab.
 
 ## Standalone position analysis
 

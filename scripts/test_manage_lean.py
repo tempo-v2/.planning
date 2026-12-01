@@ -77,10 +77,10 @@ class ManagedLeanTest(unittest.TestCase):
                        self.old_specs, self.identity,
                        (self.installation.receipt.read_bytes(), self.running, self.publication))
 
-    def repair_mocks(self, stack):
-        self.previous = replace(self.previous, schema=38)
-        self.identity.update(schema=38)
-        self.receipt.update(schema=38)
+    def repair_mocks(self, stack, schema=38):
+        self.previous = replace(self.previous, schema=schema)
+        self.identity.update(schema=schema)
+        self.receipt.update(schema=schema)
         host.write_json(self.installation.receipt, self.receipt)
         manifest = self.workspace / "repair.json"
         host.write_json(manifest, {"complete": False})
@@ -162,6 +162,27 @@ class ManagedLeanTest(unittest.TestCase):
             manage.repair_captured_puzzles(self.installation, manifest)
             mocked["stop"].assert_not_called()
             mocked["boot"].assert_not_called()
+            mocked["sqlite_backup"].assert_not_called()
+            mocked["readiness"].assert_called_once_with(self.installation, self.old, self.old_specs,
+                                                        self.previous.hashes, self.identity)
+        self.assertEqual(self.installation.receipt.read_bytes(), receipt)
+        self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
+
+    def test_schema39_capture_repair_dry_run_rejects_stale_inputs_and_verifies_replay(self):
+        with ExitStack() as stack:
+            manifest, mocked, _ = self.repair_mocks(stack, schema=39)
+            receipt = self.installation.receipt.read_bytes()
+            mocked["command"].side_effect = [
+                SimpleNamespace(stdout='{"complete":false,"entries":[]}'),
+                SimpleNamespace(stdout='{"complete":true}'),
+            ]
+            with self.assertRaisesRegex(ValueError, "Capture repair state changed"):
+                manage.repair_captured_puzzles(self.installation, manifest)
+            manage.repair_captured_puzzles(self.installation, manifest)
+            dry_run = call(self.old / "bin/tempo", "repair-captured-puzzles",
+                           self.installation.database, "dry-run", timeout=10)
+            self.assertEqual(mocked["command"].call_args_list, [dry_run, dry_run])
+            mocked["stop"].assert_not_called()
             mocked["sqlite_backup"].assert_not_called()
             mocked["readiness"].assert_called_once_with(self.installation, self.old, self.old_specs,
                                                         self.previous.hashes, self.identity)
@@ -872,6 +893,63 @@ class ManagedLeanTest(unittest.TestCase):
             db.execute("UPDATE tactics SET retired=1 WHERE id='captured'")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in tactics"):
             host.compare_database(before, after, 38)
+
+    def test_schema39_cutover_and_restore_preserve_each_opening_pause(self):
+        for preset, delay in (("normal", 100), ("slow", 500), ("very_slow", 750)):
+            with self.subTest(preset=preset), TemporaryDirectory(dir=self.workspace) as directory:
+                state = Path(directory)
+                installation = host.Installation(state, self.workspace / "agents")
+                before = state / "before.sqlite3"
+                after = installation.database
+                evidence = state / "recovery"
+                with closing(sqlite3.connect(before)) as db, db:
+                    db.executescript("""
+                        PRAGMA application_id=1414352946;
+                        PRAGMA user_version=38;
+                        CREATE TABLE metadata(dataset TEXT);
+                        INSERT INTO metadata VALUES ('retained');
+                        CREATE TABLE study(active INTEGER);
+                        INSERT INTO study VALUES (12);
+                        CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
+                        CREATE TABLE opening_session_run(id INTEGER,state TEXT);
+                        CREATE TABLE opening_playback(
+                            singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                            speed TEXT NOT NULL CHECK(speed IN ('normal','slow','very_slow'))
+                        ) STRICT;
+                    """)
+                    db.execute("INSERT INTO opening_playback VALUES (1,?)", (preset,))
+                host.sqlite_backup(before, after)
+                self.assertEqual(host.compare_database(before, after, 38)["predecessor_rows"], 3)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.executescript("""
+                        PRAGMA user_version=39;
+                        DROP TABLE opening_playback;
+                        CREATE TABLE opening_playback(
+                            singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                            delay_ms INTEGER NOT NULL CHECK(delay_ms BETWEEN 100 AND 750 AND delay_ms % 25 = 0)
+                        ) STRICT;
+                    """)
+                    db.execute("INSERT INTO opening_playback VALUES (1,?)", (delay,))
+
+                report = host.compare_database(before, after, 39)
+                self.assertEqual(report, {"predecessor_tables": 5, "predecessor_rows": 3,
+                                          "retained_study_attempt": 12})
+                self.assertEqual(host.compare_database(before, after, 39), report)
+                self.assertEqual(host.compare_database(after, after, 39), report)
+
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.execute("UPDATE opening_playback SET delay_ms=300")
+                with self.assertRaisesRegex(ValueError, "Retained rows differ in opening_playback"):
+                    host.restore(installation, before, evidence, None, 39)
+                self.assertFalse(evidence.exists())
+                self.assertEqual(host.identity(after)["schema"], 39)
+
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.execute("UPDATE opening_playback SET delay_ms=?", (delay,))
+                host.restore(installation, before, evidence, None, 39)
+                self.assertEqual(host.identity(after)["schema"], 38)
+                self.assertEqual(host.compare_database(before, after, 38), report)
+                self.assertEqual(host.compare_database(before, evidence / after.name, 39), report)
 
     def test_restore_waits_for_writer_ownership_and_refuses_newer_accepted_data(self):
         database = self.installation.database
