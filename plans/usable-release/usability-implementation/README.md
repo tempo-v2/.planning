@@ -1,13 +1,12 @@
 # Lean usability implementation evidence
 
 The [task-based review](https://github.com/tempo-v2/.planning/pull/203) identified
-T01–T09. The [Tempo candidate](https://github.com/tempo-v2/tempo/pull/188) and
-[Core board package](https://github.com/tempo-v2/tempo-core-components/pull/11)
-are draft changes. The tested Tempo candidate is `7af381c4ab0e0e8d161af8431c642ac6f9ec83ed`.
-The installed Lean receipt, schema 41, and served home page
-were checked at Tempo `47a6d993648280d23302fbe661bca3957773e125`. All actions
-below used disposable data. No managed upgrade or live Learning write was part
-of this work.
+T01–T09. The first implementation candidate was Tempo
+`7af381c4ab0e0e8d161af8431c642ac6f9ec83ed`. At that baseline, the installed
+receipt and served home page identified Tempo
+`47a6d993648280d23302fbe661bca3957773e125` on schema 41. All walkthrough
+actions used disposable data. The release review below records subsequent
+changes to the candidate. [Tempo #188](https://github.com/tempo-v2/tempo/pull/188)
 
 ## Independent walkthroughs
 
@@ -119,13 +118,14 @@ and vendored tarball is
 | Keyboard promotion | The key that selected the destination could repeat into the focused promotion control. | Enter and Space require fresh activation after the chooser opens. The existing submission and grading command remains the only acceptance path. |
 | Background Study recovery | One visible wake could settle the eighth journal entry and strand a ninth. | Capped families continue through bounded pages, one delivery at a time. Completed families and inactive scopes stay idle. |
 | Opening save refusal | A newly submitted line that revisited a position reported a saved repertoire conflict with neither move. | Catalog identifies the earlier draft reply and both legal SAN values when available. It preserves the existing saved-repertoire response and rejects both without writes. |
+| Pack entry and recovery | A failed addressed play lookup blocked an unrelated saved command, and recovery could send a command for a different dataset and discard it on the rejection. | The selected play, catalog, and background recovery have independent lifetimes. Only current-dataset commands can be delivered, and a stale-dataset rejection preserves the immutable envelope. |
 
 The first combined release review examined `da9e2c050f39258771c9819df2a7fcc16ed7b87d`
 against Tempo main `f33988c603d68846524a7329a5aac771541d58e7`. Its tree is
 `c0be42bd16935733ccaa1811cef743bf985d099a`. The existing [Tempo draft](https://github.com/tempo-v2/tempo/pull/188)
 records the review, qualification, and any subsequent pin change.
 
-The next reviewed candidate is `1190c890cfac1fd07692626cdbe7d86c1c209261`,
+The next review examined `1190c890cfac1fd07692626cdbe7d86c1c209261`,
 tree `c8f3b1e81ea51be09b9dbd7c80d44aa362edadf3`. It retires an earlier
 empty Study response on fresh positive counts or a day change, and keeps
 Check again explicit. A generic one-move PGN still requires a solver choice
