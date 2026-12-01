@@ -3,7 +3,7 @@
 The [task-based review](https://github.com/tempo-v2/.planning/pull/203) identified
 T01–T09. The [Tempo candidate](https://github.com/tempo-v2/tempo/pull/188) and
 [Core board package](https://github.com/tempo-v2/tempo-core-components/pull/11)
-are draft changes. The tested Tempo candidate is `c2bf7c0ff224f48ab7cbcc87b03fdf86484f4802`.
+are draft changes. The tested Tempo candidate is `7af381c4ab0e0e8d161af8431c642ac6f9ec83ed`.
 The installed Lean receipt, schema 41, and served home page
 were checked at Tempo `47a6d993648280d23302fbe661bca3957773e125`. All actions
 below used disposable data. No managed upgrade or live Learning write was part
@@ -83,8 +83,9 @@ ninth failure beyond the eight-command retry budget.
 
 Local verification covered 203 Rust workspace tests, the two normally ignored
 Stockfish 19 tests, the 12 repository Python tests, the native Capture flow,
-the seven desktop real-server opening journeys, and the mounted browser
-suite. Core's packed-board keyboard and retained position checks passed in
+the seven desktop real-server opening journeys, 148 mounted browser
+journeys, and the native replay and Capture receipt recovery from the
+retained schema-37 release. Core's packed-board keyboard and retained position checks passed in
 Chromium. Its complete macOS test run had a WebKit tooltip-hover failure that
 also reproduces on Core 0.2.6. The managed private listener occupied the native
 private-test port on macOS. Mounted private-mobile tests use an independent
