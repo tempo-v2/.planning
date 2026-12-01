@@ -3,8 +3,8 @@
 ## Private mobile Drill candidate
 
 [Tempo #190](https://github.com/tempo-v2/tempo/pull/190) adds Drill to the
-private phone navigation at `cd233fe57aa99272d46885004fbc110c40fe5cfc`
-with tree `4ebf78bb3402acc6d8eb4b22abfa3b91039df84a`. It is based on the
+private phone navigation at `7fe2f7c54e7339dee74536e8210dd143d785abb3`
+with tree `749a05fcfdeec1338e94dfab53fb58a2d7bc459e`. It is based on the
 installed schema-43 release `715b07cf4d6074b70646ede5c55e17f3ba9e4020`
 and Core Components 0.2.7. The managed installation remains at that baseline.
 
@@ -18,7 +18,10 @@ browser run advanced and preserved Learning and Study state.
 
 All 18 contextual opening journeys passed in desktop and private-mobile
 Chromium. Both private mobile Drill cases also passed in WebKit emulation.
-[Hosted verification](https://github.com/tempo-v2/tempo/actions/runs/46760561003)
+The portrait Study check exposed a second navigation row at 320 px on Linux.
+The private header uses four columns on narrow screens to preserve the
+existing Study board fit.
+[Hosted verification](https://github.com/tempo-v2/tempo/actions/runs/46761311051)
 
 ## Installed Tempo Lean usability release
 
