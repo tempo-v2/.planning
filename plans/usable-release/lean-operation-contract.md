@@ -89,18 +89,22 @@ application context for a journal scan. Recover only immutable commands
 for that dataset. Keep every other dataset's command or predecessor
 envelope available until its own service can settle it. A stale-dataset
 reply leaves the original envelope in place. Wait for current application
-context before replaying a move from an addressed play read. Deliver at most
-one unrelated background command at a time. The selected board's exact
+context before replaying a move from an addressed play read. Each unrelated journal pass examines at most eight entries, including
+skipped entries and addressed earlier receipts. Resume the indexed cursor in
+later browser tasks while the tab is visible and Capture is closed. Preserve
+failed envelopes for bounded explicit Retry, including across Pack navigation
+within the tab. Deliver at most one unrelated background command at a time. The selected board's exact
 unresolved move or Start may recover independently. A newly issued Start
 holds its matching action immediately. A lost response keeps the same request
 for Retry. If the addressed play advances during recovery, check each newly
 issued step before unlocking it. If it advances again after three checks, keep
 the latest board visible and offer Retry. An unavailable play read leaves
 its own Retry available while catalog reads and unrelated commands proceed.
-Catalog browsing can cancel obsolete play presentation. Leaving Pack cancels
-outstanding disposable reads and prevents new background delivery. A tab keeps
-the in-flight delivery and immutable command available to a reentered Pack
-controller.
+Catalog browsing can cancel obsolete play presentation. Hide, Capture, and
+leaving Pack stop automatic replay before any new delivery and cancel pending
+play and context reads. Returning resumes the bounded scan and checks the
+addressed play before enabling input. An already sent command can settle its own
+journal and is available for exact recovery across Pack mounts.
 
 ## Board motion
 
@@ -303,6 +307,14 @@ storage, a lost reply and an unrecognized acknowledgement keep the same
 submission pending. Replaying a committed token returns its verdict without
 another catalog or counter effect. Restart without a committed verdict can
 reanalyze an eligible finding.
+
+Each tactic-worker Submit or Retry has a two-second service deadline from
+socket admission through response delivery. The qualification store uses the
+existing background writer with zero SQLite lock wait. It checks the deadline
+during SQL work and before commit. Locked or expired unaccepted work has no
+durable effects. The writer retains its slot through transaction completion and
+restores its ordinary connection policy. A commit that started in time resolves
+normally. A lost verdict acknowledgement replays from the original work token.
 
 Coverage persists the saved forecast model identity. The report read and
 an unapplied rank change both compare that identity with the current model.
