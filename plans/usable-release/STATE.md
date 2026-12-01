@@ -19,10 +19,15 @@ puzzles with no evidence of this defect.
 
 Read-only live inspection matched the four original catalog routes and
 historical results on dataset `0162a514fa332c8f7e0489c524244d77`.
-There were 49 active authored tactic rows, including five with no source
-URL. Those are inventory counts. A full verifier audit is pending. Two
-identified cards had pending Queue work in this snapshot. At repair time
-the dry-run and transaction recheck current active, pending and issued work.
+A read-only snapshot of all 49 authored rows and their version bindings
+produced four confirmed malformed, six verified solver-first, one suspicious
+unresolved, and 38 unavailable or inconclusive. The additional finding
+`0e07b4b7b456c4809945fb4a6ab2d3ffd5bb741a8de5d2dbcf1b8fdb411321a9`
+starts with White `Nh4` and ends with Black's `Qxb2#`. It is outside the
+four-target manifest. The latest pre-upgrade dry-run found one active lease
+on the original from attempt 1918 and one pending obligation on the original
+from attempt 1922. The managed repair takes a new manifest after migration
+and checks current preconditions again inside each repair transaction.
 
 In the baseline, PGN Capture interpreted source hints and bound its
 normalized route. Legacy HTTP and CLI authored intake could publish from
@@ -59,9 +64,12 @@ journal retention, and permanent stale settlement of only the affected entry.
 The subsequent corrected issue used the same dataset and a new attempt.
 Managed replay of completed repairs verifies a healthy service read-only
 and restarts the exact registered release if an interruption left it stopped.
-Live
-activation, full-population audit and repair remain pending before publication
-of reviewed commits, artifact qualification and an explicit managed apply.
+[Tempo #179](https://github.com/tempo-v2/tempo/pull/179) merged as
+`4b7f3fce6f603aaf72dcc02ab2ef5c428fa4413e` with reviewed tree
+`717fd5264a44602da36b97b1be2546fe48c6ca64`. Hosted Lean checks, native
+Stockfish 19 qualification, both mounted browser journeys and independent
+source review passed. Managed activation and the explicit live repair remain
+pending.
 
 ## Installed shared Study feedback
 
