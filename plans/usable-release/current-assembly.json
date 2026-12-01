@@ -174,7 +174,7 @@
       "ui/package-lock.json": "b4a230a5a1fc55d0d6169c035cc7c72073a0b994bbff48b06184680673d2ab59",
       "ui/vendor/tempo-v2-core-components-0.2.6.tgz": "fcdaa61872318a519bbc5761d6a14034d1c17c6dcd5aaf5a1eb9d3161490c685"
     },
-    "sqlite_schema": 40
+    "sqlite_schema": 41
   },
   "predecessor_assembly": {
     "role": "One source manifest for the current review assembly and the separate running baseline",
