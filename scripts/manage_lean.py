@@ -216,6 +216,25 @@ def stage(installation, source, commit, tree, workspace):
                       "artifacts": hashes, "core_version": core, "inputs": inputs}, indent=2))
 
 
+def rehearse_staged(installation, commit, tree, schema):
+    """Qualify a staged release on an online snapshot before candidate publication."""
+    require(type(schema) is int and schema > 0, "Expected a positive candidate schema")
+    path = installation.release(commit)
+    hashes = json.loads(regular_file(path, "artifact-hashes.json").read_bytes())
+    package = json.loads(regular_file(path, "ui/package-lock.json").read_bytes())["packages"]
+    core = package["node_modules/@tempo-v2/core-components"]["version"]
+    inputs = {name: host.sha256(regular_file(path, name)) for name in (
+        "Cargo.lock", "ui/package-lock.json", f"ui/vendor/tempo-v2-core-components-{core}.tgz"
+    )}
+    release = Release(commit, tree, schema, core, hashes, inputs)
+    release.verify(installation)
+    verify_published_candidate(release)
+    with TemporaryDirectory(prefix="tl-", dir="/tmp") as directory:
+        result = host.rehearse(installation, path / "bin/tempo", schema, Path(directory).resolve())
+    release.verify(installation)
+    return {"commit": commit, "reviewed_tree": tree, "schema": schema, "preservation": result}
+
+
 def live_receipt(receipt, release, observed):
     pids, status, private, study = observed
     return dict(receipt, commit=release.commit, schema=release.schema, verified_pid=pids[host.SERVER],
@@ -289,6 +308,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
         migration_attempted = True
         host.migrate(binary, installation.database)
         preserved = host.compare_database(backup, installation.database, candidate.schema)
+        activated_identity = host.migration_identity(backup, candidate.schema)
         require(host.upload_inventory(installation.database.with_suffix(".uploads")) == inventory,
                 "Staged uploads changed during migration")
         use_registrations(installation, new_specs)
@@ -296,7 +316,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
         activation_attempted = True
         host.boot(installation)
         observed = host.readiness(installation, new_path, new_specs, candidate.hashes,
-                                  {**retained, "schema": candidate.schema})
+                                  activated_identity)
         updated = live_receipt(receipt, candidate, observed)
         updated.update(previous_commit=installed.commit, previous_database_backup=str(backup), preservation=preserved)
         host.write_json(installation.receipt, updated)
@@ -401,6 +421,10 @@ def main():
     staging.add_argument("source", type=Path)
     staging.add_argument("commit")
     staging.add_argument("tree")
+    rehearsal = commands.add_parser("rehearse")
+    rehearsal.add_argument("commit")
+    rehearsal.add_argument("tree")
+    rehearsal.add_argument("schema", type=int)
     options = parser.parse_args()
     workspace = Path.cwd().resolve()
     installation = host.Installation(Path.home() / "Library/Application Support/Tempo Lean",
@@ -414,6 +438,8 @@ def main():
         with locked_installation(installation):
             if options.operation == "start":
                 start(installation)
+            elif options.operation == "rehearse":
+                print(json.dumps(rehearse_staged(installation, options.commit, options.tree, options.schema), indent=2))
             else:
                 stage(installation, options.source, options.commit, options.tree, workspace)
 

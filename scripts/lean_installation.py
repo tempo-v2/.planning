@@ -32,6 +32,20 @@ PORT = 41823
 PRIVATE_PORT = 41824
 HEALTH = {"status": "ready", "profile": "lean"}
 OPENING_LINE_SCHEMA = 32
+OPENING_SESSION_SCHEMA = 37
+STUDY_37_RETIRED = frozenset("""
+    approved_opening_edit opening_line_receipt opening_line_assessment opening_review_claim
+    opening_line_current opening_root_run opening_line_run opening_root_step opening_root_anchor
+    opening_root_route opening_root_seen opening_direct_seen opening_recall_seen opening_route_completion
+    opening_review_singleton opening_review_setup study_opening_setup opening_review_plan
+    opening_review_head opening_due_deck repeat_order repeat_obligation deck
+""".split())
+STUDY_37_ADDED = frozenset("""
+    queue_state queue_pending queue_issued study_work opening_command_archive retired_study_edits
+    opening_session_run opening_session_current opening_session_receipt opening_session_coverage
+""".split())
+RETIRED_EDIT_ERROR = ("Study editing was retired during schema 37 migration. This edit was not published. "
+                      "Re-enter it in Openings.")
 
 
 @dataclass(frozen=True)
@@ -102,14 +116,22 @@ def read_db(path):
 def current_opening_line(db, schema):
     if schema < OPENING_LINE_SCHEMA:
         return None
-    row = db.execute(
-        "SELECT c.run,r.revision,r.phase FROM opening_line_current c "
-        "LEFT JOIN opening_line_run r ON r.id=c.run WHERE c.singleton=1"
-    ).fetchone()
+    if schema >= OPENING_SESSION_SCHEMA:
+        row = db.execute(
+            "SELECT c.run,json_extract(r.state,'$.revision'),json_extract(r.state,'$.phase') "
+            "FROM opening_session_current c LEFT JOIN opening_session_run r ON r.id=c.run "
+            "WHERE c.singleton=1"
+        ).fetchone()
+    else:
+        row = db.execute(
+            "SELECT c.run,r.revision,r.phase FROM opening_line_current c "
+            "LEFT JOIN opening_line_run r ON r.id=c.run WHERE c.singleton=1"
+        ).fetchone()
     if row is None:
         return None
     run, revision, phase = row
-    require(run > 0 and revision is not None and revision >= 0 and phase != "closed",
+    require(type(run) is int and run > 0 and type(revision) is int and revision >= 0
+            and phase in ("prompt", "accepted", "correction", "complete", "changed"),
             "The current opening line has an invalid stored run")
     return {"run": run, "revision": revision, "phase": phase}
 
@@ -129,9 +151,155 @@ def identity(path):
     return result
 
 
-def compare_database(before, after, schema):
+def migration_identity(before, schema):
+    """Expected identity for the one supported controller-retirement transition."""
     predecessor = identity(before)
     expected = {**predecessor, "schema": schema}
+    if predecessor["schema"] < OPENING_SESSION_SCHEMA <= schema:
+        require(34 <= predecessor["schema"] <= 36 and schema == OPENING_SESSION_SCHEMA,
+                "Study retirement requires a qualified schema 34, 35 or 36 predecessor")
+        expected.pop("opening_line", None)
+        with closing(read_db(before)) as db:
+            opening = db.execute(
+                "SELECT c.kind FROM attempts a JOIN cards c ON c.id=a.card_id WHERE a.id=?",
+                (predecessor["active"],),
+            ).fetchone()
+        if opening == ("opening",):
+            expected["active"] = None
+    return expected
+
+
+def equal_rows(db, old, new, name):
+    for left, right in ((old, new), (new, old)):
+        difference = f"SELECT * FROM ({left}) EXCEPT SELECT * FROM ({right})"
+        require(db.execute(f"SELECT 1 FROM ({difference}) LIMIT 1").fetchone() is None,
+                f"Retained rows differ in {name}")
+    require(db.execute(f"SELECT count(*) FROM ({old})").fetchone()
+            == db.execute(f"SELECT count(*) FROM ({new})").fetchone(),
+            f"Unexpected row count in {name}")
+
+
+def study_37_preservation(db, predecessor_tables):
+    """Finite schema-37 transformation; every unnamed table is compared unchanged."""
+    actual = {r[0] for r in db.execute(
+        "SELECT name FROM main.sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'"
+    )}
+    require(actual == (predecessor_tables - STUDY_37_RETIRED) | STUDY_37_ADDED,
+            "Unexpected table additions or retirements in schema 37")
+    equal_rows(db, "SELECT run,revision,action,reply FROM predecessor.opening_line_receipt",
+               "SELECT run,revision,action,reply FROM main.opening_command_archive", "opening_command_archive")
+    edits = ("SELECT dataset,command,payload,CASE WHEN state IN ('queued','applying') THEN 'failed' ELSE state END,"
+             "CASE WHEN state IN ('queued','applying') THEN " + repr(RETIRED_EDIT_ERROR) + " ELSE error END "
+             "FROM predecessor.approved_opening_edit") if "approved_opening_edit" in predecessor_tables else (
+                 "SELECT NULL,NULL,NULL,NULL,NULL WHERE 0")
+    equal_rows(db, edits, "SELECT dataset,command,payload,state,error FROM main.retired_study_edits",
+               "retired_study_edits")
+    for name in ("opening_session_run", "opening_session_current", "opening_session_receipt", "opening_session_coverage"):
+        require(db.execute(f"SELECT 1 FROM main.{name} LIMIT 1").fetchone() is None,
+                f"Migration unexpectedly created state in {name}")
+    maximum = db.execute("SELECT coalesce(max(id),0) FROM predecessor.opening_line_run").fetchone()
+    require(db.execute("SELECT seq FROM main.sqlite_sequence WHERE name='opening_session_run'").fetchone() == maximum,
+            "Retired opening command identities can collide with new sessions")
+
+    # Materialize only the predecessor's addressed deck/retry targets missing
+    # from its disposable projection. All existing content/versions stay exact.
+    missing = ("SELECT c.id AS card_id,c.kind,a.id IS NOT NULL AS active,l.due_at,o.rank,c.capture_order "
+               "FROM (SELECT card_id FROM predecessor.deck UNION SELECT card_id FROM predecessor.repeat_obligation) q "
+               "JOIN predecessor.cards c ON c.id=q.card_id LEFT JOIN predecessor.active_cards a ON a.id=c.id "
+               "LEFT JOIN predecessor.learning l ON l.card_id=c.id "
+               "LEFT JOIN predecessor.opening_order o ON o.card_id=c.id "
+               "WHERE NOT EXISTS(SELECT 1 FROM predecessor.prepared_queue p WHERE p.card_id=c.id)")
+    equal_rows(db, missing,
+               "SELECT p.card_id,p.kind,p.active,p.due_at,p.rank,p.capture_order FROM main.prepared_queue p "
+               "WHERE NOT EXISTS(SELECT 1 FROM predecessor.prepared_queue o WHERE o.card_id=p.card_id)",
+               "prepared_queue addressed additions")
+    added = db.execute(f"SELECT count(*),coalesce(sum(active=1 AND kind='opening'),0),"
+                       f"coalesce(sum(active=1 AND kind='tactic'),0) FROM ({missing})").fetchone()
+    # Qualify the sequence range without relying on the insert query's row order.
+    old_sequence = db.execute("SELECT sequence FROM predecessor.daily_clock").fetchone()[0]
+    versions = [r[0] for r in db.execute(
+        "SELECT p.availability_version FROM main.prepared_queue p "
+        "WHERE NOT EXISTS(SELECT 1 FROM predecessor.prepared_queue o WHERE o.card_id=p.card_id)"
+    )]
+    require(sorted(versions) == list(range(old_sequence + 1, old_sequence + added[0] + 1)),
+            "Addressed Queue additions have invalid availability versions")
+    increments = {"sequence": added[0], "openings": added[1], "authoring": added[1], "tactics": added[2]}
+    clock_columns = [r[1] for r in db.execute("PRAGMA predecessor.table_info(daily_clock)")]
+    clock = ",".join('"' + name + '"' + (f"+{increments[name]}" if name in increments else "")
+                     for name in clock_columns)
+    equal_rows(db, f"SELECT {clock} FROM predecessor.daily_clock", "SELECT * FROM main.daily_clock", "daily_clock")
+    prepared_columns = [r[1] for r in db.execute("PRAGMA predecessor.table_info(prepared_queue)") if r[1] != "reserved"]
+    columns = ",".join('"' + name.replace('"', '""') + '"' for name in prepared_columns)
+    equal_rows(db, f"SELECT {columns} FROM predecessor.prepared_queue",
+               f"SELECT {columns} FROM main.prepared_queue WHERE card_id IN (SELECT card_id FROM predecessor.prepared_queue)",
+               "prepared_queue retained facts")
+    require(db.execute("SELECT 1 FROM main.prepared_queue p WHERE NOT EXISTS "
+                       "(SELECT 1 FROM predecessor.prepared_queue o WHERE o.card_id=p.card_id) "
+                       "AND p.schedule_version<>0 LIMIT 1").fetchone() is None,
+            "Addressed Queue additions changed schedule versions")
+    for name in ("rank_a", "scope_a", "slot_a", "rank_b", "scope_b", "slot_b"):
+        if name in prepared_columns:
+            require(db.execute(f"SELECT 1 FROM main.prepared_queue p WHERE p.{name} IS NOT NULL "
+                               "AND NOT EXISTS(SELECT 1 FROM predecessor.prepared_queue o WHERE o.card_id=p.card_id) "
+                               "LIMIT 1").fetchone() is None,
+                    "Addressed Queue additions unexpectedly contain forecast data")
+
+    pending = {}
+    for card, kind, availability, slot in db.execute(
+        "SELECT d.card_id,p.kind,p.availability_version,d.slot FROM predecessor.deck d "
+        "JOIN main.prepared_queue p ON p.card_id=d.card_id WHERE p.active=1"
+    ):
+        pending[card] = (card, kind, availability, 0, slot, None)
+    for row in db.execute(
+        "SELECT r.card_id,p.kind,p.availability_version,r.draw,r.accepted_at,r.attempt_id "
+        "FROM predecessor.repeat_obligation r JOIN main.prepared_queue p ON p.card_id=r.card_id WHERE p.active=1"
+    ):
+        pending[row[0]] = row
+    sources = (
+        "SELECT c.id FROM predecessor.study s JOIN predecessor.attempts a ON a.id=s.active "
+        "JOIN predecessor.cards c ON c.id=a.card_id WHERE c.kind='opening' AND a.result IS NULL",
+        "SELECT g.card FROM predecessor.opening_review_claim g JOIN predecessor.opening_line_current x ON x.run=g.run "
+        "JOIN main.prepared_queue p ON p.card_id=g.card WHERE p.availability_version=g.availability AND p.schedule_version=g.schedule",
+        "SELECT a.card_id FROM predecessor.opening_root_run r JOIN predecessor.opening_line_current x ON x.run=r.run "
+        "JOIN predecessor.attempts a ON a.id=r.teach_attempt WHERE a.result IS NULL",
+    )
+    for source in sources:
+        for row in db.execute("SELECT p.card_id,p.kind,p.availability_version,0,0,NULL FROM main.prepared_queue p "
+                              f"WHERE p.active=1 AND p.card_id IN ({source})"):
+            pending.setdefault(row[0], row)
+    issued = db.execute(
+        "SELECT 1,c.id,c.kind,p.availability_version,p.schedule_version,0 FROM predecessor.study s "
+        "JOIN predecessor.attempts a ON a.id=s.active JOIN predecessor.cards c ON c.id=a.card_id "
+        "JOIN main.prepared_queue p ON p.card_id=c.id WHERE c.kind='tactic' AND a.result IS NULL"
+    ).fetchall()
+    require(db.execute("SELECT work,card_id,kind,availability,schedule,issued_at FROM main.queue_issued").fetchall() == issued,
+            "Retained tactical lease differs")
+    for row in issued:
+        pending.pop(row[1], None)
+    require(sorted(db.execute("SELECT * FROM main.queue_pending").fetchall()) == sorted(pending.values()),
+            "Retained Queue obligations differ")
+    equal_rows(db, "SELECT s.active,1 FROM predecessor.study s JOIN predecessor.attempts a ON a.id=s.active "
+               "WHERE EXISTS(SELECT 1 FROM main.queue_issued q WHERE q.card_id=a.card_id)",
+               "SELECT attempt,work FROM main.study_work", "study_work")
+    equal_rows(db, "SELECT singleton,0,last_kind FROM predecessor.study",
+               "SELECT singleton,selected,last_kind FROM main.queue_state", "queue_state")
+    require(db.execute("SELECT 1 FROM main.prepared_queue p WHERE p.reserved <> "
+                       "(EXISTS(SELECT 1 FROM main.queue_pending q WHERE q.card_id=p.card_id) OR "
+                       "EXISTS(SELECT 1 FROM main.queue_issued q WHERE q.card_id=p.card_id)) LIMIT 1").fetchone() is None,
+            "Queue reservation projection differs from retained work")
+    equal_rows(db, "SELECT s.singleton,CASE WHEN c.kind='opening' THEN NULL ELSE s.active END "
+               "FROM predecessor.study s LEFT JOIN predecessor.attempts a ON a.id=s.active "
+               "LEFT JOIN predecessor.cards c ON c.id=a.card_id", "SELECT singleton,active FROM main.study", "study")
+    equal_rows(db, "SELECT o.card,c.answer_version,o.due_day,o.due_at FROM predecessor.opening_next_study_day o "
+               "JOIN predecessor.cards c ON c.id=o.card JOIN main.prepared_queue p ON p.card_id=c.id "
+               "AND p.availability_version=o.availability WHERE c.answer_version IS NOT NULL",
+               "SELECT card,version,due_day,due_at FROM main.opening_next_study_day", "opening_next_study_day")
+    return STUDY_37_RETIRED | {"study", "prepared_queue", "daily_clock", "opening_next_study_day"}
+
+
+def compare_database(before, after, schema):
+    predecessor = identity(before)
+    expected = migration_identity(before, schema)
     require(identity(after) == expected, "Migration changed dataset or active Study identity")
     with closing(read_db(after)) as db:
         require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
@@ -141,12 +309,17 @@ def compare_database(before, after, schema):
         tables = db.execute(
             "SELECT name FROM predecessor.sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'"
         ).fetchall()
+        transformed = (study_37_preservation(db, {name for name, in tables})
+                       if predecessor["schema"] < 37 <= schema else set())
         count = 0
         for (name,) in tables:
             table = '"' + name.replace('"', '""') + '"'
             columns = ", ".join('"' + col[1].replace('"', '""') + '"'
                                 for col in db.execute(f"PRAGMA predecessor.table_info({table})"))
             old = f"SELECT {columns} FROM predecessor.{table}"
+            if name in transformed:
+                count += db.execute(f"SELECT count(*) FROM ({old})").fetchone()[0]
+                continue
             new = f"SELECT {columns} FROM main.{table}"
             retained = old
             if 23 <= predecessor["schema"] < 30 <= schema:
@@ -166,10 +339,7 @@ def compare_database(before, after, schema):
                 }
                 if name in capture_rows:
                     retained = f"{old} UNION {capture_rows[name]}"
-            for left, right in ((retained, new), (new, retained)):
-                difference = f"SELECT * FROM ({left}) EXCEPT SELECT * FROM ({right})"
-                require(db.execute(f"SELECT 1 FROM ({difference}) LIMIT 1").fetchone() is None,
-                        f"Retained rows differ in {name}")
+            equal_rows(db, retained, new, name)
             rows, = db.execute(f"SELECT count(*) FROM ({old})").fetchone()
             require(db.execute(f"SELECT count(*) FROM ({new})").fetchone()
                     == db.execute(f"SELECT count(*) FROM ({retained})").fetchone(),
@@ -577,15 +747,24 @@ def verify_private(records, hashes):
     return {"origin": origin, "listener": f"127.0.0.1:{PRIVATE_PORT}", "html_sha256": digest}
 
 
-def opening_line_advanced(db, retained, current):
+def opening_line_advanced(db, retained, current, schema):
     run = retained["run"]
-    row = db.execute(
-        "SELECT r.revision,r.phase,"
-        "EXISTS(SELECT 1 FROM opening_line_receipt WHERE run=r.id AND revision=?),"
-        "(SELECT action FROM opening_line_receipt WHERE run=r.id AND revision=r.revision-1) "
-        "FROM opening_line_run r WHERE r.id=?",
-        (retained["revision"], run),
-    ).fetchone()
+    if schema >= OPENING_SESSION_SCHEMA:
+        row = db.execute(
+            "SELECT json_extract(r.state,'$.revision'),json_extract(r.state,'$.phase'),"
+            "EXISTS(SELECT 1 FROM opening_session_receipt WHERE run=r.id AND revision=?),"
+            "(SELECT action FROM opening_session_receipt WHERE run=r.id "
+            "AND revision=json_extract(r.state,'$.revision')-1) FROM opening_session_run r WHERE r.id=?",
+            (retained["revision"], run),
+        ).fetchone()
+    else:
+        row = db.execute(
+            "SELECT r.revision,r.phase,"
+            "EXISTS(SELECT 1 FROM opening_line_receipt WHERE run=r.id AND revision=?),"
+            "(SELECT action FROM opening_line_receipt WHERE run=r.id AND revision=r.revision-1) "
+            "FROM opening_line_run r WHERE r.id=?",
+            (retained["revision"], run),
+        ).fetchone()
     if row is None:
         return False
     revision, phase, accepted, last_action = row
@@ -598,7 +777,7 @@ def opening_line_advanced(db, retained, current):
     # Leaving closes the previous run. Repeating replaces a complete run.
     action = json.loads(last_action)
     return (action == {"kind": "leave"} and phase == "closed"
-            or action == {"kind": "repeat"} and phase == "complete")
+            or schema < OPENING_SESSION_SCHEMA and action == {"kind": "repeat"} and phase == "complete")
 
 
 def observed_study(database, expected, port=PORT):
@@ -625,10 +804,18 @@ def observed_study(database, expected, port=PORT):
             if mode != "opening_line" or view.get("kind") != "opening":
                 return None
             line = view.get("opening")
+            # Schema 37 can project expired content/day as Changed without a
+            # mutation. It must keep the exact run/revision and offer no answer.
+            expired = (schema >= OPENING_SESSION_SCHEMA and isinstance(line, dict)
+                       and line.get("phase") == "changed" and opening["phase"] in ("prompt", "accepted", "correction")
+                       and view.get("legal") == [] and line.get("role") is None
+                       and line.get("feedback") is None and line.get("assessment") is None
+                       and line.get("guide") is None and line.get("arrival") is None)
             if not (type(attempt) is int and attempt == opening["run"]
                     and isinstance(line, dict) and type(line.get("run")) is int
                     and type(line.get("revision")) is int
-                    and all(line.get(key) == value for key, value in opening.items())):
+                    and all(line.get(key) == value or key == "phase" and expired
+                            for key, value in opening.items())):
                 return None
         elif view is not None:
             ordinary = mode in ("single_answer", "full_line") or (mode is None and schema < OPENING_LINE_SCHEMA)
@@ -640,7 +827,7 @@ def observed_study(database, expected, port=PORT):
         require(retained is None or (found == retained and (saved == retained or settled)),
                 "Study lost its retained attempt or advanced it without a durable result")
         require(retained_opening is None or opening == retained_opening
-                or opening_line_advanced(db, retained_opening, opening),
+                or opening_line_advanced(db, retained_opening, opening, schema),
                 "Study lost its retained opening line or advanced it without a durable command")
 
     result = {"retained_attempt": retained, "observed_active_attempt": saved}

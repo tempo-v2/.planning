@@ -575,6 +575,63 @@ class ManagedLeanTest(unittest.TestCase):
         self.assertEqual(self.observe_study(expected, {"dataset": "retained", "attempt": 1}),
                          {"retained_attempt": 1, "observed_active_attempt": 1})
 
+    def session_database(self):
+        database = self.study_database(schema=31)
+        with closing(sqlite3.connect(database)) as db, db:
+            db.executescript("""
+                PRAGMA user_version=37;
+                CREATE TABLE opening_session_run(id INTEGER PRIMARY KEY, state TEXT NOT NULL);
+                CREATE TABLE opening_session_current(singleton INTEGER PRIMARY KEY, run INTEGER NOT NULL);
+                CREATE TABLE opening_session_receipt(run INTEGER, revision INTEGER, action TEXT, reply TEXT);
+                INSERT INTO opening_session_run VALUES(99,'{"revision":0,"phase":"prompt"}');
+                INSERT INTO opening_session_current VALUES(1,99);
+            """)
+        return database
+
+    def test_schema37_identity_and_passive_changed_projection_need_no_old_tables(self):
+        database = self.session_database()
+        expected = host.identity(database)
+        self.assertEqual(expected["opening_line"], {"run": 99, "revision": 0, "phase": "prompt"})
+        view = self.opening_view(run=99, revision=0, phase="changed")
+        view.update(legal=[])
+        view["opening"].update(role=None, feedback=None, assessment=None)
+        self.assertEqual(self.observe_study(expected, view)["observed_opening_line"], expected["opening_line"])
+        view["opening"]["arrival"] = {"fen": "initial", "moves": ["e2e4"]}
+        self.assertIsNone(self.observe_study(expected, view))
+
+    def test_schema37_progress_and_leave_require_its_own_receipts(self):
+        database = self.session_database()
+        expected = host.identity(database)
+        view = self.opening_view(run=99, revision=1, phase="accepted")
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("UPDATE opening_session_run SET state=?", (json.dumps({"revision": 1, "phase": "accepted"}),))
+        with self.assertRaisesRegex(ValueError, "without a durable command"):
+            self.observe_study(expected, view)
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("INSERT INTO opening_session_receipt VALUES(99,0,'{\"kind\":\"play\",\"movement\":\"e2e4\"}','{}')")
+        self.assertEqual(self.observe_study(expected, view)["observed_opening_line"], view["opening"])
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("UPDATE opening_session_run SET state=?", (json.dumps({"revision": 2, "phase": "closed"}),))
+            db.execute("DELETE FROM opening_session_current")
+        with self.assertRaisesRegex(ValueError, "without a durable command"):
+            self.observe_study(expected, None)
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("INSERT INTO opening_session_receipt VALUES(99,1,'{\"kind\":\"leave\"}','{}')")
+        self.assertIsNone(self.observe_study(expected, None)["observed_opening_line"])
+
+    def test_cutover_readiness_uses_verified_post_migration_identity(self):
+        self.previous = replace(self.previous, schema=36)
+        self.candidate = replace(self.candidate, schema=37)
+        self.receipt["schema"] = 36
+        host.write_json(self.installation.receipt, self.receipt)
+        self.identity.update(schema=36, active=12, opening_line={"run": 99, "revision": 3, "phase": "complete"})
+        transformed = {"schema": 37, "dataset": "retained", "active": None}
+        with ExitStack() as stack:
+            mocks = self.cutover_mocks(stack)
+            stack.enter_context(patch.object(host, "migration_identity", return_value=transformed))
+            self.cutover()
+            self.assertEqual(mocks["readiness"].call_args.args[-1], transformed)
+
     def test_rehearsal_keeps_the_snapshot_file_when_live_games_reclaim_it(self):
         source = self.workspace / "live.sqlite3"
         backup = self.workspace / "copy.sqlite3"
