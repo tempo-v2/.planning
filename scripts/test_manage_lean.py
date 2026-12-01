@@ -169,7 +169,7 @@ class ManagedLeanTest(unittest.TestCase):
         self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
 
     def test_supported_capture_repair_dry_run_rejects_stale_inputs_and_verifies_replay(self):
-        for schema in (39, 40, 41):
+        for schema in (39, 40, 41, 42, 43):
             with self.subTest(schema=schema):
                 self.check_repair_replay(schema)
 
@@ -861,7 +861,7 @@ class ManagedLeanTest(unittest.TestCase):
             host.compare_database(before, after, 30)
 
     def test_schema38_comparison_requires_no_implicit_import_or_repair(self):
-        for schema in (38, 40, 41):
+        for schema in (38, 40, 41, 42, 43):
             with self.subTest(schema=schema), TemporaryDirectory(dir=self.workspace) as directory:
                 self.check_no_implicit_capture_repair(Path(directory), schema)
 
@@ -942,7 +942,7 @@ class ManagedLeanTest(unittest.TestCase):
                     db.execute("INSERT INTO opening_playback VALUES (1,?)", (delay,))
 
                 # A retained installation may upgrade past the original migration.
-                for schema in (40, 41):
+                for schema in (40, 41, 42, 43):
                     with closing(sqlite3.connect(after)) as db, db:
                         db.execute(f"PRAGMA user_version={schema}")
                     self.assertEqual(host.compare_database(before, after, schema)["predecessor_rows"], 3)
