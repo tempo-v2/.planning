@@ -931,6 +931,13 @@ class ManagedLeanTest(unittest.TestCase):
                     """)
                     db.execute("INSERT INTO opening_playback VALUES (1,?)", (delay,))
 
+                # A schema-38 installation may step directly to the Drill release.
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.execute("PRAGMA user_version=40")
+                self.assertEqual(host.compare_database(before, after, 40)["predecessor_rows"], 3)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.execute("PRAGMA user_version=39")
+
                 report = host.compare_database(before, after, 39)
                 self.assertEqual(report, {"predecessor_tables": 5, "predecessor_rows": 3,
                                           "retained_study_attempt": 12})
