@@ -861,7 +861,7 @@ class ManagedLeanTest(unittest.TestCase):
             host.compare_database(before, after, 30)
 
     def test_schema38_comparison_requires_no_implicit_import_or_repair(self):
-        for schema in (38, 40, 41, 42, 43):
+        for schema in (38, 40, 41):
             with self.subTest(schema=schema), TemporaryDirectory(dir=self.workspace) as directory:
                 self.check_no_implicit_capture_repair(Path(directory), schema)
 
@@ -942,7 +942,7 @@ class ManagedLeanTest(unittest.TestCase):
                     db.execute("INSERT INTO opening_playback VALUES (1,?)", (delay,))
 
                 # A retained installation may upgrade past the original migration.
-                for schema in (40, 41, 42, 43):
+                for schema in (40, 41):
                     with closing(sqlite3.connect(after)) as db, db:
                         db.execute(f"PRAGMA user_version={schema}")
                     self.assertEqual(host.compare_database(before, after, schema)["predecessor_rows"], 3)
@@ -1024,9 +1024,12 @@ class ManagedLeanTest(unittest.TestCase):
             """)
         self.assertEqual(host.compare_database(before, after, 42)["retained_study_attempt"], 12)
         with closing(sqlite3.connect(after)) as db, db:
+            db.execute("PRAGMA user_version=43")
+        self.assertEqual(host.compare_database(before, after, 43)["retained_study_attempt"], 12)
+        with closing(sqlite3.connect(after)) as db, db:
             db.execute("UPDATE study_answer_archive SET played_in_game='c2c4'")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in study_answer_archive"):
-            host.compare_database(before, after, 42)
+            host.compare_database(before, after, 43)
 
     def test_restore_waits_for_writer_ownership_and_refuses_newer_accepted_data(self):
         database = self.installation.database
