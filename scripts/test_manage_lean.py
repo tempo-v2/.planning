@@ -94,7 +94,7 @@ class ManagedLeanTest(unittest.TestCase):
 
     def test_explicit_capture_repair_uses_verified_stopped_backup_and_observes_closed_attempt(self):
         with ExitStack() as stack:
-            manifest, mocked, workflow = self.repair_mocks(stack)
+            manifest, mocked, workflow = self.repair_mocks(stack, schema=42)
             closed = {**self.identity, "active": None}
 
             def command(*args, **kwargs):
@@ -115,7 +115,8 @@ class ManagedLeanTest(unittest.TestCase):
                                                         self.previous.hashes, closed)
             mocked["migrate"].assert_not_called()
         backup, = (self.installation.state / "backups").iterdir()
-        self.assertEqual(json.loads((backup / "repair-status.json").read_bytes())["phase"], "verified")
+        status = json.loads((backup / "repair-status.json").read_bytes())
+        self.assertEqual((status["phase"], status["schema"]), ("verified", 42))
         self.assertEqual(json.loads((backup / "repair-reply.json").read_bytes())[0]["corrected"], "target")
 
     def test_failed_capture_repair_delivery_preserves_possible_commits_and_restarts(self):
@@ -169,7 +170,7 @@ class ManagedLeanTest(unittest.TestCase):
         self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
 
     def test_supported_capture_repair_dry_run_rejects_stale_inputs_and_verifies_replay(self):
-        for schema in (39, 40, 41):
+        for schema in (39, 40, 41, 42):
             with self.subTest(schema=schema):
                 self.check_repair_replay(schema)
 
@@ -995,6 +996,48 @@ class ManagedLeanTest(unittest.TestCase):
                     db.execute("UPDATE opening_playback SET delay_ms=300")
                 with self.assertRaisesRegex(ValueError, "Retained rows differ in opening_playback"):
                     host.compare_database(before, after, 41)
+
+    def test_schema42_cutover_requires_exact_retained_answer_archive(self):
+        before = self.workspace / "schema39.sqlite3"
+        after = self.workspace / "schema42.sqlite3"
+        with closing(sqlite3.connect(before)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=39;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES ('retained');
+                CREATE TABLE study(singleton INTEGER PRIMARY KEY,active INTEGER);
+                INSERT INTO study VALUES (1,16);
+                CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
+                CREATE TABLE opening_session_run(id INTEGER,state TEXT);
+                CREATE TABLE cards(id TEXT PRIMARY KEY,kind TEXT,played_move TEXT,answers TEXT);
+                INSERT INTO cards VALUES ('tactic','tactic','d2d4','["e2e4"]'),
+                    ('user','tactic',NULL,'["g1f3"]'),('opening','opening','c2c4','["d2d4"]');
+                CREATE TABLE lichess_plays(review INTEGER UNIQUE);
+                CREATE TABLE attempts(id INTEGER PRIMARY KEY,card_id TEXT,result TEXT,
+                    issued_answers TEXT,assessment_kind TEXT DEFAULT 'review');
+                INSERT INTO attempts(id,card_id,result) VALUES (12,'tactic','{"v1":{}}'),
+                    (13,'tactic','{"played_in_game":"g1f3"}'),(14,'user','{"v1":{}}'),
+                    (15,'opening','{"v1":{}}'),(16,'tactic',NULL),(17,'tactic',NULL);
+            """)
+        host.sqlite_backup(before, after)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.executescript("""
+                PRAGMA user_version=42;
+                CREATE TABLE study_answer_archive(attempt INTEGER PRIMARY KEY,played_in_game TEXT);
+                INSERT INTO study_answer_archive VALUES (12,'d2d4');
+                UPDATE attempts SET issued_answers='["e2e4"]' WHERE id=16;
+            """)
+        self.assertEqual(host.compare_database(before, after, 42)["retained_study_attempt"], 16)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("UPDATE attempts SET issued_answers='[1]' WHERE id=17")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in attempts"):
+            host.compare_database(before, after, 42)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("UPDATE attempts SET issued_answers=NULL WHERE id=17")
+            db.execute("UPDATE study_answer_archive SET played_in_game='c2c4'")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in study_answer_archive"):
+            host.compare_database(before, after, 42)
 
     def test_restore_waits_for_writer_ownership_and_refuses_newer_accepted_data(self):
         database = self.installation.database
