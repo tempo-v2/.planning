@@ -1,5 +1,35 @@
 # Tempo V2 usable release
 
+## Installed verified game departures in Study
+
+[Tempo #182](https://github.com/tempo-v2/tempo/pull/182) merged as
+`791ce560c21602648f10c7fe8970c5b3f482620d` after fresh Astra review of
+`26530ce555f9dc3c7da067b317415b745fea05ef`, tree
+`c8079a9ce81fb8d80336afc008956267114468e0`. Both
+[hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46705084586) passed.
+[Planning #196](https://github.com/tempo-v2/.planning/pull/196) preserves the
+managed upgrade and explicit Capture repair on schema 41. The guidance digest
+at Planning `c23a9a92ae03b846d06a77b8860622b56d157620` was
+`2e0022c9fb0e125b67546fee2ed92d6457e44983273e37d75ab709127a4bb699`.
+
+The verifier publishes the source-recorded game day. Study authorizes the
+visible step and excludes automatic Show and Replay. Controlled probes
+reproduced the prior midnight date, automatic replay disclosure, hidden
+underpromotion arrow and stale-book read. The release binary passed the
+import-to-Study HTTP qualification. The released UI passed the mounted
+promotion and correction cases in desktop and private-mobile Chromium layouts.
+
+[Planning #200](https://github.com/tempo-v2/.planning/pull/200) pinned the
+artifacts. The disposable preflight detected the incorrect schema number
+before activation. [Planning #201](https://github.com/tempo-v2/.planning/pull/201)
+corrected it to the rehearsed schema. Managed installation verified all 25
+artifact hashes and 390,921 predecessor rows across 86 tables. The verified
+backup is `20261201T174457.711648Z-before-managed-cutover/tempo.sqlite3`.
+The registered server and two workers run the reviewed release with Core 0.2.6.
+Live health was ready. The same dataset retained opening run 83 at revision 12.
+Its blind prompt returned no departure. At installation there were zero
+retained observations verified against the current book revision.
+
 ## Installed repertoire Drill
 
 [Tempo PR 181](https://github.com/tempo-v2/tempo/pull/181) merged as `22fc5ae78f22003e9ebe230189773bccd30c0690`. Two Astra review passes
