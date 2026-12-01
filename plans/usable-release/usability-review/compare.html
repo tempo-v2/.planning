@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo Lean usability review comparisons</title>
+<style>
+  :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #26322a; background: #f5f4ef; }
+  body { margin: 0 auto; padding: 24px; max-width: 1480px; }
+  h1 { margin-bottom: 0; }
+  h2 { margin: 36px 0 12px; }
+  p { max-width: 72ch; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 20px; }
+  figure { margin: 0; min-width: 0; }
+  figcaption { margin: 0 0 8px; font-weight: 650; }
+  .image { position: relative; }
+  img { width: 100%; height: auto; display: block; border: 1px solid #aebdaf; }
+  .marker { position: absolute; inset: var(--top) auto auto var(--left); transform: translate(-50%, -50%); display: grid; place-items: center; width: 1.65rem; height: 1.65rem; background: #294d38; color: #fff; border: 2px solid white; border-radius: 50%; font-weight: 750; font-size: .85rem; }
+  ol { margin-top: .8rem; padding-left: 1.4rem; }
+  li { padding-left: 0.15rem; margin-bottom: .35rem; }
+  a { color: #28583d; }
+</style>
+<h1>Tempo Lean interface comparisons</h1>
+<p>Each observed screen and its proposed mockup have matching dimensions. Desktop pairs use 1280 × 900 and the narrow pair uses 390 × 844. Select an image to see it at full size.</p>
+
+<section aria-labelledby="study">
+  <h2 id="study">Learning a new opening move</h2>
+  <div class="pair">
+    <figure>
+      <figcaption>Observed · f19539bb</figcaption>
+      <div class="image">
+        <a href="before/study.png"><img src="before/study.png" alt="Study shows Play e4, a matching board arrow and Reveal answer"></a>
+        <span class="marker" style="--left:64%;--top:22%" aria-hidden="true">1</span>
+        <span class="marker" style="--left:63.5%;--top:35%" aria-hidden="true">2</span>
+      </div>
+      <ol>
+        <li>Study counts and ordering information sit above the current action. T02, T07.</li>
+        <li>Reveal is available beside a move Tempo has already shown. T01.</li>
+      </ol>
+    </figure>
+    <figure>
+      <figcaption>Proposed · new move</figcaption>
+      <div class="image">
+        <a href="after/study.png"><img src="after/study.png" alt="Study separates the Play as White label, the Play e4 instruction and the daily counts"></a>
+        <span class="marker" style="--left:84%;--top:14%" aria-hidden="true">1</span>
+        <span class="marker" style="--left:87%;--top:28%" aria-hidden="true">2</span>
+      </div>
+      <ol>
+        <li>Daily counts and Add more form one compact group.</li>
+        <li>The shown move and the board arrow give one instruction. Blind recall still offers Reveal.</li>
+      </ol>
+    </figure>
+  </div>
+</section>
+
+<section aria-labelledby="correction">
+  <h2 id="correction">Correcting an opening move</h2>
+  <div class="pair">
+    <figure>
+      <figcaption>Observed · f19539bb</figcaption>
+      <div class="image">
+        <a href="before/correction.png"><img src="before/correction.png" alt="Opening correction splits the Play shown move button near the board from Again and Play e4 in a side column"></a>
+        <span class="marker" style="--left:55%;--top:30%" aria-hidden="true">1</span>
+        <span class="marker" style="--left:46%;--top:12%" aria-hidden="true">2</span>
+      </div>
+      <ol>
+        <li>Again appears beside Leave line with Play e4 below. T02.</li>
+        <li>The continuation button is in the board header.</li>
+      </ol>
+    </figure>
+    <figure>
+      <figcaption>Proposed · accepted correction</figcaption>
+      <div class="image">
+        <a href="after/correction.png"><img src="after/correction.png" alt="The green e4 arrow remains and one adjacent panel groups Marked for review, the saved move and Play shown move"></a>
+        <span class="marker" style="--left:87%;--top:24%" aria-hidden="true">1</span>
+        <span class="marker" style="--left:87%;--top:39%" aria-hidden="true">2</span>
+      </div>
+      <ol>
+        <li>Marked for review translates the accepted result.</li>
+        <li>One panel connects the saved move, its arrow and the next action.</li>
+      </ol>
+    </figure>
+  </div>
+</section>
+
+<section aria-labelledby="capture">
+  <h2 id="capture">Capturing a tactic with a setup move</h2>
+  <div class="pair">
+    <figure>
+      <figcaption>Observed · f19539bb</figcaption>
+      <div class="image">
+        <a href="before/capture.png"><img src="before/capture.png" alt="Capture has a generic format choice and an unchecked First move is setup checkbox under Import options"></a>
+        <span class="marker" style="--left:43%;--top:47%" aria-hidden="true">1</span>
+        <span class="marker" style="--left:45%;--top:75%" aria-hidden="true">2</span>
+      </div>
+      <ol>
+        <li>The start choice is inside Import options. T03.</li>
+        <li>The unchecked box gives no summary of the resulting solver side.</li>
+      </ol>
+    </figure>
+    <figure>
+      <figcaption>Proposed · start selected before verification</figcaption>
+      <div class="image">
+        <a href="after/capture.png"><img src="after/capture.png" alt="Capture shows two explicit start choices, Black to move, the setup move and Verify and save"></a>
+        <span class="marker" style="--left:61%;--top:44%" aria-hidden="true">1</span>
+        <span class="marker" style="--left:69%;--top:57%" aria-hidden="true">2</span>
+      </div>
+      <ol>
+        <li>Choose which side of the first move the puzzle starts on.</li>
+        <li>Confirm the solver is Black before asking Tempo to verify and save.</li>
+      </ol>
+    </figure>
+  </div>
+</section>
+
+<section aria-labelledby="narrow">
+  <h2 id="narrow">Correction on a narrow screen</h2>
+  <div class="pair" style="max-width:820px;grid-template-columns:repeat(auto-fit,minmax(min(100%, 340px),1fr))">
+    <figure>
+      <figcaption>Observed · f19539bb in touch WebKit</figcaption>
+      <div class="image">
+        <a href="before/narrow-correction.png"><img src="before/narrow-correction.png" alt="The correction action sits above the board while the rating and move instruction follow the board and counts"></a>
+        <span class="marker" style="--left:46%;--top:28%" aria-hidden="true">1</span>
+      </div>
+      <ol><li>The continuation is reachable but its explanation is lower on the page. T02, T07.</li></ol>
+    </figure>
+    <figure>
+      <figcaption>Proposed · accepted correction</figcaption>
+      <div class="image">
+        <a href="after/narrow-correction.png"><img src="after/narrow-correction.png" alt="The result, move instruction and continuation sit above the board in the same panel"></a>
+        <span class="marker" style="--left:82%;--top:32%" aria-hidden="true">1</span>
+      </div>
+      <ol><li>The state, move and follow-up action stay together above a full-width board.</li></ol>
+    </figure>
+  </div>
+</section>
