@@ -538,3 +538,40 @@ settles the old journal and reloads current state without interpreting a legacy
 controller. Unaccepted commands for retired runs are stale. Ordinary accepted
 answer receipts remain with their original attempts. Pending Study edits follow
 the explicit failed-and-archived cutover above; no legacy worker remains.
+
+### Introduced repertoire Drill
+
+The local Drill page lists repertoires through Openings' paged choice operation.
+A repetition is disposable and scoped to one repertoire and learner color.
+Drill owns its cursor and random draws. Chess validates board positions and
+moves. A session pins the authored route, reply revisions and the introduction
+high-water mark at its root. An invalidating edit or reset starts a fresh
+repetition. Advancing requires an introduced answer on the exact authored
+prefix. An opponent continuation requires an introduced learner reply after
+it. A miss holds the board. Reveal returns one eligible move. Completion
+automatically restarts while the page is active.
+
+Only start, continue, move, restart, reveal and stop may change session state.
+Start and continue inspect up to four distinct authored roots per call and
+choose uniformly among eligible roots across pages. The
+client supplies a random session identity and addresses each subsequent
+action by revision. Retrying the latest accepted move returns the same draw.
+All effects are in memory. Expiry permits a new start. A hidden or unmounted
+page owns no polling or autonomous repetitions.
+
+The Drill reader admits one operation with zero queue wait, a 250 ms
+deadline, the serving SQL work limit, and 1 KiB maximum request bodies.
+The service retains at most 32 sessions with 30 minutes of idle lifetime.
+A step is bounded by the chess legal moves and the published route ply cap.
+Read only the addressed authored path, current reply and introduction facts,
+Games' versioned counts and Maia's saved move probabilities. An unavailable
+prediction contributes zero weight. Drill makes zero engine or provider
+calls and zero Learning, Study, Queue or Games writes.
+
+Games publishes counts by repertoire, canonical game prefix through the
+opponent's move and current learner answer version. Each canonical game can
+contribute once to that fork. Scope evidence to the immediate learner miss.
+When both inputs exist, average normalized Maia and add-one-smoothed miss
+shares equally. With no misses, use 99 percent normalized Maia and one
+percent uniform. Without a complete usable Maia distribution, use smoothed
+miss shares. A single eligible move needs neither source.
