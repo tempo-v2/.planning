@@ -1,5 +1,27 @@
 # Tempo V2 usable release
 
+## Installed Tempo Lean usability release
+
+[Tempo #188](https://github.com/tempo-v2/tempo/pull/188) is installed as
+`715b07cf4d6074b70646ede5c55e17f3ba9e4020` on schema 43 with Core Components 0.2.7.
+Fresh GPT-6.2 Astra review cleared head `888884f871c7465ea8750036513857786d787225`.
+The merged tree `f48f6c167b2ca0639e2a3b00a1df7b0fb8469d50` matches the reviewed tree.
+Both [hosted Lean jobs](https://github.com/tempo-v2/tempo/actions/runs/46746151533)
+passed, along with 286 mounted Chromium journeys and the board audio checks.
+[Planning #209](https://github.com/tempo-v2/.planning/pull/209) records the
+operation contracts, review evidence and walkthroughs. [Planning #216](https://github.com/tempo-v2/.planning/pull/216)
+pinned 25 staged artifacts and three build inputs.
+
+The managed rehearsal and stopped backup preserved 391,556 rows across 88
+predecessor tables and the active opening run 103 at revision 12 in prompt.
+The backup is `20261201T212104.729355Z-before-managed-cutover/tempo.sqlite3`.
+The dataset matched the stopped backup. The server, both workers, the served
+desktop assets and the private HTML matched the release pin.
+
+Read-only installed Chromium at 1366 × 900 opened the retained Study board
+and the Capture dialog, then restored focus to Capture on Escape. The browser
+sent zero writes.
+
 ## Installed Study navbar recovery
 
 [Tempo #187](https://github.com/tempo-v2/tempo/pull/187) is installed as
