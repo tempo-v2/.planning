@@ -8,6 +8,11 @@ schema 40 and Core Components 0.2.6. Its operation contract and managed upgrade
 support are in [Planning PR 193](https://github.com/tempo-v2/.planning/pull/193).
 The installed assembly continues to identify the merged release.
 
+A disposable upgrade of the installed schema-39 backup preserved all 389,614
+predecessor rows across 83 tables, passed integrity and foreign-key checks,
+and retained opening run 73 at revision 14. Repeating migration preserved the
+same identity. The live service remained on its merged release.
+
 The real-server board journey covers both colors, reveal, correction, automatic
 restart, a lost move response, and the introduced frontier. An isolated build
 using prepared Queue rows for eligibility played beyond that frontier and failed
