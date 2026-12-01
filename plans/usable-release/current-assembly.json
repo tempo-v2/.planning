@@ -137,7 +137,45 @@
     "pull_request": "https://github.com/tempo-v2/tempo/pull/184",
     "reviewed_head": "992350679f03fd97c6a4aaca0298d3854f91c1d9"
   },
-  "candidate": null,
+  "candidate": {
+    "commit": "db589aec4cff94fa9a3359fdf818820d0a4e98e2",
+    "reviewed_tree": "e6619fb76ffb3fee0495290a5f03f01273bec27c",
+    "predecessor": "47a6d993648280d23302fbe661bca3957773e125",
+    "artifacts": {
+      "bin/tempo": "7d827b85988fb50bff3c640eebe24870595ac487d26e0224a048664e9fab154c",
+      "bin/tempo-tactic-worker": "968be5c8c6c5698eeb250a02d03c1e40fa1d50e957ef6a924aca02f21be342ab",
+      "ui/dist/assets/app.css": "a7cb66f290e3d0b159d8fe7fcf6974731b957c97123e98f8a1f1476207a82b54",
+      "ui/dist/assets/app.js": "f72394f63d6e7d130b77d76de19e35a7cc5daac13faf7e7dc6afeece35e1a3a2",
+      "ui/dist/assets/bB-GT5SSGJP.svg": "a5d2ee9100f3b0b74beb3c95f88e3b43a46a790a00d41aa1db8ca9a0905568f1",
+      "ui/dist/assets/bK-675NAWJZ.svg": "d74cd8e5e49ca921e765c6c0c3a87ce7f5f437ca95bca44948b92771f7bdd65c",
+      "ui/dist/assets/bN-JOUYBUTG.svg": "f1f4e2a1eed37dd366b61b38f857ea8fd0b890b8f02215ceb99f0e710a7950fa",
+      "ui/dist/assets/bP-3PVWADTM.svg": "d0e48e03ec340c39e9fde73d0ae0c8b251d42a32c13381ad0664edce77ce7eb3",
+      "ui/dist/assets/bQ-PBUQEJQM.svg": "8ad433fa5876894ca03b9412e9e39b8d770e90bf1c59428ee8e06bf6bc472098",
+      "ui/dist/assets/bR-CBGYAKGK.svg": "32c8ae60d594e037839cb2f0815ee1739b58d1aea09b5df8b96fec62a6868884",
+      "ui/dist/assets/capture.mp3": "7158a77f3eb9a763fe723e9c9291819de8748444a1192d10383159fd8175709b",
+      "ui/dist/assets/castle.mp3": "da05719e6b3f0d04a2ac1a551e643ab14f4e840ae3b9410c0ea15ba4bcac5010",
+      "ui/dist/assets/check.mp3": "ef4764a74d19d0db1659e413e8afadc25f1e8cfba83a4a76e6e64f28f3077d52",
+      "ui/dist/assets/illegal.mp3": "3224eb7a6d93e52229ddcb49c62e584764d1474c123d25c91ecb2c74aa6291f9",
+      "ui/dist/assets/move-opponent.mp3": "0931855637e50e4edbc7916ec7a66cca2f0eee763e1c791ff774a9945517ea61",
+      "ui/dist/assets/move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
+      "ui/dist/assets/promote.mp3": "69219212aa2dce6031d6a641f8813779809bdff33562a8418d8e003eea465815",
+      "ui/dist/assets/wB-YLMC6FHU.svg": "b9db43162732aae75cd51b6f071185b000c514cd1b8a93a134bd8c6676351f9d",
+      "ui/dist/assets/wK-AUE64UFO.svg": "e1dc9b6358585210119b92c389551fc70fa6566316089b3eba017142153fd3f4",
+      "ui/dist/assets/wN-CSRTRN5I.svg": "25c6f4d7446b9f99d6b62239bf0cd0abcf2ebb902e96aa93a73b7816d8431b7d",
+      "ui/dist/assets/wP-63DUNQX4.svg": "0c77297b4870b95653edaf7514d3b8f36816d1a7f05c718f4c0f7f0dff016d50",
+      "ui/dist/assets/wQ-6YL7MNW5.svg": "b05f4b8902f333d4e7eeb5475af4c6015a91fb7fdd3266bdd0adc84ad1f7076c",
+      "ui/dist/assets/wR-IQNXS3HT.svg": "494fff9b13a24122b4fa6df1fd1070b0470a7cf8d603ac14f4290d00a149bec3",
+      "ui/dist/index.html": "e62b24ef1700b7f839ead22f153c4d3eeac4ff549d6095a0e6ec65970aa6c10c",
+      "ui/dist/private.html": "1d5efbbfa55b8d0d77c6c63ad6698de1f1467f5fd62ef761fdfde64cacb49d9e"
+    },
+    "core_version": "0.2.6",
+    "inputs": {
+      "Cargo.lock": "25aefab0703e7ba7f89df7d80e83bf67cd5fd61982dc161b335ddc65814d8789",
+      "ui/package-lock.json": "b4a230a5a1fc55d0d6169c035cc7c72073a0b994bbff48b06184680673d2ab59",
+      "ui/vendor/tempo-v2-core-components-0.2.6.tgz": "fcdaa61872318a519bbc5761d6a14034d1c17c6dcd5aaf5a1eb9d3161490c685"
+    },
+    "sqlite_schema": 41
+  },
   "predecessor_assembly": {
     "role": "One source manifest for the current review assembly and the separate running baseline",
     "components": {
