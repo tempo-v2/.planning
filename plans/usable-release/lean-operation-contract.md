@@ -698,3 +698,32 @@ sets the visual direction. Keep the existing accepted operations and receipts.
 | Confirm a captured puzzle, Capture and app navigation | An exact accepted receipt supplies the saved puzzle and destination. The UI may open that puzzle in Puzzle library. An inconclusive rejection keeps an editable draft. An unresolved delivery keeps the original immutable command. | No additional write or broad search from the success link. The receipt address and dataset keep their original meaning. Verification limits and the exact replay behavior above still apply. |
 | Add a line and explain a conflict, Openings and Chess | Use exact selected repertoire and practice color, and the saved and proposed replies at the refused position. A conflicting reply stays a rejection and may include the two moves in legal SAN. An earlier conflicting reply within the submitted line is identified as such. Ambiguous or unavailable moves are omitted. | Reuse the addressed save query and existing online write bound. No Study or Learning reads, extra write, replacement or engine call on rejection. Supported replacements keep their existing preview and confirmation path. |
 | Board mount and keyboard selection, Core | Render the supplied position on its first frame. Opted-in callers use orientation-aware arrows and existing square selection to move. The caller still supplies legal destinations and decides promotion. Choosing the resulting piece requires a new selection after the chooser opens. | Local presentation only. Retain the renderer's identity and revision fence, lock and readonly checks, and pending-input cancellation. No initial glide, command or cue. Accepted local moves still use the existing callbacks. |
+
+### Edit one saved repertoire line
+
+Openings owns a confirmed edit to the selected authored line. Its inputs are
+the captured dataset, line identity, repertoire line revision and proposed
+canonical moves. Chess validates the moves against the line’s saved starting
+position. Preserve the repertoire, practice color, authored name and moves
+before the continuation start. Another line’s shared reply must remain
+available. Reject a conflicting reply or a stale basis without applying any
+part of the edit. The browser may discard an unconfirmed draft. Confirmation
+journals the command for exact retry after a lost response or browser restart.
+
+The atomic transaction archives the replaced route, publishes the edited
+route, retires unsupported replies through their owners and commits the
+receipt. Replaying a receipt applies no additional effects. Editing produces
+no practice evidence. Earlier Study attempts and accepted history retain
+their issued identity. The route, receipt and support checks use the selected
+dataset and repertoire. Optional engine, Games and Learning data supply no
+authoring decision. Limit the request to 16 KiB, the route to 1,024 plies,
+the support search to 2,048 other line references and the transaction to
+128 changed rows. Limit or admission failure leaves the edit uncommitted.
+
+The stopped schema-44 migration builds the reply membership of the published
+lines. Preserve all original gap-import checkpoints including the accepted
+card offset. A separate cursor tracks membership indexing of an interrupted
+predecessor prefix and begins at zero. Managed rehearsal and stopped cutover
+compare every predecessor table, match indexed lines to the retained published
+set and check that indexed replies belong to each line’s repertoire and color.
+Migration introduces no overrides to existing authored names.

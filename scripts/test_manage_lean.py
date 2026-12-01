@@ -997,6 +997,56 @@ class ManagedLeanTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Retained rows differ in opening_playback"):
                     host.compare_database(before, after, 41)
 
+    def test_schema44_keeps_published_line_membership_and_unindexed_gap_progress(self):
+        before = self.workspace / "schema43.sqlite3"
+        after = self.workspace / "schema44.sqlite3"
+        with closing(sqlite3.connect(before)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=43;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES ('retained');
+                CREATE TABLE study(singleton INTEGER PRIMARY KEY,active INTEGER);
+                INSERT INTO study VALUES (1,NULL);
+                CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
+                CREATE TABLE opening_session_run(id INTEGER,state TEXT);
+                CREATE TABLE openings(id TEXT PRIMARY KEY,repertoire_id TEXT,color TEXT,archived INTEGER);
+                INSERT INTO openings VALUES ('line','rep','white',0),('sibling','rep','white',0),
+                    ('archived','rep','white',1);
+                CREATE VIEW authored_openings AS SELECT * FROM openings WHERE archived=0;
+                CREATE TABLE cards(id TEXT PRIMARY KEY,repertoire_id TEXT,color TEXT,kind TEXT);
+                INSERT INTO cards VALUES ('reply','rep','white','opening'),('other','foreign','white','opening');
+                CREATE TABLE gap_batch(command TEXT PRIMARY KEY,card INTEGER);
+                INSERT INTO gap_batch VALUES ('partial',24);
+            """)
+        host.sqlite_backup(before, after)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.executescript("""
+                PRAGMA user_version=44;
+                CREATE TABLE opening_line_label(line TEXT,revision INTEGER,name TEXT);
+                CREATE TABLE opening_reply_line(card TEXT,line TEXT,PRIMARY KEY(card,line));
+                INSERT INTO opening_reply_line VALUES ('reply','line'),('reply','sibling');
+                ALTER TABLE gap_batch ADD COLUMN indexed INTEGER NOT NULL DEFAULT 0;
+            """)
+        host.compare_database(before, after, 44)
+        cases = [
+            ("DELETE FROM opening_reply_line WHERE line='sibling'", "published line membership"),
+            ("INSERT INTO opening_reply_line VALUES ('reply','archived')", "published line membership"),
+            ("UPDATE opening_reply_line SET card='other' WHERE line='line'", "outside the saved line"),
+            ("UPDATE opening_reply_line SET card='missing' WHERE line='line'", "outside the saved line"),
+            ("INSERT INTO opening_line_label VALUES ('line',1,'New name')", "introduced an opening line label"),
+            ("UPDATE gap_batch SET indexed=card", "already indexed"),
+            ("UPDATE gap_batch SET card=0", "Retained rows differ in gap_batch"),
+        ]
+        for mutation, failure in cases:
+            with self.subTest(mutation=mutation), TemporaryDirectory(dir=self.workspace) as directory:
+                broken = Path(directory) / "broken.sqlite3"
+                host.sqlite_backup(after, broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute(mutation)
+                with self.assertRaisesRegex(ValueError, failure):
+                    host.compare_database(before, broken, 44)
+
     def test_schema42_cutover_requires_exact_retained_answer_archive(self):
         before = self.workspace / "schema39.sqlite3"
         after = self.workspace / "schema42.sqlite3"

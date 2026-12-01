@@ -297,6 +297,25 @@ def study_37_preservation(db, predecessor_tables):
     return STUDY_37_RETIRED | {"study", "prepared_queue", "daily_clock", "opening_next_study_day"}
 
 
+def check_initial_line_membership(db):
+    # The content adapter verifies exact chess identities. At cutover also
+    # check the new projection against the actual retained publication scope.
+    require(db.execute("SELECT 1 FROM main.opening_line_label LIMIT 1").fetchone() is None,
+            "Schema 44 introduced an opening line label during migration")
+    require(db.execute("SELECT 1 FROM main.gap_batch WHERE indexed <> 0 LIMIT 1").fetchone() is None,
+            "Schema 44 marked a predecessor gap import prefix as already indexed")
+    equal_rows(db, "SELECT id FROM main.authored_openings",
+               "SELECT DISTINCT line FROM main.opening_reply_line", "published line membership")
+    invalid = db.execute("""
+        SELECT 1 FROM main.opening_reply_line m
+        JOIN main.authored_openings o ON o.id=m.line
+        LEFT JOIN main.cards c ON c.id=m.card
+        WHERE c.kind IS NOT 'opening' OR c.repertoire_id IS NOT o.repertoire_id OR c.color IS NOT o.color
+        LIMIT 1
+    """).fetchone()
+    require(invalid is None, "Schema 44 indexed a reply outside the saved line's repertoire or color")
+
+
 def compare_database(before, after, schema):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
@@ -321,6 +340,8 @@ def compare_database(before, after, schema):
                        "WHERE c.kind='tactic' AND c.played_move IS NOT NULL "
                        "AND json_type(CASE WHEN json_valid(a.result) THEN a.result END,'$.v1')='object'",
                        "SELECT attempt,played_in_game FROM main.study_answer_archive", "study_answer_archive")
+        if predecessor["schema"] < 44 <= schema:
+            check_initial_line_membership(db)
         count = 0
         for (name,) in tables:
             table = '"' + name.replace('"', '""') + '"'
