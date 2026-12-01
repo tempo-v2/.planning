@@ -98,3 +98,29 @@ Study, Capture and schema-37 recovery, mounted Chromium, and board Web Audio.
 The candidate is composed from open Tempo workstreams #183, #185, #186 and
 #187 with exact pins recorded in the Tempo draft. It must be reconciled with
 those final heads before release. This evidence qualifies the pinned composition.
+
+## Release review follow-through
+
+The release candidate combines the usability work with the merged Study
+recovery, Game Cue, and shared playback changes. Core 0.2.7 is the package
+from [Core #11](https://github.com/tempo-v2/tempo-core-components/pull/11),
+merged at `9a6e04c058eaf3ac3adbb4b0e8675514715b244a`. Its tree is
+`6da7eafc06fc432164cc6535a393c212c646683a`. The packed standalone
+consumer checks passed in Chromium and WebKit. The SHA-256 of the packed
+and vendored tarball is
+`8c09911394fb07105d7a8b25b8c488522b256ed3db3274874dd22bcda2940362`.
+
+| Consumer | Reproduced before the release repair | Corrected decision |
+| --- | --- | --- |
+| Authored puzzle preview and Capture | A held preview body used the Save slot and expired at two seconds. | Tactics preview owns one physical receive-to-parse slot and an absolute ten-second deadline. Capture keeps its own admission and deadlines. |
+| Generic one-move Capture | The browser or an explicit PGN format could supply solver-first without a solver choice. | Capture requires the deliberate choice before engine verification. Existing accepted receipts keep the original replay contract. |
+| Capture verification | A paired result could include a busy status and still publish. | Complete paired evidence and a typed failure have disjoint shapes. A contradictory reply yields a retry from the editable draft with zero publication effects. |
+| Retained opening display | Current could replay a revision-zero arrival from the opening’s initial position. | Study projects a settled Current or resumed Next. Fresh issuance still carries the arrival. Core renders the issued FEN immediately. |
+| Keyboard promotion | The key that selected the destination could repeat into the focused promotion control. | Enter and Space require fresh activation after the chooser opens. The existing submission and grading command remains the only acceptance path. |
+| Background Study recovery | One visible wake could settle the eighth journal entry and strand a ninth. | Capped families continue through bounded pages, one delivery at a time. Completed families and inactive scopes stay idle. |
+| Opening save refusal | A newly submitted line that revisited a position reported a saved repertoire conflict with neither move. | Catalog identifies the earlier draft reply and both legal SAN values when available. It preserves the existing saved-repertoire response and rejects both without writes. |
+
+Release candidate `da9e2c050f39258771c9819df2a7fcc16ed7b87d` was built
+against Tempo main `f33988c603d68846524a7329a5aac771541d58e7`. Its tree is
+`c0be42bd16935733ccaa1811cef743bf985d099a`. The existing [Tempo draft](https://github.com/tempo-v2/tempo/pull/188)
+records the review, qualification, and any subsequent pin change.
