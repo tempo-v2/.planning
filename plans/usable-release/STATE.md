@@ -1,27 +1,31 @@
 # Tempo V2 usable release
 
-## Private mobile Drill candidate
+## Installed private mobile Drill
 
-[Tempo #190](https://github.com/tempo-v2/tempo/pull/190) adds Drill to the
-private phone navigation at `7fe2f7c54e7339dee74536e8210dd143d785abb3`
-with tree `749a05fcfdeec1338e94dfab53fb58a2d7bc459e`. It is based on the
-installed schema-43 release `715b07cf4d6074b70646ede5c55e17f3ba9e4020`
-and Core Components 0.2.7. The managed installation remains at that baseline.
+[Tempo #190](https://github.com/tempo-v2/tempo/pull/190) merged and installed as `cfb162a7f1ca8fa38bd62aea339636ce9b17898f`
+on schema 43 with Core Components 0.2.7. The merged tree `075f330b8a3d060c18e1550c9ee1d50b45cab069`
+matches the integrated head `493078becb5ed26209558da2b075893eb054e8a0` cleared by GPT-6.2 Astra.
+[Planning #220](https://github.com/tempo-v2/.planning/pull/220) records the
+contract. [Integrated Lean checks](https://github.com/tempo-v2/tempo/actions/runs/46767414976)
+qualified the complete candidate, including 18 real-server opening journeys.
 
-Drill owns the disposable session. Its eligibility read supplies the version
-for each Games lookup and no longer calls the Games authored-reply comparison.
-A failed optional count discards the fork's Games weights. Independent review
-and the mounted touch regression traced the authorized mobile route. With the
-previous dependency, a valid move in a two-branch disposable fixture returned
-HTTP 500 after the Games count projection was made unavailable. The corrected
-browser run advanced and preserved Learning and Study state.
+Drill owns the disposable session. The eligible introduced reply supplies the
+version for each Games lookup. A failed optional count discards the fork's
+Games weights. The controlled negative returned HTTP 500 for a valid move
+with the previous dependency. With the same unavailable projection, the
+corrected desktop and private touch journeys advanced and preserved Learning
+and Study state.
 
-All 18 contextual opening journeys passed in desktop and private-mobile
-Chromium. Both private mobile Drill cases also passed in WebKit emulation.
-The portrait Study check exposed a second navigation row at 320 px on Linux.
-The private header uses four columns on narrow screens to preserve the
-existing Study board fit.
-[Hosted verification](https://github.com/tempo-v2/tempo/actions/runs/46761311051)
+Managed cutover verified the server, both workers, UI assets and private
+listener. It preserved 391,556 predecessor rows across
+88 tables, including the registered dataset and
+its retained Study state. Stopped backup: `20261201T232110.984361Z-before-managed-cutover/tempo.sqlite3`.
+
+An installed read-only chromium mobile viewport opened Drill
+over the configured Tailscale HTTPS origin, showed 4
+repertoire choices, and read the saved 125 ms opening
+pause. The browser sent zero writes. Touch play was exercised on disposable
+data. Physical iPhone acceptance was not run.
 
 ## Installed Tempo Lean usability release
 
