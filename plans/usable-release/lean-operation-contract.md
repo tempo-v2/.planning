@@ -92,14 +92,17 @@ share a read-only lookup with one physical slot and a 250 ms deadline.
 Schema 39 replaces the preset with the equivalent delay in one transaction.
 The migrated values are 100, 500 and 750 ms. Fresh databases start at 100 ms.
 
-Study uses the confirmed pause before each automatic opening arrival, reply,
-or replay ply. It uses 100 ms until the first successful read and keeps the
-last confirmed value when a read is unavailable. Mounted Study and desktop
-Settings read on entry and foreground return with no polling. Study keeps
-at most one pending ply timer and cancels it when playback is suspended or
-the view becomes obsolete. Issued move order, sound cues, answer and
-continuation commands, grades, receipts and completion pause follow their
-existing rules.
+Study and Drill use the confirmed pause before each automatic opening arrival,
+reply or replay ply. They use 100 ms until the first successful read and keep the
+last confirmed value when a read is unavailable. Mounted Study, Drill and
+desktop Settings read on entry and foreground return with no polling.
+The shared board playback interface takes the issued position, opaque view
+identity and revision, and up to two ordered plies. It previews a legal
+learner move immediately and stages each remaining ply after the previous
+one settles. One pending timer or frame belongs to the current view.
+Hiding the page or opening Capture holds playback. Leaving the activity
+cancels its timer, and a superseded view has no effect. Study owns its
+sound cues, continuation commands, grades, receipts and completion pause.
 
 Desktop and private Settings also own a piece glide duration per browser
 origin. The local preference accepts 80 to 500 ms in 20 ms steps and defaults
@@ -613,7 +616,17 @@ client supplies a random start identity. The server assigns a fresh incarnation
 when it creates the session. Each subsequent command, including stop, carries
 that incarnation and the displayed revision. A stale command cannot move or
 close a replacement session. Retrying the latest accepted move returns the
-same draw. All effects are in memory. After expiry the client starts with a
+same draw and playback. The response keeps the authoritative FEN and
+optionally carries the transition's starting FEN and ordered plies. A
+newly issued root carries zero or one automatic ply. An accepted move
+carries the learner ply and at most one opponent ply. A miss or reveal
+adds no plies. The reply contains only applied moves and the existing
+explicitly revealed move. The browser uses the transition on its matching
+session/incarnation and revision. A confirmed miss restores the issued
+position. A failed delivery keeps the local preview through exact retry.
+Unavailable playback adopts the authoritative position. Automatic restart
+waits for the completed board to settle. The projection adds zero database
+work. All effects are in memory. After expiry the client starts with a
 fresh identity. Leaving the page closes the last observed session after its
 pending delivery settles. A session whose response was lost can expire. A hidden or unmounted
 page owns no polling or autonomous repetitions.
