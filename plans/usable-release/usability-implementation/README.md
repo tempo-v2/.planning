@@ -205,10 +205,19 @@ POST, then verified the accepted play with delayed Context. A separate probe
 replayed twelve commands and observed zero abort listeners left on the active
 Pack request after settlement.
 
-The assembled candidate is `ff5ec7c16e5a1b6f47e0a0905820432f19903ca8`
+The next review candidate was `ff5ec7c16e5a1b6f47e0a0905820432f19903ca8`
 at tree `05aa0fd40b53d42cf59b01f336ccb393e128e14c`. The last Study repair
 shares the eight-entry allowance per command type across scans, explicit
 Retry and peer acknowledgement checks. The negative build examined 16
 Answer identities in one mounted pass. The repair continues unfinished
 scans and acknowledgements in later bounded passes. Failed commands still
 need explicit Retry. The focused cases cover both desktop and private mobile.
+
+The final assembled candidate is `54f06b63cca828b6d7ba678f51687b64b6ac54c9`
+at tree `963b77c49efa322108e07bc3f6d304fddec5d1d9`. The last Pack change
+checks the exact pending key before a fresh POST. If a Move settled while a
+returning view waited for Context, it reads the accepted position and sends
+no second POST. Study charges a retained Answer or Puzzle compatibility
+decision check to the same eight-entry allowance. The controlled predecessor
+probes observed a ninth distinct indexed identity on the old build. With the
+repair, an ordinary pass without retained work still scans up to eight.
