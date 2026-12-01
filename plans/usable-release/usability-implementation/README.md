@@ -120,7 +120,15 @@ and vendored tarball is
 | Background Study recovery | One visible wake could settle the eighth journal entry and strand a ninth. | Capped families continue through bounded pages, one delivery at a time. Completed families and inactive scopes stay idle. |
 | Opening save refusal | A newly submitted line that revisited a position reported a saved repertoire conflict with neither move. | Catalog identifies the earlier draft reply and both legal SAN values when available. It preserves the existing saved-repertoire response and rejects both without writes. |
 
-Release candidate `da9e2c050f39258771c9819df2a7fcc16ed7b87d` was built
+The first combined release review examined `da9e2c050f39258771c9819df2a7fcc16ed7b87d`
 against Tempo main `f33988c603d68846524a7329a5aac771541d58e7`. Its tree is
 `c0be42bd16935733ccaa1811cef743bf985d099a`. The existing [Tempo draft](https://github.com/tempo-v2/tempo/pull/188)
 records the review, qualification, and any subsequent pin change.
+
+The next reviewed candidate is `1190c890cfac1fd07692626cdbe7d86c1c209261`,
+tree `c8f3b1e81ea51be09b9dbd7c80d44aa362edadf3`. It retires an earlier
+empty Study response on fresh positive counts or a day change, and keeps
+Check again explicit. A generic one-move PGN still requires a solver choice
+after a format override. The corresponding hosted assessment test checks
+that fresh issuance includes arrival and settled Current omits only that
+presentation field. [Tempo #188](https://github.com/tempo-v2/tempo/pull/188)
