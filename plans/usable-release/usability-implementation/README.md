@@ -192,4 +192,23 @@ replay the original lost Start, hold Context in both arrival orders, remount
 with a physical request still unresolved, and open a pack while an independent
 receipt is pending. They also check the exact redirected move before unlocking,
 require explicit Retry after three consecutive decision changes, and verify
-that late catalog pagination cannot dispatch after navigation.
+that late catalog pagination cannot dispatch after navigation. Both Lean
+jobs passed on that candidate. [Hosted verification](https://github.com/tempo-v2/tempo/actions/runs/46738997635)
+
+Review of that candidate found that a foreground Start or Move could still
+bypass the delivery owner. The repair routes interactive Pack commands through
+the same selected lane as recovery. The durable Start receipt records its
+exact request with the accepted play before local journal cleanup. A returning
+Pack can adopt that play even if Context arrives after cleanup. Mounted probes
+held the original Start and Move through navigation and verified one physical
+POST, then verified the accepted play with delayed Context. A separate probe
+replayed twelve commands and observed zero abort listeners left on the active
+Pack request after settlement.
+
+The assembled candidate is `ff5ec7c16e5a1b6f47e0a0905820432f19903ca8`
+at tree `05aa0fd40b53d42cf59b01f336ccb393e128e14c`. The last Study repair
+shares the eight-entry allowance per command type across scans, explicit
+Retry and peer acknowledgement checks. The negative build examined 16
+Answer identities in one mounted pass. The repair continues unfinished
+scans and acknowledgements in later bounded passes. Failed commands still
+need explicit Retry. The focused cases cover both desktop and private mobile.
