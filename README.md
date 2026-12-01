@@ -38,8 +38,13 @@ and the README at the pinned Tempo revision. The
 
 ## Development checks
 
-For Lean, run `cargo test --locked`, `cargo clippy --locked --all-targets -- -D warnings`,
-and `npm --prefix ui run build` inside the Tempo checkout. The
+For Lean, `tools/check.sh` is the normal CI entry point in the Tempo checkout.
+It runs `cargo test --locked --workspace`, the UI production build and the Python
+checks. Include the `opening-study` crate when running focused Rust verification;
+the old seven-package scaffold checker does not cover Lean's current workspace.
+The ordinary CI job also runs the real-server opening browser and external
+assessment checks. Use
+`cargo clippy --locked --workspace --all-targets -- -D warnings` for linting. The
 [release ledger](plans/usable-release/STATE.md) records the applicable
 browser, migration and artifact checks. Historical components and checks
 are described in the workspace instructions.
