@@ -4,129 +4,6 @@
   "core_version": "0.2.6",
   "installed": {
     "artifact_hashes": {
-      "bin/tempo": "b652315c13c4a9205dfff02555dbd70b1a9b5219cf4b68355a2e62f9e2a08239",
-      "bin/tempo-tactic-worker": "968be5c8c6c5698eeb250a02d03c1e40fa1d50e957ef6a924aca02f21be342ab",
-      "ui/dist/assets/app.css": "a7cb66f290e3d0b159d8fe7fcf6974731b957c97123e98f8a1f1476207a82b54",
-      "ui/dist/assets/app.js": "95467b7b9f0b878ed1dd4e849041c7166c78f982aaa6bb686aa9d3600e335ab8",
-      "ui/dist/assets/bB-GT5SSGJP.svg": "a5d2ee9100f3b0b74beb3c95f88e3b43a46a790a00d41aa1db8ca9a0905568f1",
-      "ui/dist/assets/bK-675NAWJZ.svg": "d74cd8e5e49ca921e765c6c0c3a87ce7f5f437ca95bca44948b92771f7bdd65c",
-      "ui/dist/assets/bN-JOUYBUTG.svg": "f1f4e2a1eed37dd366b61b38f857ea8fd0b890b8f02215ceb99f0e710a7950fa",
-      "ui/dist/assets/bP-3PVWADTM.svg": "d0e48e03ec340c39e9fde73d0ae0c8b251d42a32c13381ad0664edce77ce7eb3",
-      "ui/dist/assets/bQ-PBUQEJQM.svg": "8ad433fa5876894ca03b9412e9e39b8d770e90bf1c59428ee8e06bf6bc472098",
-      "ui/dist/assets/bR-CBGYAKGK.svg": "32c8ae60d594e037839cb2f0815ee1739b58d1aea09b5df8b96fec62a6868884",
-      "ui/dist/assets/capture.mp3": "7158a77f3eb9a763fe723e9c9291819de8748444a1192d10383159fd8175709b",
-      "ui/dist/assets/castle.mp3": "da05719e6b3f0d04a2ac1a551e643ab14f4e840ae3b9410c0ea15ba4bcac5010",
-      "ui/dist/assets/check.mp3": "ef4764a74d19d0db1659e413e8afadc25f1e8cfba83a4a76e6e64f28f3077d52",
-      "ui/dist/assets/illegal.mp3": "3224eb7a6d93e52229ddcb49c62e584764d1474c123d25c91ecb2c74aa6291f9",
-      "ui/dist/assets/move-opponent.mp3": "0931855637e50e4edbc7916ec7a66cca2f0eee763e1c791ff774a9945517ea61",
-      "ui/dist/assets/move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
-      "ui/dist/assets/promote.mp3": "69219212aa2dce6031d6a641f8813779809bdff33562a8418d8e003eea465815",
-      "ui/dist/assets/wB-YLMC6FHU.svg": "b9db43162732aae75cd51b6f071185b000c514cd1b8a93a134bd8c6676351f9d",
-      "ui/dist/assets/wK-AUE64UFO.svg": "e1dc9b6358585210119b92c389551fc70fa6566316089b3eba017142153fd3f4",
-      "ui/dist/assets/wN-CSRTRN5I.svg": "25c6f4d7446b9f99d6b62239bf0cd0abcf2ebb902e96aa93a73b7816d8431b7d",
-      "ui/dist/assets/wP-63DUNQX4.svg": "0c77297b4870b95653edaf7514d3b8f36816d1a7f05c718f4c0f7f0dff016d50",
-      "ui/dist/assets/wQ-6YL7MNW5.svg": "b05f4b8902f333d4e7eeb5475af4c6015a91fb7fdd3266bdd0adc84ad1f7076c",
-      "ui/dist/assets/wR-IQNXS3HT.svg": "494fff9b13a24122b4fa6df1fd1070b0470a7cf8d603ac14f4290d00a149bec3",
-      "ui/dist/index.html": "710948f6fbceb940a713248dd1bedb6be16a6a4685d81991874464b848073a8c",
-      "ui/dist/private.html": "5c976765160e72e575214964c76c7b2900ed3a62e6bdc97a1759bb008aac1b58"
-    },
-    "assets": {
-      "index.html": "710948f6fbceb940a713248dd1bedb6be16a6a4685d81991874464b848073a8c",
-      "assets/app.js": "95467b7b9f0b878ed1dd4e849041c7166c78f982aaa6bb686aa9d3600e335ab8",
-      "assets/app.css": "a7cb66f290e3d0b159d8fe7fcf6974731b957c97123e98f8a1f1476207a82b54"
-    },
-    "binary_sha256": "b652315c13c4a9205dfff02555dbd70b1a9b5219cf4b68355a2e62f9e2a08239",
-    "board_audio_assets": {
-      "move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
-      "move-opponent.mp3": "0931855637e50e4edbc7916ec7a66cca2f0eee763e1c791ff774a9945517ea61",
-      "capture.mp3": "7158a77f3eb9a763fe723e9c9291819de8748444a1192d10383159fd8175709b",
-      "check.mp3": "ef4764a74d19d0db1659e413e8afadc25f1e8cfba83a4a76e6e64f28f3077d52",
-      "castle.mp3": "da05719e6b3f0d04a2ac1a551e643ab14f4e840ae3b9410c0ea15ba4bcac5010",
-      "promote.mp3": "69219212aa2dce6031d6a641f8813779809bdff33562a8418d8e003eea465815",
-      "illegal.mp3": "3224eb7a6d93e52229ddcb49c62e584764d1474c123d25c91ecb2c74aa6291f9"
-    },
-    "commit": "f33988c603d68846524a7329a5aac771541d58e7",
-    "coverage_model": {
-      "name": "Maia-3 5M",
-      "ratings": [
-        1500,
-        1500
-      ],
-      "weights_sha256": "ba14208b2992d85502f5fb501934abf6aaaeb355e9f3fdf90e326911f562524f"
-    },
-    "daily_queue_worker": {
-      "label": "com.tempo-v2.lean.daily-queue",
-      "release": "f33988c603d68846524a7329a5aac771541d58e7",
-      "verified_pid": 52117,
-      "binary_sha256": "b652315c13c4a9205dfff02555dbd70b1a9b5219cf4b68355a2e62f9e2a08239"
-    },
-    "lichess_catalog": {
-      "artifact_sha256": "eb116a0a08076e314a8edb820c9e77973094bcde6d3846b1864029e3921bec6c",
-      "revision": "8b16d5f9f9cbff2189afd8fe7cd193179220f58a4ec46b6f04b5b19390107bbc",
-      "packs": 1332,
-      "themes": 74,
-      "puzzles": 18214
-    },
-    "opening_order": {
-      "count": 7082,
-      "source_model": "Maia-2 Rapid",
-      "ratings": [
-        1500,
-        1500
-      ],
-      "weights_sha256": "65aae8465eed5e65df66a24ea7370715579f9e5435098d06fe18bdb1e267e997",
-      "rank_file_sha256": "2971b693085ddd7b7b4bac211074a0f8184a37c37e8b089ba6ae042039b8864c",
-      "rank_file": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261124-135304-after-gustafsson-part2-maia-order.json",
-      "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261124-135304-before-gustafsson-part2.sqlite3"
-    },
-    "preservation": {
-      "predecessor_tables": 86,
-      "predecessor_rows": 391058,
-      "retained_study_attempt": 1981
-    },
-    "previous_commit": "db589aec4cff94fa9a3359fdf818820d0a4e98e2",
-    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261201T195928.320453Z-before-managed-cutover/tempo.sqlite3",
-    "private_web": {
-      "origin": "https://andrews-macbook-air.tail925a84.ts.net:10000",
-      "listener": "127.0.0.1:41824",
-      "html_sha256": "5c976765160e72e575214964c76c7b2900ed3a62e6bdc97a1759bb008aac1b58"
-    },
-    "study_readback": {
-      "retained_attempt": 1981,
-      "observed_active_attempt": 1981
-    },
-    "tactic_worker": {
-      "label": "com.tempo-v2.lean.tactics",
-      "binary_sha256": "968be5c8c6c5698eeb250a02d03c1e40fa1d50e957ef6a924aca02f21be342ab",
-      "engine": "Stockfish 19 by the Stockfish developers (see AUTHORS file)",
-      "activation_counts": {
-        "kept": 1517,
-        "narrowed": 66,
-        "published": 26,
-        "rejected_unpublished": 9,
-        "removed": 719,
-        "retrying": 3,
-        "unresolved": 3
-      },
-      "verified_pid": 52115,
-      "release": "f33988c603d68846524a7329a5aac771541d58e7"
-    },
-    "verified_pid": 52113,
-    "inputs": {
-      "Cargo.lock": "25aefab0703e7ba7f89df7d80e83bf67cd5fd61982dc161b335ddc65814d8789",
-      "ui/package-lock.json": "b4a230a5a1fc55d0d6169c035cc7c72073a0b994bbff48b06184680673d2ab59",
-      "ui/vendor/tempo-v2-core-components-0.2.6.tgz": "fcdaa61872318a519bbc5761d6a14034d1c17c6dcd5aaf5a1eb9d3161490c685"
-    },
-    "reviewed_tree": "adb67d1c7627935cb7cf21147512138dafaefc82",
-    "sqlite_schema": 43,
-    "pull_request": "https://github.com/tempo-v2/tempo/pull/185",
-    "reviewed_head": "2049c24420f835341597a6b816205935be073204"
-  },
-  "candidate": {
-    "commit": "c9d03b8b2bd715c66607c640252821333fdfdfd5",
-    "reviewed_tree": "a6a7ebf9ad0f81b91e91ab008b7ca0c1ef6fc8ad",
-    "predecessor": "f33988c603d68846524a7329a5aac771541d58e7",
-    "artifacts": {
       "bin/tempo": "ebe7e4099375579d6663eeb51599d6c85a35eae829ef6d291138d02796d831c3",
       "bin/tempo-tactic-worker": "968be5c8c6c5698eeb250a02d03c1e40fa1d50e957ef6a924aca02f21be342ab",
       "ui/dist/assets/app.css": "a7cb66f290e3d0b159d8fe7fcf6974731b957c97123e98f8a1f1476207a82b54",
@@ -153,14 +30,99 @@
       "ui/dist/index.html": "e6a518cdc55111a6383f6e9ca086b81f6a9a17c8b70471dccbeb5c8d623d315f",
       "ui/dist/private.html": "75eeef6b26bef3a20ada69c226f17cf2f3ff5c1d04d83af126319aae504ca53e"
     },
-    "core_version": "0.2.6",
+    "assets": {
+      "index.html": "e6a518cdc55111a6383f6e9ca086b81f6a9a17c8b70471dccbeb5c8d623d315f",
+      "assets/app.js": "e1f01bf17b16c3d292d0b75af00cf4f11892a198413d7e2351a5d78820583837",
+      "assets/app.css": "a7cb66f290e3d0b159d8fe7fcf6974731b957c97123e98f8a1f1476207a82b54"
+    },
+    "binary_sha256": "ebe7e4099375579d6663eeb51599d6c85a35eae829ef6d291138d02796d831c3",
+    "board_audio_assets": {
+      "move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
+      "move-opponent.mp3": "0931855637e50e4edbc7916ec7a66cca2f0eee763e1c791ff774a9945517ea61",
+      "capture.mp3": "7158a77f3eb9a763fe723e9c9291819de8748444a1192d10383159fd8175709b",
+      "check.mp3": "ef4764a74d19d0db1659e413e8afadc25f1e8cfba83a4a76e6e64f28f3077d52",
+      "castle.mp3": "da05719e6b3f0d04a2ac1a551e643ab14f4e840ae3b9410c0ea15ba4bcac5010",
+      "promote.mp3": "69219212aa2dce6031d6a641f8813779809bdff33562a8418d8e003eea465815",
+      "illegal.mp3": "3224eb7a6d93e52229ddcb49c62e584764d1474c123d25c91ecb2c74aa6291f9"
+    },
+    "commit": "c9d03b8b2bd715c66607c640252821333fdfdfd5",
+    "coverage_model": {
+      "name": "Maia-3 5M",
+      "ratings": [
+        1500,
+        1500
+      ],
+      "weights_sha256": "ba14208b2992d85502f5fb501934abf6aaaeb355e9f3fdf90e326911f562524f"
+    },
+    "daily_queue_worker": {
+      "label": "com.tempo-v2.lean.daily-queue",
+      "release": "c9d03b8b2bd715c66607c640252821333fdfdfd5",
+      "verified_pid": 75824,
+      "binary_sha256": "ebe7e4099375579d6663eeb51599d6c85a35eae829ef6d291138d02796d831c3"
+    },
+    "lichess_catalog": {
+      "artifact_sha256": "eb116a0a08076e314a8edb820c9e77973094bcde6d3846b1864029e3921bec6c",
+      "revision": "8b16d5f9f9cbff2189afd8fe7cd193179220f58a4ec46b6f04b5b19390107bbc",
+      "packs": 1332,
+      "themes": 74,
+      "puzzles": 18214
+    },
+    "opening_order": {
+      "count": 7082,
+      "source_model": "Maia-2 Rapid",
+      "ratings": [
+        1500,
+        1500
+      ],
+      "weights_sha256": "65aae8465eed5e65df66a24ea7370715579f9e5435098d06fe18bdb1e267e997",
+      "rank_file_sha256": "2971b693085ddd7b7b4bac211074a0f8184a37c37e8b089ba6ae042039b8864c",
+      "rank_file": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261124-135304-after-gustafsson-part2-maia-order.json",
+      "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261124-135304-before-gustafsson-part2.sqlite3"
+    },
+    "preservation": {
+      "predecessor_tables": 88,
+      "predecessor_rows": 391387,
+      "retained_study_attempt": 1981
+    },
+    "previous_commit": "f33988c603d68846524a7329a5aac771541d58e7",
+    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261201T205128.411735Z-before-managed-cutover/tempo.sqlite3",
+    "private_web": {
+      "origin": "https://andrews-macbook-air.tail925a84.ts.net:10000",
+      "listener": "127.0.0.1:41824",
+      "html_sha256": "75eeef6b26bef3a20ada69c226f17cf2f3ff5c1d04d83af126319aae504ca53e"
+    },
+    "study_readback": {
+      "retained_attempt": 1981,
+      "observed_active_attempt": 1981
+    },
+    "tactic_worker": {
+      "label": "com.tempo-v2.lean.tactics",
+      "binary_sha256": "968be5c8c6c5698eeb250a02d03c1e40fa1d50e957ef6a924aca02f21be342ab",
+      "engine": "Stockfish 19 by the Stockfish developers (see AUTHORS file)",
+      "activation_counts": {
+        "kept": 1517,
+        "narrowed": 66,
+        "published": 26,
+        "rejected_unpublished": 9,
+        "removed": 719,
+        "retrying": 3,
+        "unresolved": 3
+      },
+      "verified_pid": 75822,
+      "release": "c9d03b8b2bd715c66607c640252821333fdfdfd5"
+    },
+    "verified_pid": 75820,
     "inputs": {
       "Cargo.lock": "25aefab0703e7ba7f89df7d80e83bf67cd5fd61982dc161b335ddc65814d8789",
       "ui/package-lock.json": "b4a230a5a1fc55d0d6169c035cc7c72073a0b994bbff48b06184680673d2ab59",
       "ui/vendor/tempo-v2-core-components-0.2.6.tgz": "fcdaa61872318a519bbc5761d6a14034d1c17c6dcd5aaf5a1eb9d3161490c685"
     },
-    "sqlite_schema": 43
+    "reviewed_tree": "a6a7ebf9ad0f81b91e91ab008b7ca0c1ef6fc8ad",
+    "sqlite_schema": 43,
+    "pull_request": "https://github.com/tempo-v2/tempo/pull/187",
+    "reviewed_head": "6af8c2b4433850c52b08d4b9a37b1993448ea1a2"
   },
+  "candidate": null,
   "predecessor_assembly": {
     "role": "One source manifest for the current review assembly and the separate running baseline",
     "components": {
