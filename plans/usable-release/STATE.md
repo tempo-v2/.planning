@@ -23,6 +23,38 @@ effects in memory. Candidate preparation verified canonical guidance digest
 against Planning, including integration revision
 `4c8b901ca0a728e0eb2d1c6c8ecc366b49250d0b`.
 
+## Installed opening board animation correction
+
+[Tempo #178](https://github.com/tempo-v2/tempo/pull/178) merged as
+`f19539bbd3ccf262f3ee405a3a713caa4bcd01d1` with independently reviewed tree
+`61d17a76bb91816ba6b474847b5cd93709a4ee03`. [Lean checks](https://github.com/tempo-v2/tempo/actions/runs/46698188586)
+passed the workspace and Python checks, the real-server opening and Study
+assessment journeys, Stockfish tactic import, Capture repair recovery, and
+91 mounted Chromium journeys with board audio qualification. The trajectory
+probe reproduced the destination flash and rewind in the prior PR #176
+bundle. The integrated build also held input when the glide preference
+changed during a move. The controlled live-preference variant advanced
+while the renderer still showed motion.
+
+[Planning pin](https://github.com/tempo-v2/.planning/pull/194) recorded the staged Core 0.2.6 artifacts.
+Managed activation rehearsed on a disposable database and retained the same
+schema 39, dataset, and 389,614 rows across
+83 predecessor tables. The verified stopped
+backup is `20261201T171019.975776Z-before-managed-cutover/tempo.sqlite3`. The Capture repair operation
+was outside this cutover and the four existing receipts were verified.
+
+The registered server and both workers ran the merged release. All 25
+staged hashes matched, the database passed integrity and foreign-key checks,
+and the Study queue was ready. Live desktop and authorized private web
+served matching HTML, JavaScript and CSS. Chromium and Playwright WebKit
+displayed the retained opening run 73 at revision 14 with its stored
+repertoire, White practice color and “Your move” with zero writes.
+
+The installed binary passed five desktop real-server opening journeys on
+disposable SQLite data. The installed UI passed normal, slow and automatic
+motion, the mid-glide setting change, and board-audio qualification in
+Chromium. The automatic trajectory also passed in Playwright WebKit on
+desktop and with a touch layout. Physical-iPhone acceptance is unverified.
 
 ## Captured puzzle start incident
 
@@ -284,7 +316,7 @@ staged artifacts. Managed start rehearsed the replacement and preserved
 the retained dataset and Study read-back matched the installed release.
 Physical iPhone behavior was not exercised.
 
-## Board motion settings candidate
+## Installed board motion settings
 
 [Tempo #180](https://github.com/tempo-v2/tempo/pull/180) at
 `0fa021a4198086560716ec6003b979a0662284ef` uses schema 39 and vendors Core 0.2.6
@@ -310,7 +342,16 @@ Both hosted Lean jobs passed. Tempo merged as
 `a70a83059b565adfbb09207586df74d67839c07f`. Astra cleared the
 revised managed preservation checks. The staged release rehearsed schema
 38 to 39, preserving 389,614 rows across 83 predecessor tables and
-opening run 73 at revision 14. Live activation is pending.
+opening run 73 at revision 14.
+
+[Planning #191](https://github.com/tempo-v2/.planning/pull/191) merged as
+`4c8b901ca0a728e0eb2d1c6c8ecc366b49250d0b` and pinned the managed
+cutover. The same 389,614 rows, 83 tables and opening run passed live
+preservation and read-back. Desktop and private settings both returned
+500 ms for the retained Slow preset. Verified all 25 artifacts, the
+registered service and its two workers, and retained Study identity.
+The stopped backup is
+`20261201T170048.808646Z-before-managed-cutover/tempo.sqlite3`.
 
 ## Installed opening Study playback speed
 
