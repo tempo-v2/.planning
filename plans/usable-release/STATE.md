@@ -1,5 +1,27 @@
 # Tempo V2 usable release
 
+## Installed shared Study and Drill board playback
+
+[Tempo #186](https://github.com/tempo-v2/tempo/pull/186) merged as
+`db589aec4cff94fa9a3359fdf818820d0a4e98e2` after fresh Astra review of
+`88eef967f7f578f430a6708175df5091b797651a`. The merged tree
+`e6619fb76ffb3fee0495290a5f03f01273bec27c` matches the reviewed tree.
+Both [hosted Lean checks](https://github.com/tempo-v2/tempo/actions/runs/46711078559)
+passed. [Planning #206](https://github.com/tempo-v2/.planning/pull/206)
+recorded the operation contract. [Planning artifact pin](https://github.com/tempo-v2/.planning/pull/210) recorded
+25 artifacts and three build inputs after managed rehearsal.
+
+Managed activation preserved 391,058 rows across 86 predecessor
+tables on schema 41 and retained the dataset and verified Study against the stopped backup and durable receipts. The verified stopped
+backup is `20261201T195010.359654Z-before-managed-cutover/tempo.sqlite3`. The registered server and both workers run the
+released artifacts with Core 0.2.6. Desktop asset hashes,
+the private web profile, and the installed Study readback verified.
+
+The staged release passed the real-server Drill journey on disposable
+data and the mounted Study trajectory in desktop and private-mobile Chromium.
+The live Drill picker loaded 4 repertoire choices
+and read the existing 125 ms opening pause without write requests.
+
 ## Installed review of similar repertoire positions
 
 [Tempo #184](https://github.com/tempo-v2/tempo/pull/184) merged as
