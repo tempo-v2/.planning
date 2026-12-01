@@ -94,7 +94,7 @@ class ManagedLeanTest(unittest.TestCase):
 
     def test_explicit_capture_repair_uses_verified_stopped_backup_and_observes_closed_attempt(self):
         with ExitStack() as stack:
-            manifest, mocked, workflow = self.repair_mocks(stack)
+            manifest, mocked, workflow = self.repair_mocks(stack, schema=42)
             closed = {**self.identity, "active": None}
 
             def command(*args, **kwargs):
@@ -115,7 +115,8 @@ class ManagedLeanTest(unittest.TestCase):
                                                         self.previous.hashes, closed)
             mocked["migrate"].assert_not_called()
         backup, = (self.installation.state / "backups").iterdir()
-        self.assertEqual(json.loads((backup / "repair-status.json").read_bytes())["phase"], "verified")
+        status = json.loads((backup / "repair-status.json").read_bytes())
+        self.assertEqual((status["phase"], status["schema"]), ("verified", 42))
         self.assertEqual(json.loads((backup / "repair-reply.json").read_bytes())[0]["corrected"], "target")
 
     def test_failed_capture_repair_delivery_preserves_possible_commits_and_restarts(self):
@@ -169,7 +170,7 @@ class ManagedLeanTest(unittest.TestCase):
         self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
 
     def test_supported_capture_repair_dry_run_rejects_stale_inputs_and_verifies_replay(self):
-        for schema in (39, 40, 41):
+        for schema in (39, 40, 41, 42):
             with self.subTest(schema=schema):
                 self.check_repair_replay(schema)
 
