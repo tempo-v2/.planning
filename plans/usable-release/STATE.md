@@ -1,5 +1,26 @@
 # Tempo V2 usable release
 
+## Installed repertoire line editing
+
+Tempo Lean runs commit `4a2cd49570ebcd231e276d963591b3eb273c5c43` on schema 44
+with Core Components 0.2.7. The merged tree `496c4e034f7ae398fa4e319f74bc14b6a0a4739c`
+matches the candidate that GPT-6.2 Astra reviewed at `858f068b9ec67fad0d9e76faef4005d7d98a5171`.
+The hosted checks passed. [Tempo #191](https://github.com/tempo-v2/tempo/pull/191)
+and [the qualification run](https://github.com/tempo-v2/tempo/actions/runs/46769200983).
+
+Managed rehearsal and stopped cutover preserved 391,556 rows across 88
+predecessor tables, including opening run 103 at revision 12 in its prompt
+phase. The stopped backup is `20261201T233127.328557Z-before-managed-cutover/tempo.sqlite3`.
+The registered dataset `0162a514fa332c8f7e0489c524244d77` matched that backup.
+All 25 staged artifact hashes and the server and both worker processes verified.
+[Planning #221](https://github.com/tempo-v2/.planning/pull/221) and
+[the release pin](https://github.com/tempo-v2/.planning/pull/224).
+
+In the installed desktop UI, a read-only browser opened Openings, selected
+Edit line on a saved line and cancelled. The editor displayed its move
+notation. The browser made seven reads and sent zero writes. Saves were
+qualified on disposable databases.
+
 ## Installed private mobile Drill
 
 [Tempo #190](https://github.com/tempo-v2/tempo/pull/190) merged and installed as `cfb162a7f1ca8fa38bd62aea339636ce9b17898f`
