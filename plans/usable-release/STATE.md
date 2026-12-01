@@ -68,8 +68,32 @@ and restarts the exact registered release if an interruption left it stopped.
 `4b7f3fce6f603aaf72dcc02ab2ef5c428fa4413e` with reviewed tree
 `717fd5264a44602da36b97b1be2546fe48c6ca64`. Hosted Lean checks, native
 Stockfish 19 qualification, both mounted browser journeys and independent
-source review passed. Managed activation and the explicit live repair remain
-pending.
+source review passed. The controlled wrong-start probe failed on the isolated
+copy and passed on the corrected source. [Planning #189](https://github.com/tempo-v2/.planning/pull/189)
+pinned the staged release.
+
+Managed start installed schema 38 on the same dataset and verified 389,282
+retained rows across 81 predecessor tables. The cutover backup is
+`20261201T133804.378055Z-before-managed-cutover/tempo.sqlite3`. The
+activation read-back retained active Study attempt 1934.
+
+The explicit managed repair applied the four manifest entries. The separate
+stopped backup and four repair receipts are in
+`20261201T133855.007800Z-before-capture-repair`. All four originals are
+retired and each corrected Catalog identity has its solver-first version.
+Study closed attempt 1934 without rating it. Queue removed its issued lease
+and the addressed pending obligation for the original from attempt 1922.
+Learning, attempts, Capture replies and fingerprints, immutable original
+versions, plays, and move receipts matched the stopped backup. Each new
+destination was unlearned at commit. Replaying the same sealed manifest
+verified the running service without taking another backup.
+
+The installed audit examined 53 authored rows. Nine were verified
+solver-first, four were the retired confirmed originals, one remained
+suspicious unresolved, and 39 were unavailable or inconclusive. The
+suspicious finding remains outside the repair manifest. Managed read-back
+verified desktop and private web artifacts, the registered server and both
+workers, dataset identity, and a ready Study queue.
 
 ## Installed shared Study feedback
 
