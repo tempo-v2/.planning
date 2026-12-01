@@ -280,8 +280,13 @@ and private readers observed the desktop-saved value. Thirty-four mounted
 Study feedback cases and ten real-server opening journeys passed. A disposable
 private listener on an alternate port confirmed browser glide persistence and
 shared opening pause through the mounted Settings and Study screens. The
-packed Core consumer passed against the exact vendored package. The candidate
-has not been merged, staged for managed cutover, or installed.
+packed Core consumer passed against the exact vendored package. Core merged as `aac2f073469c8643d9f5b5fd866332502eef35ad`.
+Both hosted Lean jobs passed. Tempo merged as
+`0313b5fe538c173cdfdbd0efaa3d4579d7450189`, with reviewed tree
+`a70a83059b565adfbb09207586df74d67839c07f`. Astra cleared the
+revised managed preservation checks. The staged release rehearsed schema
+38 to 39, preserving 389,614 rows across 83 predecessor tables and
+opening run 73 at revision 14. Live activation is pending.
 
 ## Installed opening Study playback speed
 
