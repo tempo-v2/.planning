@@ -529,8 +529,12 @@ change to the whole-book revision. The existing view immediately excludes
 older revisions. A separate worker owns one bounded turn at a time, seeks
 at most 12 retained rows per turn, and has a 15-second deadline including
 writer admission. It persists the addressed cue results and next cursor
-together against the captured revision. A failed turn retries on its own
-lane. Previously excluded or unchecked games are outside this refresh.
+together against the captured revision and cursor. Publication uses zero
+SQLite lock wait and checks the turn deadline and shutdown before commit.
+A failed turn retries on its own lane. The verifier marks an evaluated row
+only after it has checked its archived mainline. Schema 43 seeds that marker
+from the predecessor’s known completed outcomes. The refresh reads archived
+mainline, learner side and source date for each eligible row.
 The worker’s writes are limited to the cue projection and cursor. Its
 progress is independent of the automatic opening miss setting.
 
