@@ -1,5 +1,24 @@
 # Tempo V2 usable release
 
+## Drill release candidate
+
+[Tempo PR 181](https://github.com/tempo-v2/tempo/pull/181) publishes source
+`0cab735e509b3f78e01a10e78c6d4ca2d77327d6` for the Lean local application,
+schema 40 and Core Components 0.2.6. Its operation contract and managed upgrade
+support are in [Planning PR 193](https://github.com/tempo-v2/.planning/pull/193).
+The installed assembly continues to identify the merged release.
+
+The real-server board journey covers both colors, reveal, correction, automatic
+restart, a lost move response, and the introduced frontier. An isolated build
+using prepared Queue rows for eligibility played beyond that frontier and failed
+the mounted completion assertion. Replay with the corrected eligibility passed.
+The source grants Drill read access to addressed published facts and keeps session
+effects in memory. Candidate preparation verified canonical guidance digest
+`2e0022c9fb0e125b67546fee2ed92d6457e44983273e37d75ab709127a4bb699`
+against Planning, including integration revision
+`4c8b901ca0a728e0eb2d1c6c8ecc366b49250d0b`.
+
+
 ## Captured puzzle start incident
 
 The schema-37 managed release `e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e`
