@@ -52,9 +52,9 @@ rehearsal. Cleanup reaps the child before the rehearsal directory is removed.
 Only a successful rehearsal qualifies the candidate for managed cutover.
 Across schema 47, compare every original capture finding unchanged and verify
 the exact archived FEN keys and values against the disposable canonical replay.
-Across schema 50 to 51, require removal of only active opening queue projections
-withdrawn by an addressed saved reply replacement. Keep current catalog members
-and outstanding queue obligations.
+When upgrading schema 50, remove only active opening Queue projections absent
+from the current catalog in a repertoire and color with a saved replacement
+generation. Preserve every projection with outstanding pending or issued work.
 
 ## Optional view failures
 
