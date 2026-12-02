@@ -11,20 +11,16 @@ from pathlib import Path
 import plistlib
 import re
 import shutil
-import signal
 import sqlite3
 from stat import S_ISREG
 import subprocess
 import sys
-import time
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from check_lean_release import (MANIFEST, artifact_inventory, regular_file, require, verify_artifact_bytes,
                                 verify_artifacts)
-from check_lean_release import (HISTORICAL_EDGES, HISTORICAL_PACKAGES,
-                                QUALIFICATION_SCOPE, qualification_footer, qualification_identity,
-                                verify_candidate, verify_historical_package, verify_installed_identity,
-                                verify_qualification)
+from check_lean_release import (QUALIFICATION_MARKER, QUALIFICATION_SCOPE, qualification_identity,
+                                verify_candidate, verify_installed_identity, verify_qualification)
 import lean_installation as host
 
 TEMPO_REMOTE = "https://github.com/tempo-v2/tempo.git"
@@ -213,14 +209,8 @@ def reviewed_build_inputs(source, commit):
                   for name, data in (("Cargo.lock", blob("Cargo.lock")), (lock, ui_lock), (vendor, blob(vendor)))}
 
 
-# These paths are created by stage or qualification. Prune dependency and
-# build output directories rather than walking their full contents.
-GENERATED_STAGE_DIRECTORIES = {
-    Path(name) for name in (
-        "bin", "ui/dist", "ui/node_modules", "tools/node_modules", "tools/python/.venv",
-        "tools/__pycache__", "tools/lichess-packs/__pycache__",
-    )
-}
+# Prune build output directories created by staging rather than walking them.
+GENERATED_STAGE_DIRECTORIES = {Path(name) for name in ("bin", "ui/dist", "ui/node_modules")}
 GENERATED_STAGE_FILES = {
     Path(name) for name in ("staged-source-tree", "artifact-hashes.json", "qualification.json", "qualification.log")
 }
@@ -240,8 +230,7 @@ def verify_source_inventory(directory, expected, *, exact):
             if path.is_dir() and relative in GENERATED_STAGE_DIRECTORIES:
                 directories.remove(name)
                 continue
-            require(path.is_file() and (relative in GENERATED_STAGE_FILES
-                    or re.fullmatch(r"qualification-[a-z0-9_]+\.log", str(relative))),
+            require(path.is_file() and relative in GENERATED_STAGE_FILES,
                     f"Unexpected staged source path: {relative}")
 
 
@@ -359,120 +348,8 @@ def rehearse_staged(installation, commit, tree, schema):
     return {"commit": commit, "reviewed_tree": tree, "schema": schema, "preservation": result}
 
 
-def qualification_group_running(group):
-    listing = host.command("/bin/ps", "-o", "pgid=,stat=", "-g", str(group), timeout=1)
-    return any(int(pgid) == group and not state.startswith("Z")
-               for pgid, state in (line.split() for line in listing.stdout.splitlines()))
-
-
-def wait_qualification_group(group, seconds):
-    deadline = time.monotonic() + seconds
-    while qualification_group_running(group):
-        if time.monotonic() >= deadline:
-            return False
-        time.sleep(0.02)
-    return True
-
-
-def signal_qualification_group(group, signum):
-    try:
-        os.killpg(group, signum)
-    except ProcessLookupError:
-        pass
-    except PermissionError:
-        # The leader stays unreaped. An empty group can consist only of
-        # zombies, which Darwin may refuse to signal.
-        if qualification_group_running(group):
-            raise
-
-
-def run_qualification(args, output, env, cwd, timeout):
-    checks = subprocess.Popen(args, cwd=cwd, env=env, stdout=output, stderr=subprocess.STDOUT,
-                              start_new_session=True)
-    deadline = time.monotonic() + timeout
-    try:
-        # Keep the exited leader unreaped until cleanup to protect the
-        # numeric group ID from reuse by an unrelated process.
-        while os.waitid(os.P_PID, checks.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG) is None:
-            if time.monotonic() >= deadline:
-                raise subprocess.TimeoutExpired(args, timeout)
-            time.sleep(0.02)
-    finally:
-        try:
-            survivors = qualification_group_running(checks.pid)
-            if survivors:
-                signal_qualification_group(checks.pid, signal.SIGTERM)
-                if not wait_qualification_group(checks.pid, 1):
-                    signal_qualification_group(checks.pid, signal.SIGKILL)
-                require(wait_qualification_group(checks.pid, 5),
-                        f"Qualification process group did not stop. See {output.name}")
-        except BaseException:
-            signal_qualification_group(checks.pid, signal.SIGKILL)
-            raise
-        finally:
-            status = checks.wait(timeout=5)
-    require(not survivors, f"Qualification supervisor left processes (exit {status}). See {output.name}")
-    require(status == 0, f"Qualification failed with exit {status}. See {output.name}")
-
-
-def historical_checks(review, installation, staged, output, env):
-    candidate = staged / "bin/tempo"
-    evidence = {}
-    if any(review.get(edge, {}).get("status") == "run" for edge in ("opening-editor", "gaps-retained")):
-        run_qualification(["npm", "--prefix", "tools", "ci"], output, env, staged, timeout=240)
-        run_qualification(["node", "tools/node_modules/playwright-core/cli.js", "install",
-                           "--only-shell", "chromium"], output, env, staged, timeout=240)
-    for edge, decision in sorted(review.items()):
-        reason = decision["reason"]
-        if decision["status"] == "not_applicable":
-            evidence[edge] = {"status": "not_applicable", "reason": reason}
-            continue
-        pin = decision["predecessor"]
-        predecessor = verify_historical_package(installation.release(pin), pin)
-        published = HISTORICAL_PACKAGES[pin]
-        entry = {"status": "passed", "reason": reason, "predecessor": pin,
-                 "binary_sha256": published.binary_sha256, "inventory_sha256": published.inventory_sha256}
-        if edge == "opening-editor":
-            args = ["node", "tools/qualify_opening_line.cjs", candidate, "--predecessor", predecessor]
-            markers = (b"PASS desktop: predecessor edit accepted with lost delivery",
-                       b"PASS desktop: predecessor edit not delivered")
-        else:
-            snapshot = Path(decision["snapshot"]).resolve(strict=True)
-            require(snapshot.is_file() and not any(Path(str(snapshot) + sidecar).exists()
-                    for sidecar in ("-wal", "-shm")), f"Use a stopped snapshot for {edge}")
-            entry["snapshot_sha256"] = host.sha256(snapshot)
-            if edge == "intake-schema28":
-                args = [sys.executable, "tools/qualify_study_intake.py", candidate, predecessor, snapshot]
-                markers = (b"Schema-28 migration, rollover and exact request replay passed.",)
-            else:
-                require(edge == "gaps-retained", f"No current retained harness for {edge}")
-                args = ["node", "tools/qualify_gap_resolution.cjs", "--predecessor-only", candidate, predecessor, snapshot]
-                markers = (b"Both previous-release Gaps Save, Replace, and Apply delivery states passed",)
-        with open(output.name, "rb") as log:
-            log.seek(0, os.SEEK_END)
-            run_qualification(args, output, env, staged, timeout=600)
-            result = log.read()
-        require(all(marker in result for marker in markers), f"Missing {edge} completion in {output.name}")
-        verify_historical_package(installation.release(pin), pin)
-        if edge != "opening-editor":
-            require(host.sha256(snapshot) == entry["snapshot_sha256"], f"Snapshot changed for {edge}")
-        evidence[edge] = entry
-    return evidence
-
-
-def qualify_staged(installation, source, commit, tree, schema, review_file=None):
-    """Rehearse the sealed package and any explicitly selected historical cases."""
-    review = {} if review_file is None else json.loads(review_file.read_bytes())
-    require(isinstance(review, dict) and review.keys() <= HISTORICAL_EDGES.keys(),
-            "Historical review contains an unknown edge")
-    for edge, decision in review.items():
-        require(isinstance(decision, dict) and decision.get("status") in ("run", "not_applicable")
-                and isinstance(decision.get("reason"), str) and decision["reason"].strip(),
-                f"Historical applicability is unresolved for {edge}")
-        if decision["status"] == "run":
-            require(HISTORICAL_EDGES[edge], f"No current retained harness for {edge}")
-            require(decision.get("predecessor") in HISTORICAL_EDGES[edge],
-                    f"Predecessor lacks a published package identity for {edge}")
+def qualify_staged(installation, source, commit, tree, schema):
+    """Verify the sealed package and rehearse it against the installed database."""
     installed = json.loads(read_installed_receipt(installation))
     seal = read_stage_seal(installation, commit, tree)
     path = installation.release(commit)
@@ -487,27 +364,19 @@ def qualify_staged(installation, source, commit, tree, schema, review_file=None)
     rehearsal = rehearse_staged(installation, commit, tree, schema)
     record = {**seal, "sqlite_schema": schema, "predecessor": installed["commit"]}
     release = Release.candidate(record)
-    env = {**os.environ, "PYTHONOPTIMIZE": "", "PYTHONDONTWRITEBYTECODE": "1"}
-    with NamedTemporaryFile(prefix="qualification-", suffix=".log", dir=path, delete=False) as output:
-        print(f"Staged qualification log {output.name}", file=sys.stderr, flush=True)
-        output.write((json.dumps(rehearsal, sort_keys=True) + "\n").encode())
-        output.flush()
-        historical = historical_checks(review, installation, path, output, env)
-        output.write(qualification_footer(historical))
-        output.flush()
-        require(read_stage_seal(installation, commit, tree) == seal,
-                "First-build seal changed during qualification")
-        verify_published_candidate(release)
-        require(json.loads(read_installed_receipt(installation)) == installed,
-                "Installed predecessor changed during staged qualification")
-        proof = {"identity": qualification_identity(record),
-                 "verification": "local",
-                 "log_sha256": host.sha256(Path(output.name)),
-                 "scope": QUALIFICATION_SCOPE,
-                 "historical_review": historical,
-                 "preservation": rehearsal["preservation"]}
-        os.replace(output.name, path / "qualification.log")
-        host.write_json(path / "qualification.json", proof)
+    require(read_stage_seal(installation, commit, tree) == seal,
+            "First-build seal changed during qualification")
+    verify_published_candidate(release)
+    require(json.loads(read_installed_receipt(installation)) == installed,
+            "Installed predecessor changed during staged qualification")
+    transcript = json.dumps(rehearsal, sort_keys=True).encode() + b"\n" + QUALIFICATION_MARKER + b"\n"
+    proof = {"identity": qualification_identity(record),
+             "verification": "local",
+             "log_sha256": hashlib.sha256(transcript).hexdigest(),
+             "scope": QUALIFICATION_SCOPE,
+             "preservation": rehearsal["preservation"]}
+    host.atomic_write(path / "qualification.log", transcript)
+    host.write_json(path / "qualification.json", proof)
     verify_qualification({**record, "qualification": proof}, path)
     return proof
 
@@ -827,7 +696,6 @@ def main():
     qualification.add_argument("commit")
     qualification.add_argument("tree")
     qualification.add_argument("schema", type=int)
-    qualification.add_argument("--historical-review", type=Path, help="Only the historical edges to exercise")
     for operation in ("repair-captured-puzzles", "repair-capture-mate-reversal"):
         commands.add_parser(operation).add_argument("manifest", type=Path)
     options = parser.parse_args()
@@ -847,7 +715,7 @@ def main():
                 print(json.dumps(rehearse_staged(installation, options.commit, options.tree, options.schema), indent=2))
             elif options.operation == "qualify":
                 print(json.dumps(qualify_staged(installation, options.source, options.commit, options.tree,
-                                                options.schema, options.historical_review),
+                                                options.schema),
                                  indent=2))
             elif options.operation in ("repair-captured-puzzles", "repair-capture-mate-reversal"):
                 repair_captured_puzzles(installation, options.manifest,

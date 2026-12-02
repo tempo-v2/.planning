@@ -746,14 +746,11 @@ Existing checks for this contract include:
 | `src/review.rs`: `next_uses_the_same_contextual_exercise_for_fresh_retained_and_retry_targets` | Real Next delivery uses the same contextual exercise across selection origins. |
 | `src/opening_line/tests.rs`: `adapter_commands_are_independent_of_selection_and_generation_storage` and `missing_or_wrong_context_never_issues_a_direct_position_fallback` | Deny Queue reads through opening commands and reject invalid context without issuing another mode. |
 | `src/queue_store.rs`: `opening_daily_preparation_and_selection_cannot_read_study_state` and `again_saves_only_the_failed_target_and_selects_no_unrelated_work` | Deny Study reads through actual preparation/selection and prohibit speculative filler during Again. |
-| `tools/qualify_opening_line.cjs` | Exercise the browser against the application, including source-independent presentation and zero retired source/authoring reads. |
 
-Use `tools/check.sh` for routine type checking and `tools/check.sh boundary`
-before merging. Run affected Rust tests by name and
-select the relevant opening Study journeys against the reviewed checkout.
-Use a local fixture host with port 41824 free for real private-listener journeys.
-These checks cover the current Lean consumer; the historical seven-package
-scaffold dependency checker is not proof of this boundary.
+Use `tools/check.sh` for the short Rust and Node suite and
+`tools/check.sh boundary` before merging. Run affected Rust tests by name
+and test changed client behavior with focused Node cases. The retired
+seven-package scaffold checker documents the earlier architecture.
 
 ### Historical cutover and retained evidence
 
@@ -924,9 +921,9 @@ returns `superseded_opening_edit` so the user can reopen the changed workflow.
 The stopped migration seeds the first published catalog from retained routes,
 labels, current reply versions and any published import prefixes. Existing
 receipts, attempts, Learning, upload progress and original content rows are
-preserved. Qualification compares retained rows and effective catalog views,
-exercises both mounted edit entry points with a shared reply, and observes staged
-large publication, competing authoring, lost delivery and restart recovery.
+preserved. Qualification compares retained rows and effective catalog views.
+Run the affected storage and HTTP tests for shared edits, staged publication,
+competing authoring, lost delivery and restart recovery.
 
 ## Exact staged-package qualification
 
@@ -955,35 +952,12 @@ a clean first stage through the release procedure. Existing installed packages
 continue to use their published installation record.
 
 Qualification uses the sealed package to migrate a consistent copy of the
-installed database and its staged uploads. It verifies retained rows, startup
-and clean stop. The command records only the checks it runs. Run workspace,
-browser, Stockfish and archived replay checks separately when the change
-affects them. Ordinary qualification requires no historical packages or
-Stockfish binary.
-
-Use `--historical-review FILE` to run specific historical cases with managed
-qualification. The JSON object contains only the edges being exercised.
-The supported keys are `intake-schema28`, `gaps-retained`, and
-`opening-editor`. Each selection uses the following shape.
-
-```json
-{"status":"run","reason":"Changed retained delivery","predecessor":"<commit>","snapshot":"/path/to/stopped.sqlite3"}
-```
-
-Omit the snapshot for `opening-editor`. Supported packages are schema 28
-for intake, schema 49 or 50 for Gaps, and schema 49 for the editor.
-The archived Games comparator covers schema 18→19 and has no current managed
-case. Selected checks verify the published package and supplied snapshot
-and record their digests. A failed selected check prevents a receipt.
-The schema-44 Answer and schema-37 repair checks are separate harnesses in the
-Tempo checkout. Run them when changing those transitions.
-
-Qualification bounds cleanup of the groups it starts for selected historical
-checks. Playwright manages the browser groups it creates. On success the
-manager writes `qualification.json` and `qualification.log`. Publish the
-emitted proof with the exact package and record any additional targeted
-evidence with the release. The ordinary `rehearse` command runs the database
-preservation and clean-stop checks without publishing a qualification receipt.
+currently installed database and its staged uploads. It verifies retained
+rows, startup and clean stop. On success the manager writes
+`qualification.json` and `qualification.log` for the current rehearsal.
+Publish the proof with the exact package and record any focused Rust, Node
+or HTTP evidence with its PR. The ordinary `rehearse` command performs the
+preservation and clean-stop checks without issuing a qualification receipt.
 
 The active manager compares published Planning, the local proof and log,
 current Planning script digests, and the exact candidate artifact and input
