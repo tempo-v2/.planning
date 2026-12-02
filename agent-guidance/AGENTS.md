@@ -92,7 +92,7 @@ Use deterministic limits from the operation contract: forbidden calls/reads equa
 
 Run the smallest meaningful component/consumer/persistence checks for the change. Test races, replay and failure rollback at actual storage/protocol boundaries where affected. Do not count a fixture demo, unchanged stamp, test total or import graph as proof of another operation. Execute a controlled negative probe showing the regression fails when the original forbidden dependency is reintroduced, then restore the source and rerun the passing check. A claim that the test should fail is insufficient.
 
-Use the active runtime's actual CI entry point and include its domain crates and real storage consumers. Boundary checks belong in the normal required verification path, not an opt-in suite. Name the allowed capabilities and read/write set; a blacklist of old table or symbol names alone is incomplete. Review new fields and paths against that permitted set. A scaffold-era dependency check or matching AGENTS digest proves only what that check actually covers. Never claim it establishes the current runtime's behavioral independence.
+Use the active runtime's documented local verification entry point and include its domain crates and real storage consumers. Boundary checks belong in the normal required verification path, not an opt-in suite. Name the allowed capabilities and read/write set; a blacklist of old table or symbol names alone is incomplete. Review new fields and paths against that permitted set. A scaffold-era dependency check or matching AGENTS digest proves only what that check actually covers. Never claim it establishes the current runtime's behavioral independence.
 
 ### Every PR must demonstrate its architecture
 
