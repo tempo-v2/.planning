@@ -1051,6 +1051,99 @@ class ManagedLeanTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, failure):
                     host.compare_database(before, broken, 44)
 
+    def test_schema46_fills_only_missing_capture_positions(self):
+        before = self.workspace / "schema45.sqlite3"
+        after = self.workspace / "schema46.sqlite3"
+        with closing(sqlite3.connect(before)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=45;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES ('retained');
+                CREATE TABLE study(singleton INTEGER PRIMARY KEY,active INTEGER);
+                INSERT INTO study VALUES (1,NULL);
+                CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
+                CREATE TABLE opening_session_run(id INTEGER,state TEXT);
+                CREATE TABLE missed_captures(
+                    game_id TEXT, ply INTEGER, position_id TEXT, played_move TEXT,
+                    captures TEXT, fen TEXT, detector_version INTEGER,
+                    PRIMARY KEY(game_id,ply,detector_version));
+                INSERT INTO missed_captures VALUES
+                    ('game',0,'position','a2a3','["a2b3"]',NULL,1),
+                    ('game',0,'position','a2a3','["a2b3"]','retained fen',2);
+            """)
+        def migrate(binary, database):
+            with closing(sqlite3.connect(database)) as db, db:
+                db.executescript("""
+                    PRAGMA user_version=46;
+                    UPDATE missed_captures SET fen='4k3/8/8/8/8/1p6/P7/4K3 w - - 0 1'
+                    WHERE detector_version=1;
+                """)
+
+        with patch.object(host, "migrate", side_effect=migrate) as migration:
+            capture_fens = host.expected_capture_fens(self.new, before, 46)
+            binary, reference = migration.call_args.args
+            self.assertEqual(binary, self.new)
+            self.assertNotEqual(reference, before)
+            self.assertFalse(reference.exists())
+            self.assertEqual(host.identity(before)["schema"], 45)
+        self.assertEqual(capture_fens, {("game", 0, 1): "4k3/8/8/8/8/1p6/P7/4K3 w - - 0 1"})
+        host.sqlite_backup(before, after)
+        migrate(self.new, after)
+        self.assertEqual(host.compare_database(before, after, 46, capture_fens=capture_fens)["predecessor_rows"], 4)
+        for unexpected in (None, {}, {**capture_fens, ("other", 0, 1): next(iter(capture_fens.values()))}):
+            with self.assertRaisesRegex(ValueError, "Canonical capture FENs differ"):
+                host.compare_database(before, after, 46, capture_fens=unexpected)
+        cases = [
+            ("UPDATE missed_captures SET fen=NULL WHERE detector_version=1", "Canonical capture FENs differ"),
+            ("UPDATE missed_captures SET fen='invalid' WHERE detector_version=1", "Canonical capture FENs differ"),
+            ("UPDATE missed_captures SET fen='4k3/8/8/8/8/8/P7/4K3 w - - 0 1' "
+             "WHERE detector_version=1", "Canonical capture FENs differ"),
+            ("UPDATE missed_captures SET fen='4k3/8/8/8/8/1p6/P7/4K3 w - - 8 3' "
+             "WHERE detector_version=1", "Canonical capture FENs differ"),
+            ("UPDATE missed_captures SET fen='changed' WHERE detector_version=2", "Retained rows differ"),
+            ("UPDATE missed_captures SET played_move='a2a4' WHERE detector_version=1", "Retained rows differ"),
+            ("UPDATE missed_captures SET position_id='other' WHERE detector_version=1", "Retained rows differ"),
+            ("UPDATE missed_captures SET captures='[]' WHERE detector_version=1", "Retained rows differ"),
+            ("UPDATE missed_captures SET detector_version=3 WHERE detector_version=1", "Retained rows differ"),
+            ("DELETE FROM missed_captures WHERE detector_version=1", "Retained rows differ"),
+            ("INSERT INTO missed_captures SELECT game_id,ply,position_id,played_move,captures,fen,3 "
+             "FROM missed_captures WHERE detector_version=1", "Retained rows differ"),
+        ]
+        for mutation, failure in cases:
+            with self.subTest(mutation=mutation), TemporaryDirectory(dir=self.workspace) as directory:
+                broken = Path(directory) / "broken.sqlite3"
+                host.sqlite_backup(after, broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.executescript(mutation)
+                with self.assertRaisesRegex(ValueError, failure):
+                    host.compare_database(before, broken, 46, capture_fens=capture_fens)
+        with closing(sqlite3.connect(before)) as db, db:
+            db.execute("PRAGMA user_version=46")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in missed_captures"):
+            host.compare_database(before, after, 46)
+
+    def test_schema46_cutover_carries_stopped_backup_expectation_into_rollback(self):
+        self.previous = replace(self.previous, schema=45)
+        self.candidate = replace(self.candidate, schema=46)
+        self.identity["schema"] = 45
+        capture_fens = {("game", 0, 1): "4k3/8/8/8/8/1p6/P7/4K3 w - - 0 1"}
+        with ExitStack() as stack:
+            mocks = self.cutover_mocks(stack)
+            expectation = stack.enter_context(patch.object(host, "expected_capture_fens", return_value=capture_fens))
+            verification = ValueError("Canonical capture FENs differ")
+            mocks["compare_database"].side_effect = [{"predecessor_rows": 24}, verification]
+            with self.assertRaisesRegex(ValueError, "Canonical capture FENs differ"):
+                self.cutover()
+            backup, = (self.installation.state / "backups").iterdir()
+            saved = backup / "tempo.sqlite3"
+            expectation.assert_called_once_with(self.new / "bin/tempo", saved, 46)
+            self.assertEqual(mocks["compare_database"].call_args,
+                             call(saved, self.installation.database, 46, capture_fens=capture_fens))
+            mocks["restore"].assert_called_once_with(self.installation, saved, backup / "failed-migration",
+                                                     None, 46, capture_fens=capture_fens)
+            mocks["boot"].assert_called_once_with(self.installation)
+
     def test_schema42_cutover_requires_exact_retained_answer_archive(self):
         before = self.workspace / "schema39.sqlite3"
         after = self.workspace / "schema42.sqlite3"

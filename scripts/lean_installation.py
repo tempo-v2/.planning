@@ -15,7 +15,7 @@ import socket
 import sqlite3
 from stat import S_ISREG
 import subprocess
-from tempfile import NamedTemporaryFile, TemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory, TemporaryFile
 import time
 
 from check_lean_release import regular_file, require
@@ -321,7 +321,26 @@ def check_initial_line_membership(db):
     require(invalid is None, "Schema 44 indexed a reply outside the saved line's repertoire or color")
 
 
-def compare_database(before, after, schema):
+def preserved_capture_rows(columns):
+    # Mask only the newly derived field on an existing detector row.
+    joined = ("FROM main.missed_captures m LEFT JOIN predecessor.missed_captures p "
+              "USING(game_id,ply,detector_version)")
+    recovered = "p.game_id IS NOT NULL AND p.fen IS NULL"
+    retained = [f"CASE WHEN {recovered} THEN NULL ELSE m.{column} END" if column == '"fen"'
+                else f"m.{column}" for column in columns]
+    return f"SELECT {', '.join(retained)} {joined}"
+
+
+def recovered_capture_fens(db):
+    return {(game, ply, version): fen for game, ply, version, fen in db.execute("""
+        SELECT p.game_id,p.ply,p.detector_version,m.fen
+        FROM predecessor.missed_captures p
+        LEFT JOIN main.missed_captures m USING(game_id,ply,detector_version)
+        WHERE p.fen IS NULL
+    """)}
+
+
+def compare_database(before, after, schema, *, capture_fens=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
     require(identity(after) == expected, "Migration changed dataset or active Study identity")
@@ -375,6 +394,9 @@ def compare_database(before, after, schema):
                 retained = ("SELECT singleton, CASE speed WHEN 'normal' THEN 100 WHEN 'slow' THEN 500 "
                             "WHEN 'very_slow' THEN 750 END FROM predecessor.opening_playback")
                 new = "SELECT singleton, delay_ms FROM main.opening_playback"
+            captures_recovered = name == "missed_captures" and predecessor["schema"] < 46 <= schema
+            if captures_recovered:
+                new = preserved_capture_rows(quoted)
             if 23 <= predecessor["schema"] < 30 <= schema:
                 # Schema 30 adds only the exact full-line bindings and routes
                 # addressable by accepted Capture receipts.
@@ -393,6 +415,10 @@ def compare_database(before, after, schema):
                 if name in capture_rows:
                     retained = f"{old} UNION {capture_rows[name]}"
             equal_rows(db, retained, new, name)
+            if captures_recovered:
+                require(capture_fens is not None and recovered_capture_fens(db) == capture_fens
+                        and all(isinstance(fen, str) and fen for fen in capture_fens.values()),
+                        "Canonical capture FENs differ from the disposable migration")
             rows, = db.execute(f"SELECT count(*) FROM ({old})").fetchone()
             require(db.execute(f"SELECT count(*) FROM ({new})").fetchone()
                     == db.execute(f"SELECT count(*) FROM ({retained})").fetchone(),
@@ -505,16 +531,31 @@ def migrate(binary, database):
     command(binary, "migrate-games", database, timeout=120)
 
 
+def expected_capture_fens(binary, before, schema):
+    expected = migration_identity(before, schema)
+    with TemporaryDirectory(prefix="tl-", dir="/tmp") as directory:
+        reference = Path(directory).resolve() / "reference.sqlite3"
+        sqlite_backup(before, reference)
+        enable_wal(reference)
+        migrate(binary, reference)
+        require(identity(reference) == expected, "Capture verification migration changed dataset or Study identity")
+        with closing(read_db(reference)) as db:
+            db.execute("ATTACH DATABASE ? AS predecessor", (before.as_uri() + "?mode=ro",))
+            return recovered_capture_fens(db)
+
+
 def rehearse(installation, binary, schema, directory):
     before = directory / "before.sqlite3"
     trial = directory / "trial.sqlite3"
     rehearsal_backup(installation.database, before, trial.with_suffix(".uploads"))
+    capture_fens = expected_capture_fens(binary, before, schema) if identity(before)["schema"] < 46 <= schema else None
     sqlite_backup(before, trial)
     enable_wal(trial)
     migrate(binary, trial)
-    result = compare_database(before, trial, schema)
+    result = compare_database(before, trial, schema, capture_fens=capture_fens)
     migrate(binary, trial)
-    require(compare_database(before, trial, schema) == result, "Repeated migration did not preserve the snapshot")
+    require(compare_database(before, trial, schema, capture_fens=capture_fens) == result,
+            "Repeated migration did not preserve the snapshot")
     expected = identity(trial)
     local_env = {key: value for key, value in os.environ.items()
                  if key not in ("TEMPO_LEAN_WEB_ORIGIN", "TEMPO_LEAN_WEB_TAILSCALE_LOGIN")}
@@ -547,7 +588,7 @@ def rehearse(installation, binary, schema, directory):
     return result
 
 
-def restore(installation, saved, evidence, expected_uploads, upgraded_schema):
+def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *, capture_fens=None):
     database = regular_file(installation.state, installation.database.name)
     fd = os.open(database.with_suffix(".worker.lock"), os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "w") as lock:
@@ -562,7 +603,7 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema):
             # A failed atomic migration left the predecessor in place.
             return
         require(current["schema"] == upgraded_schema, "The stopped Lean database has an unexpected schema")
-        compare_database(saved, database, upgraded_schema)
+        compare_database(saved, database, upgraded_schema, capture_fens=capture_fens)
 
         uploads = database.with_suffix(".uploads")
         saved_uploads = saved.with_suffix(".uploads")
