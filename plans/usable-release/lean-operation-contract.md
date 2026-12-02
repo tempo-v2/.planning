@@ -22,7 +22,7 @@ The [daily Study queue contract](lean-daily-queue.md) supersedes the prior selec
 | Answer | Study validates dataset, issued identity and immutable submission. Chess grades the issued moves. Learning computes FSRS. Queue saves a failed target's pending obligation and spacing draw through the application transaction. | Store atomically accepts the assessment, Learning effect, exact receipt and applicable Queue effect. Again selects and charges no unrelated cards. An issued answer remains acceptable while daily preparation is stale; a later Next may return Preparing. Exact replay has zero new effects and precedes current-state checks. |
 | Prepared membership | Store captures the revision and owns publication. Queue owns ordering. Use card identity, kind, active status, due or unseen state, saved rank and reservations. | Apply addressed deltas in the original mutation. Initial seeding and its cursor commit together in turns of at most 128 affected rows. While seeding, every authoritative mutation updates its addressed entry in the same transaction, including inserts behind the cursor. Only an exhausted cursor may mark the queue ready. Any future builder that computes from an independent snapshot must fence publication against that snapshot’s original revision. Never use stale membership to issue new work. Use exact Lean due times, with no new calendar or review policy. |
 | Games | Provider adapters supply normalized games. Runner owns checkpoints and retries. Scanner returns versioned observations, and Tactics publishes puzzles through its existing intake. | Archive acceptance, scanning and publication have separate durable progress and retry. Status reads never advance jobs. No provider, scan or optional enrichment gates Study acceptance or issuance. |
-| Content and settings | Chess validates submitted content. Openings owns the repertoire destination, position and one-active-reply rule. Settings saves one authoritative value per preference. | Ordinary online content saves that would change more than 128 rows reject atomically. Openings owns authoring, including the explicit desktop Study shortcut to the same bounded editor. Study has no engine-review path. Settings and catalog mutations update only their addressed facts and affected projection. Large Games uploads retain the 64 MiB limit and run in bounded, resumable batches. |
+| Content and settings | Chess validates submitted content. Openings owns the repertoire destination, position and one-active-reply rule. Settings saves one authoritative value per preference. | Ordinary online content saves that would change more than 128 rows reject atomically. Openings owns authoring, including the explicit desktop Study shortcut to the repertoire reply editor and its bounded publication operation. Study has no engine-review path. Settings and catalog mutations update only their addressed facts and affected projection. Large Games uploads retain the 64 MiB limit and run in bounded, resumable batches. |
 
 The runtime has one write connection, at most eight waiting proposals, two seconds to enter execution, and at most four foreground turns ahead of a waiting background apply. A claimed proposal can finish after a disconnect. Parse, network, ranking, and scanning run outside write transactions. Offline writers acquire the same exclusive database lock as the service. Ordinary JSON uses the 16 KiB budget. Deliberate PGN inputs have a separate bounded path. Online applies count all affected rows, including projection changes.
 
@@ -758,31 +758,65 @@ sets the visual direction. Keep the existing accepted operations and receipts.
 | Add a line and explain a conflict, Openings and Chess | Use exact selected repertoire and practice color, and the saved and proposed replies at the refused position. A conflicting reply stays a rejection and may include the two moves in legal SAN. An earlier conflicting reply within the submitted line is identified as such. Ambiguous or unavailable moves are omitted. | Reuse the addressed save query and existing online write bound. No Study or Learning reads, extra write, replacement or engine call on rejection. Supported replacements keep their existing preview and confirmation path. |
 | Board mount and keyboard selection, Core | Render the supplied position on its first frame. Opted-in callers use orientation-aware arrows and existing square selection to move. The caller still supplies legal destinations and decides promotion. Choosing the resulting piece requires a new selection after the chooser opens. | Local presentation only. Retain the renderer's identity and revision fence, lock and readonly checks, and pending-input cancellation. No initial glide, command or cue. Accepted local moves still use the existing callbacks. |
 
-### Edit one saved repertoire line
+### Replace a repertoire reply
 
-Openings owns a confirmed edit to the selected authored line. Its inputs are
-the captured dataset, line identity, repertoire line revision and proposed
-canonical moves. Chess validates the moves against the line’s saved starting
-position. Preserve the repertoire, practice color, authored name and moves
-before the continuation start. Another line’s shared reply must remain
-available. Reject a conflicting reply or a stale basis without applying any
-part of the edit. The browser may discard an unconfirmed draft. Confirmation
-journals the command for exact retry after a lost response or browser restart.
+Openings owns one learner reply for each canonical position in a repertoire.
+Desktop Study exposes the issued reply reference after Teach or correction
+has disclosed it. The explicit Edit action asks Openings for one representative
+current saved route and its ply. Multiple routes are ordinary support for the
+same reply. Saved lines may open the editor directly. The editor shows the
+replacement as the final move, and Save authorizes the full repertoire change.
 
-The atomic transaction archives the replaced route, publishes the edited
-route, retires unsupported replies through their owners and commits the
-receipt. Replaying a receipt applies no additional effects. Editing produces
-no practice evidence. Earlier Study attempts and accepted history retain
-their issued identity. The route, receipt and support checks use the selected
-dataset and repertoire. Optional engine, Games and Learning data supply no
-authoring decision. Limit the request to 16 KiB, the route to 1,024 plies,
-the support search to 2,048 other line references and the transaction to
-128 changed rows. Limit or admission failure leaves the edit uncommitted.
+The immutable command identifies the dataset, route, repertoire line revision,
+learner ply, legal canonical replacement move and a browser request UUID.
+Openings resolves the authoritative current reply version from those facts and
+Chess pins the canonical position. In the selected repertoire and practice
+color, each route that played the old reply ends at its first such occurrence,
+with the new reply as its last move. This includes transposed routes and a
+continuation that depended on the reply in its lead-in. Such a dependent
+continuation is archived if the cut leaves it without authored moves; the
+explicitly selected replacement always supplies an authored occurrence. Publish
+identical resulting route identities once, preferring the selected route's
+label. Moves after the cut leave the published repertoire even when they could
+still be played legally. A reply supported by an unaffected route stays active
+with its existing Learning schedule and obtains a surviving context if its
+previous context was severed. The old routes and accepted Study history remain
+available as retained identities. A separate repertoire keeps its own response.
 
-The stopped schema-44 migration builds the reply membership of the published
-lines. Preserve all original gap-import checkpoints including the accepted
-card offset. A separate cursor tracks membership indexing of an interrupted
-predecessor prefix and begins at zero. Managed rehearsal and stopped cutover
-compare every predecessor table, match indexed lines to the retained published
-set and check that indexed replies belong to each line’s repertoire and color.
-Migration introduces no overrides to existing authored names.
+Replacement plans come from one addressed authored snapshot. Use at most 2,000
+routes, 100,000 aggregate route plies, 4 MiB of routes and bounded context
+expansion. The editor uses the ordinary 16 KiB body limit. One durable job may
+be pending at a time, with a 120-second whole-operation deadline from admission
+and at most two prior generations awaiting reclamation. Stage immutable payloads
+and hidden current-membership indices through the existing writer in turns of
+at most 128 affected rows. Activation verifies the completed checkpoint, original
+line revision, reply revision and generation. It publishes one complete active
+catalog, the addressed correction effects, Queue membership invalidation and the
+receipt atomically. The previous catalog remains current while work is staged.
+Learning and Queue invalidate removed content at publication. A newly authored
+replacement earns practice credit only through Study. Reclamation withdraws obsolete
+work in bounded turns and preserves accepted history. Optional engines, Games and
+Study controller state supply no authoring decision.
+
+`POST /api/openings/edit` admits a tagged `replace_reply` command and returns its
+exact pending identity. `GET /api/openings/edit/status` reads that exact identity
+without advancing publication. The latest matching outcome is pending, a saved
+receipt or a typed failure. Browser recovery retains the original immutable
+command across uncertainty and polls its status only while visible. Exact replay
+returns the saved receipt with zero additional effects. A stale basis cannot
+publish and requires reopening the editor. Restart resumes the pending job's
+checkpoint within its original deadline.
+
+The tagged `edit_route` action still handles changes such as shortening a route,
+extending it with valid replies or choosing a different opponent continuation.
+It follows the addressed 1,024-ply, 2,048-support-reference and 128-write limits
+and uses the same one-reply invariant. Previously accepted untagged edits replay
+their original receipts. A pending untagged request without an accepted receipt
+returns `superseded_opening_edit` so the user can reopen the changed workflow.
+
+The stopped migration seeds the first published catalog from retained routes,
+labels, current reply versions and any published import prefixes. Existing
+receipts, attempts, Learning, upload progress and original content rows are
+preserved. Qualification compares retained rows and effective catalog views,
+exercises both mounted edit entry points with a shared reply, and observes staged
+large publication, competing authoring, lost delivery and restart recovery.
