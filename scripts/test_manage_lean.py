@@ -1,6 +1,7 @@
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, closing, redirect_stdout
 from dataclasses import replace
 import fcntl
+import io
 import json
 import os
 from pathlib import Path
@@ -8,7 +9,7 @@ import plistlib
 import sqlite3
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, call, patch
@@ -41,6 +42,249 @@ class ManagedLeanTest(unittest.TestCase):
         self.publication = ("b" * 40, b'{"candidate": null}')
         self.study_readback = {"retained_attempt": 12, "observed_active_attempt": 12}
 
+    def reviewed_source(self):
+        source = self.workspace / "source"
+        (source / "ui/vendor").mkdir(parents=True)
+        (source / "Cargo.lock").write_bytes(b"reviewed Rust lock")
+        (source / "ui/reviewed.js").write_text('const source = "$Format:%H$";\n')
+        (source / "tools").mkdir()
+        (source / "tools/qualify_release.sh").write_text("exit 0\n")
+        (source / "ui/package-lock.json").write_text(json.dumps({
+            "packages": {"node_modules/@tempo-v2/core-components": {"version": "0.2.9"}}
+        }))
+        (source / "ui/vendor/tempo-v2-core-components-0.2.9.tgz").write_bytes(b"reviewed Core bytes")
+        manifest = source / "plans/usable-release/current-assembly.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text('{"published":true}\n')
+
+        def git(*args):
+            return subprocess.check_output(["git", "-C", source, *args], text=True, timeout=10).strip()
+
+        git("init", "--quiet", "--template=")
+        git("add", ".")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+            "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Reviewed stage inputs")
+        (self.installation.state / "releases").mkdir()
+        return source, git("rev-parse", "HEAD"), git("rev-parse", "HEAD^{tree}")
+
+    def fixture_build(self, source, target, *, release):
+        output = target / "release"
+        output.mkdir(parents=True)
+        self.assertTrue(release)
+        for name in ("tempo", "tempo-tactic-worker"):
+            binary = output / name
+            binary.write_bytes(b"first build")
+            binary.chmod(0o700)
+        for name in ("index.html", "private.html", "assets/app.js", "assets/app.css"):
+            asset = source / "ui/dist" / name
+            asset.parent.mkdir(parents=True, exist_ok=True)
+            asset.write_bytes(b"first build asset")
+        return output
+
+    def test_git_archive_attributes_cannot_omit_or_rewrite_reviewed_ui_source(self):
+        source, commit, tree = self.reviewed_source()
+        release = self.installation.release(commit)
+        attributes = source / ".git/info/attributes"
+        attributes.parent.mkdir(exist_ok=True)
+        for attribute, exception, message in (
+            ("export-ignore", FileNotFoundError, "reviewed.js"),
+            ("export-subst", ValueError, "Staged source bytes differ"),
+        ):
+            attributes.write_text(f"ui/reviewed.js {attribute}\n")
+            with self.subTest(attribute=attribute), patch.object(manage, "remote_main", return_value=commit), \
+                 patch.object(manage, "build", side_effect=self.fixture_build) as build, redirect_stdout(io.StringIO()):
+                with self.assertRaisesRegex(exception, message):
+                    manage.stage(self.installation, source, commit, tree, self.workspace)
+                build.assert_not_called()
+                self.assertFalse(release.exists())
+                self.assertFalse((self.installation.state / f"staged-{commit}.json").exists())
+        attributes.unlink()
+        with patch.object(manage, "remote_main", return_value=commit), \
+             patch.object(manage, "build", side_effect=self.fixture_build), redirect_stdout(io.StringIO()):
+            manage.stage(self.installation, source, commit, tree, self.workspace)
+        self.assertEqual((release / "ui/reviewed.js").read_bytes(), (source / "ui/reviewed.js").read_bytes())
+
+        review = self.workspace / "review.json"
+        review.write_text(json.dumps({edge: {"status": "not_applicable", "reason": "Independent edge"}
+                                      for edge in manage.HISTORICAL_EDGES}))
+        archived = release / "ui/reviewed.js"
+        archived.chmod(0o700)
+        with patch.object(manage, "merged_tree_run") as hosted, \
+             patch.object(manage, "rehearse_staged", side_effect=AssertionError("unreviewed qualification started")):
+            with self.assertRaisesRegex(ValueError, "Staged source mode differs"):
+                manage.qualify_staged(self.installation, source, commit, tree, 52,
+                                       self.workspace / "stockfish", self.workspace, review)
+            archived.chmod(0o600)
+            archived.write_bytes(b"changed after staging")
+            with self.assertRaisesRegex(ValueError, "Staged source bytes differ"):
+                manage.qualify_staged(self.installation, source, commit, tree, 52,
+                                       self.workspace / "stockfish", self.workspace, review)
+            archived.write_bytes((source / "ui/reviewed.js").read_bytes())
+            (release / "build.rs").write_bytes(b"unreviewed Cargo build script")
+            with self.assertRaisesRegex(ValueError, "Unexpected staged source path: build.rs"):
+                manage.qualify_staged(self.installation, source, commit, tree, 52,
+                                       self.workspace / "stockfish", self.workspace, review)
+            hosted.assert_not_called()
+
+    def test_stage_rejects_inputs_that_differ_from_reviewed_git_before_build(self):
+        source, commit, tree = self.reviewed_source()
+        release = self.installation.release(commit)
+        command = host.command
+
+        def alter_archive(*args, **kwargs):
+            result = command(*args, **kwargs)
+            if args[0] == "tar":
+                (release / changed).write_bytes(b"unreviewed input")
+            return result
+
+        for changed in ("Cargo.lock", "ui/package-lock.json", "ui/vendor/tempo-v2-core-components-0.2.9.tgz"):
+            with self.subTest(input=changed), patch.object(manage, "remote_main", return_value=commit), \
+                 patch.object(host, "command", side_effect=alter_archive), \
+                 patch.object(manage, "build", side_effect=self.fixture_build) as build, redirect_stdout(io.StringIO()):
+                with self.assertRaisesRegex(ValueError, "Staged file differs"):
+                    manage.stage(self.installation, source, commit, tree, self.workspace)
+                build.assert_not_called()
+                self.assertFalse(release.exists())
+                self.assertFalse((self.installation.state / f"staged-{commit}.json").exists())
+
+    def test_stage_uses_reviewed_commit_instead_of_local_replacement(self):
+        source, commit, tree = self.reviewed_source()
+        (source / "Cargo.lock").write_bytes(b"replacement Git object")
+        manifest = source / "plans/usable-release/current-assembly.json"
+        manifest.write_text('{"published":false}\n')
+
+        def git(*args):
+            return subprocess.check_output(["git", "-C", source, *args], text=True, timeout=10).strip()
+
+        git("add", ".")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+            "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Unreviewed replacement")
+        git("replace", commit, git("rev-parse", "HEAD"))
+        with patch.object(manage, "remote_main", return_value=commit), \
+             patch.object(manage, "build", side_effect=self.fixture_build) as build, redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(ValueError, "Source differs from the reviewed tree"):
+                manage.stage(self.installation, source, commit, git("rev-parse", "HEAD^{tree}"), self.workspace)
+            build.assert_not_called()
+            manage.stage(self.installation, source, commit, tree, self.workspace)
+            self.assertEqual((self.installation.release(commit) / "Cargo.lock").read_bytes(), b"reviewed Rust lock")
+
+        git("remote", "add", "origin", manage.PLANNING_REMOTE)
+        git("checkout", "--quiet", "--detach", commit)
+        with patch.object(manage, "remote_main", return_value=commit), patch.object(manage, "MANIFEST", manifest):
+            with self.assertRaisesRegex(ValueError, "Use a clean published Planning checkout"):
+                manage.published_planning()
+            git("--no-replace-objects", "reset", "--quiet", "--hard", commit)
+            self.assertEqual(manage.published_planning(), (commit, b'{"published":true}\n'))
+
+    def test_stage_rehearse_and_qualify_reject_substitute_for_first_build(self):
+        source, commit, tree = self.reviewed_source()
+        release = self.installation.release(commit)
+        seal = self.installation.state / f"staged-{commit}.json"
+        review = self.workspace / "review.json"
+        review.write_text(json.dumps({edge: {"status": "not_applicable", "reason": "Independent edge"}
+                                      for edge in manage.HISTORICAL_EDGES}))
+        with patch.object(manage, "remote_main", return_value=commit), \
+             patch.object(manage, "build", side_effect=self.fixture_build) as build, \
+             patch.object(host, "rehearse", return_value={"predecessor_rows": 2}) as rehearse, \
+             patch.object(manage, "merged_tree_run") as hosted, redirect_stdout(io.StringIO()):
+            manage.stage(self.installation, source, commit, tree, self.workspace)
+            manage.stage(self.installation, source, commit, tree, self.workspace)
+            manage.rehearse_staged(self.installation, commit, tree, 51)
+            build.assert_called_once()
+            rehearse.assert_called_once()
+            original_seal = seal.read_bytes()
+            seal.unlink()
+            with self.assertRaisesRegex(ValueError, "Missing first-build seal"):
+                manage.stage(self.installation, source, commit, tree, self.workspace)
+            self.assertFalse(seal.exists())
+            seal.write_bytes(original_seal)
+
+            binary = release / "bin/tempo"
+            binary.write_bytes(b"self-consistent substitute")
+            artifact_file = release / "artifact-hashes.json"
+            artifacts = json.loads(artifact_file.read_bytes())
+            artifacts["bin/tempo"] = host.sha256(binary)
+            host.write_json(artifact_file, artifacts)
+            for operation, args in (
+                (manage.stage, (self.installation, source, commit, tree, self.workspace)),
+                (manage.rehearse_staged, (self.installation, commit, tree, 51)),
+                (manage.qualify_staged, (self.installation, source, commit, tree, 51,
+                                         self.workspace / "stockfish", self.workspace, review)),
+            ):
+                with self.subTest(operation=operation.__name__), self.assertRaisesRegex(ValueError, "Staged artifact manifest differs"):
+                    operation(*args)
+            build.assert_called_once()
+            rehearse.assert_called_once()
+            hosted.assert_not_called()
+            self.assertEqual(seal.read_bytes(), original_seal)
+
+    def test_pending_activation_requires_manifest_and_first_build_seal_to_agree(self):
+        source, commit, tree = self.reviewed_source()
+        with patch.object(manage, "remote_main", return_value=commit), \
+             patch.object(manage, "build", side_effect=self.fixture_build), redirect_stdout(io.StringIO()):
+            manage.stage(self.installation, source, commit, tree, self.workspace)
+        seal = manage.read_stage_seal(self.installation, commit, tree)
+        candidate = {**seal, "sqlite_schema": 51, "artifacts": {**seal["artifacts"], "bin/tempo": "f" * 64}}
+        manifest = {"profile": "lean", "installed": {}, "candidate": candidate}
+        receipt = {**self.receipt, "service": host.SERVER, "database": str(self.installation.database)}
+        with patch.object(manage, "verify_installed_identity"), \
+             patch.object(manage.Release, "installed", return_value=Mock()), \
+             patch.object(manage, "verify_candidate", return_value=candidate), \
+             patch.object(manage, "verify_qualification") as proof:
+            with self.assertRaisesRegex(ValueError, "Published candidate differs from its first-build seal"):
+                manage.read_selection(self.installation, manifest, receipt)
+            proof.assert_not_called()
+
+    def test_qualification_rejects_games_edge_without_current_consumer(self):
+        review = self.workspace / "review.json"
+        decisions = {edge: {"status": "not_applicable", "reason": "Independent historical edge"}
+                     for edge in manage.HISTORICAL_EDGES}
+        decisions["games-retained"] = {"status": "run", "reason": "Selected retained Games replay"}
+        review.write_text(json.dumps(decisions))
+        with self.assertRaisesRegex(ValueError, "No current retained harness for games-retained"):
+            manage.qualify_staged(self.installation, self.workspace, "a" * 40, "b" * 40, 51,
+                                   self.workspace / "stockfish", self.workspace, review)
+
+    def test_qualification_supervisor_cannot_leave_running_children(self):
+        child = """import os, signal, sys, time
+from pathlib import Path
+if sys.argv[3] == "timeout":
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+Path(sys.argv[1]).write_text(str(os.getpid()))
+time.sleep(float(sys.argv[2]))
+"""
+        supervisor = """import subprocess, sys, time
+from pathlib import Path
+pidfile, child, mode = sys.argv[1:]
+process = subprocess.Popen([sys.executable, "-c", child, pidfile, "0" if mode == "clean" else "6", mode])
+while not Path(pidfile).exists():
+    time.sleep(0.01)
+if mode == "clean":
+    sys.exit(process.wait())
+if mode == "timeout":
+    time.sleep(60)
+sys.exit(int(mode))
+"""
+        for mode in ("clean", "0", "7", "timeout"):
+            with self.subTest(mode=mode), NamedTemporaryFile() as output:
+                pidfile = self.workspace / ("qualification-child-" + mode)
+                command = [sys.executable, "-c", supervisor, pidfile, child, mode]
+                if mode == "clean":
+                    manage.run_qualification(command, output, os.environ, self.workspace, timeout=5)
+                elif mode == "timeout":
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        manage.run_qualification(command, output, os.environ, self.workspace, timeout=2)
+                else:
+                    with self.assertRaisesRegex(ValueError, f"left processes .*exit {mode}"):
+                        manage.run_qualification(command, output, os.environ, self.workspace, timeout=5)
+                listing = subprocess.run(
+                    ["/bin/ps", "-o", "stat=", "-p", pidfile.read_text()], check=False,
+                    capture_output=True, text=True, timeout=1,
+                )
+                self.assertIn(listing.returncode, (0, 1))
+                self.assertTrue(not listing.stdout.strip() or listing.stdout.strip().startswith("Z"),
+                                "Owned qualification child still runs")
+
     def mocks(self, stack, **mocks):
         return {name: stack.enter_context(patch.object(host, name, **options))
                 for name, options in mocks.items()}
@@ -66,6 +310,7 @@ def stop(signum, frame):
         return
     if {case!r} == "panic":
         print("thread 'tempo-prepare-study' (123) panicked at src/main.rs:2:2:", file=sys.stderr)
+    print("Tempo stopped cleanly", flush=True)
     sys.exit(7 if {case!r} in ("error", "startup_failure") else 0)
 
 signal.signal(signal.SIGTERM, stop)
@@ -122,6 +367,25 @@ while True:
                        self.old_specs, self.identity,
                        (self.installation.receipt.read_bytes(), self.running, self.publication))
 
+    def test_cutover_rejects_byte_identical_receipt_redirect_after_rehearsal(self):
+        with ExitStack() as stack:
+            mocked = self.cutover_mocks(stack)
+            receipt = self.installation.receipt
+            contents = receipt.read_bytes()
+            outside = self.workspace / "redirected.json"
+            outside.write_bytes(contents)
+
+            def redirect(*args):
+                receipt.unlink()
+                receipt.symlink_to(outside)
+                return {"predecessor_rows": 24}
+
+            mocked["rehearse"].side_effect = redirect
+            with self.assertRaisesRegex(ValueError, "receipt is missing or redirected"):
+                self.cutover()
+            mocked["stop"].assert_not_called()
+            mocked["sqlite_backup"].assert_not_called()
+
     def repair_mocks(self, stack, schema=38):
         self.previous = replace(self.previous, schema=schema)
         self.identity.update(schema=schema)
@@ -163,6 +427,53 @@ while True:
         status = json.loads((backup / "repair-status.json").read_bytes())
         self.assertEqual((status["phase"], status["schema"]), ("verified", 42))
         self.assertEqual(json.loads((backup / "repair-reply.json").read_bytes())[0]["corrected"], "target")
+
+    def test_managed_mate_reversal_uses_its_exact_manifest_and_stopped_backup(self):
+        with ExitStack() as stack:
+            manifest, mocked, workflow = self.repair_mocks(stack, schema=52)
+            expected = dict(dataset=self.identity["dataset"], source_schema=50,
+                            apply_schema=52, complete=False, entries=[{"incident_attempt": 1903}])
+            host.write_json(manifest, expected)
+
+            def command(*args, **kwargs):
+                nonlocal applied
+                if args[3] == "dry-run-mate-reversal":
+                    return SimpleNamespace(stdout=json.dumps({**expected, "complete": applied}))
+                self.assertEqual(args[:4], (self.old / "bin/tempo", "repair-captured-puzzles",
+                                            self.installation.database, "apply"))
+                self.assertEqual(json.loads(args[4].read_bytes()), expected)
+                applied = True
+                return SimpleNamespace(returncode=0, stdout="[]", stderr="")
+
+            applied = False
+            mocked["command"].side_effect = command
+            manage.repair_captured_puzzles(self.installation, manifest, mate_reversal=True)
+            self.assertEqual([entry[0] for entry in workflow.mock_calls],
+                             ["command", "stop", "sqlite_backup", "compare_database", "backup_uploads",
+                              "command", "command", "boot", "readiness"])
+            manage.repair_captured_puzzles(self.installation, manifest, mate_reversal=True)
+            mocked["stop"].assert_called_once()
+            mocked["sqlite_backup"].assert_called_once()
+        backup, = (self.installation.state / "backups").iterdir()
+        self.assertEqual(json.loads((backup / "repair-manifest.json").read_bytes()), expected)
+        self.assertEqual(json.loads((backup / "repair-status.json").read_bytes())["phase"], "verified")
+
+    def test_managed_mate_reversal_rejects_other_schema_or_manifest_before_stop(self):
+        with ExitStack() as stack:
+            manifest, mocked, _ = self.repair_mocks(stack, schema=51)
+            with self.assertRaisesRegex(ValueError, "Activate the qualified Capture repair release"):
+                manage.repair_captured_puzzles(self.installation, manifest, mate_reversal=True)
+            mocked["command"].assert_not_called()
+            mocked["stop"].assert_not_called()
+
+        with ExitStack() as stack:
+            manifest, mocked, _ = self.repair_mocks(stack, schema=52)
+            mocked["command"].return_value = SimpleNamespace(
+                stdout='{"complete":false,"apply_schema":52,"entries":[{"incident_attempt":1903}]}')
+            with self.assertRaisesRegex(ValueError, "Capture repair state changed"):
+                manage.repair_captured_puzzles(self.installation, manifest, mate_reversal=True)
+            mocked["stop"].assert_not_called()
+            mocked["sqlite_backup"].assert_not_called()
 
     def test_failed_capture_repair_delivery_preserves_possible_commits_and_restarts(self):
         with ExitStack() as stack:
@@ -1163,19 +1474,55 @@ while True:
                     db.executescript(mutation)
                 with self.assertRaisesRegex(ValueError, failure):
                     host.compare_database(before, broken, 46, capture_fens=capture_fens)
-        archived = self.workspace / "schema47.sqlite3"
+        archived = self.workspace / "schema51.sqlite3"
+        sql_archive = """
+            CREATE TABLE archived_capture_positions (
+                game_id TEXT,ply INTEGER,detector_version INTEGER,fen TEXT,
+                PRIMARY KEY(game_id,ply,detector_version)
+            );
+            INSERT INTO archived_capture_positions VALUES
+                ('game',0,1,'4k3/8/8/8/8/1p6/P7/4K3 w - - 0 1');
+        """
+
+        def migrate_archive(binary, database):
+            with closing(sqlite3.connect(database)) as db, db:
+                db.executescript("PRAGMA user_version=51;" + sql_archive)
+
+        for source_schema in (44, 45, 46):
+            with self.subTest(predecessor=source_schema), closing(sqlite3.connect(before)) as db:
+                db.execute(f"PRAGMA user_version={source_schema}")
+                with patch.object(host, "migrate", side_effect=migrate_archive):
+                    expected = host.capture_expectation(self.new, before, source_schema, 51)
+                self.assertEqual(expected, capture_fens)
         host.sqlite_backup(before, archived)
+        migrate_archive(self.new, archived)
+        self.assertEqual(host.compare_database(before, archived, 51, capture_fens=capture_fens)["predecessor_rows"], 4)
+        for mutation, error in (
+            ("DELETE FROM archived_capture_positions", "Archived capture FENs differ"),
+            ("UPDATE archived_capture_positions SET fen='off by one ply'", "Archived capture FENs differ"),
+            ("INSERT INTO archived_capture_positions VALUES ('game',0,2,'extra')", "Archived capture FENs differ"),
+            ("UPDATE missed_captures SET fen='unexpected' WHERE detector_version=1", "Retained rows differ"),
+        ):
+            with self.subTest(mutation=mutation), TemporaryDirectory(dir=self.workspace) as directory:
+                broken = Path(directory) / "broken.sqlite3"
+                host.sqlite_backup(archived, broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute(mutation)
+                with self.assertRaisesRegex(ValueError, error):
+                    host.compare_database(before, broken, 51, capture_fens=capture_fens)
+
+        predecessor50 = self.workspace / "schema50.sqlite3"
+        host.sqlite_backup(archived, predecessor50)
+        with closing(sqlite3.connect(predecessor50)) as db, db:
+            db.execute("PRAGMA user_version=50")
+        with patch.object(host, "migrate") as migration:
+            self.assertIsNone(host.capture_expectation(self.new, predecessor50, 50, 51))
+            migration.assert_not_called()
+        self.assertEqual(host.compare_database(predecessor50, archived, 51)["predecessor_rows"], 5)
         with closing(sqlite3.connect(archived)) as db, db:
-            db.executescript("""
-                PRAGMA user_version=47;
-                CREATE TABLE archived_capture_positions (fen TEXT);
-                INSERT INTO archived_capture_positions VALUES ('derived FEN');
-            """)
-        self.assertEqual(host.compare_database(before, archived, 47)["predecessor_rows"], 4)
-        with closing(sqlite3.connect(archived)) as db, db:
-            db.execute("UPDATE missed_captures SET fen='unexpected' WHERE detector_version=1")
-        with self.assertRaisesRegex(ValueError, "Retained rows differ in missed_captures"):
-            host.compare_database(before, archived, 47)
+            db.execute("UPDATE archived_capture_positions SET fen='unexpected'")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in archived_capture_positions"):
+            host.compare_database(predecessor50, archived, 51)
         with closing(sqlite3.connect(before)) as db, db:
             db.execute("PRAGMA user_version=46")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in missed_captures"):

@@ -33,15 +33,34 @@ Display titles, provenance, optional game metadata and equivalent representation
 On shutdown the server stops admitting unclaimed Study preparation, including
 post-seed captures and writer proposals. It drains already claimed transactions
 and joins the Study preparation worker before tearing down the server runtime.
-The Games worker owns its timer. After a restart, Games recovers durable jobs
-from their committed checkpoints independently of provider completion.
+A seed waiting for SQLite to grant its write transaction can still be cancelled.
+A claimed seed commit failure rolls back and fails shutdown. Games cancels
+uncommitted provider fetches on its own network and timer runtime. Games resumes
+each interrupted job from its committed checkpoint. The service drains complete
+HTTP commands and allows at most five seconds after the stop signal to receive
+an incomplete request body. It stops its
+private worker listeners and joins their active work and the forecast, Games,
+staged-file cleanup, and Openings workers before closing the writer and
+releasing the database lock. A timed-out Games upload keeps its physical
+staging slot until the file operation finishes. A failed claimed database
+write during shutdown surfaces as a failed stop.
 
 Planning rehearses the staged binary with `--no-worker` on a disposable copy
 of the retained dataset. After verifying readiness and retained Study, it sends SIGTERM to
-the running server and requires exit status zero within eight seconds.
-A Rust thread panic diagnostic, premature exit, or forced termination fails
+the running server and requires exit status zero within eight seconds and the
+exact stdout acknowledgement `Tempo stopped cleanly`. The server emits it only
+after graceful shutdown completes. A Rust thread panic diagnostic, premature
+exit, missing acknowledgement, or forced termination fails
 rehearsal. Cleanup reaps the child before the rehearsal directory is removed.
-Only a successful rehearsal qualifies the candidate for managed cutover.
+This exit status and acknowledgement are the disposable rehearsal contract.
+Managed live stop verifies that the registered processes and listeners have
+exited before backup and migration. Only a successful rehearsal qualifies the
+candidate for managed cutover.
+Across schema 47, compare every original capture finding unchanged and verify
+the exact archived FEN keys and values against the disposable canonical replay.
+When upgrading schema 50 or 51 to schema 52, remove only active opening Queue projections absent
+from the current catalog in a repertoire and color with a saved replacement
+generation. Preserve every projection with outstanding pending or issued work.
 
 ## Optional view failures
 
@@ -904,3 +923,74 @@ receipts, attempts, Learning, upload progress and original content rows are
 preserved. Qualification compares retained rows and effective catalog views,
 exercises both mounted edit entry points with a shared reply, and observes staged
 large publication, competing authoring, lost delivery and restart recovery.
+
+## Exact staged-package qualification
+
+Tempo's [verification contract](https://github.com/tempo-v2/tempo/blob/main/docs/verification.md)
+defines the ordinary suite, merged-tree smoke, full staged suites and historical
+applicability. Require `ordinary` for the final ready PR merge tree and
+`merged-tree` for the exact main commit. A base advance requires a current-base
+ordinary result before merge. Skips and cancellations do not provide evidence.
+
+After Tempo merges, run from the assembled workspace with clean, current
+Planning tooling. Set `commit` to the merged main commit, `tree` to its reviewed
+tree and `schema` to its database schema.
+
+```sh
+python3 .planning/scripts/manage_lean.py stage tempo "$commit" "$tree"
+python3 .planning/scripts/manage_lean.py qualify tempo "$commit" "$tree" "$schema" "$(command -v stockfish)" \
+  --historical-review /path/to/historical-review.json
+```
+
+Stage checks every extracted path, Git executable mode, and raw blob against
+the reviewed tree before building. This includes `Cargo.lock`, the UI lockfile,
+and the bundled Core package. A repeated stage and qualification verify every
+tracked source file again and allow extras only at declared build,
+dependency, or evidence paths. It verifies the finished package
+and writes the first-build seal under the managed state lock, outside the
+release directory. A repeated stage, rehearsal, or qualification verifies
+the exact sealed package before use. A pending release with no seal requires
+a clean first stage through the release procedure. Existing installed packages
+continue to use their published installation record.
+
+The historical review JSON has four keys. Use `intake-schema28`,
+`games-retained`, `gaps-retained`, and `opening-editor`. For each edge the
+reviewer supplies `{"status":"not_applicable","reason":"<verified reason>"}`
+or `{"status":"run","reason":"<changed operation>","predecessor":"<commit>","snapshot":"/path/to/stopped.sqlite3"}`.
+Omit the snapshot for `opening-editor`. The supported pairs use schema 28
+for intake, schema 49 or 50 for Gaps, and schema 49 for the opening editor.
+The archived Games harness only covers schema 18→19. Selecting
+`games-retained` for a current release blocks until a compatible two-binary
+harness exists. Successful historical tests record the predecessor's
+published binary and complete artifact inventory digests and the supplied
+snapshot digest where applicable. Qualification verifies the tree stamp,
+binary, and served assets against the immutable published Planning record
+before and after use. Unresolved applicability or missing evidence blocks
+qualification.
+`test_lean_schema37.py` exercises the older schema-36-to-37 comparator and
+requires the exact binaries in `TEMPO_SCHEMA36_BINARY` and
+`TEMPO_SCHEMA37_BINARY` when maintaining that historical edge. The current
+candidate's schema-37 mounted repair mode and installed-predecessor rehearsal
+are mandatory release checks.
+
+Use the retained schema-44 package `b1151743d6079c637b731621a20d564414af8236`
+and schema-37 package `e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e` in the
+managed releases directory. If missing, restore the corresponding verified
+package before qualification. The qualification command verifies the exact successful GitHub main run through
+`gh`. It runs only on disposable copies. It then rehearses the installed successor/predecessor relationship,
+then runs the Planning tests and the unconditional Tempo staged suites.
+Qualification bounds cleanup of the launcher's own process group. A
+supervisor that exits with live group members fails qualification. Detached
+browser groups are managed by Playwright. The manager publishes local
+`qualification.json` and `qualification.log` only on completion. The coordinator copies the emitted object to the candidate's
+`qualification` field in the published assembly and records hosted smoke
+evidence. Missing, stale or incomplete staged evidence blocks activation.
+The ordinary `rehearse` command remains available for preservation and clean
+stop checks. It does not create the broader qualification receipt.
+
+The active manager compares published Planning, the local proof and log,
+current Planning script digests, and the exact candidate artifact and input
+inventory. It requires the same installed predecessor and exact current
+Tempo main commit. It reruns disposable preservation and stop rehearsal
+before live cutover. This protects the installed tree and package even when
+the PR merge commit differs from GitHub's merged commit.

@@ -11,6 +11,7 @@ from pathlib import Path
 import plistlib
 import re
 import shutil
+import signal
 import socket
 import sqlite3
 from stat import S_ISREG
@@ -340,6 +341,41 @@ def recovered_capture_fens(db):
     """)}
 
 
+def capture_recovery_kind(predecessor, target):
+    if predecessor < 46 == target:
+        return "inline"
+    if predecessor < 47 <= target:
+        return "archive"
+    return None
+
+
+def archived_capture_fens(db):
+    return {(game, ply, version): fen for game, ply, version, fen in db.execute(
+        "SELECT game_id,ply,detector_version,fen FROM main.archived_capture_positions"
+    )}
+
+
+def retained_queue_after_reply_cleanup(columns):
+    # Only saved repertoire replacements in the predecessor can account for
+    # a withdrawal. Keep every other projection and every outstanding ticket.
+    fields = ", ".join(f"p.{column}" for column in columns)
+    return f"""
+        SELECT {fields} FROM predecessor.prepared_queue p
+        WHERE NOT (
+          p.kind='opening' AND p.active=1
+          AND EXISTS(
+            SELECT 1 FROM predecessor.opening_reply_job j
+            JOIN predecessor.cards c ON c.repertoire_id=j.repertoire AND c.color=j.color
+            WHERE j.state='saved' AND j.generation IS NOT NULL
+              AND c.id=p.card_id AND c.kind='opening'
+          )
+          AND NOT EXISTS(SELECT 1 FROM predecessor.current_opening_cards c WHERE c.id=p.card_id)
+          AND NOT EXISTS(SELECT 1 FROM predecessor.queue_pending q WHERE q.card_id=p.card_id)
+          AND NOT EXISTS(SELECT 1 FROM predecessor.queue_issued q WHERE q.card_id=p.card_id)
+        )
+    """
+
+
 def compare_database(before, after, schema, *, capture_fens=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
@@ -366,6 +402,7 @@ def compare_database(before, after, schema, *, capture_fens=None):
                        "SELECT attempt,played_in_game FROM main.study_answer_archive", "study_answer_archive")
         if predecessor["schema"] < 44 <= schema:
             check_initial_line_membership(db)
+        recovery = capture_recovery_kind(predecessor["schema"], schema)
         count = 0
         for (name,) in tables:
             table = '"' + name.replace('"', '""') + '"'
@@ -390,11 +427,13 @@ def compare_database(before, after, schema, *, capture_fens=None):
                     "ELSE a.issued_answers END"
                 )
                 retained = f"SELECT {', '.join(selectors)} FROM predecessor.attempts a"
+            if name == "prepared_queue" and predecessor["schema"] in (50, 51) and schema >= 52:
+                retained = retained_queue_after_reply_cleanup(quoted)
             if name == "opening_playback" and predecessor["schema"] < 39 <= schema:
                 retained = ("SELECT singleton, CASE speed WHEN 'normal' THEN 100 WHEN 'slow' THEN 500 "
                             "WHEN 'very_slow' THEN 750 END FROM predecessor.opening_playback")
                 new = "SELECT singleton, delay_ms FROM main.opening_playback"
-            captures_recovered = name == "missed_captures" and predecessor["schema"] < 46 == schema
+            captures_recovered = name == "missed_captures" and recovery == "inline"
             if captures_recovered:
                 new = preserved_capture_rows(quoted)
             if 23 <= predecessor["schema"] < 30 <= schema:
@@ -424,6 +463,14 @@ def compare_database(before, after, schema, *, capture_fens=None):
                     == db.execute(f"SELECT count(*) FROM ({retained})").fetchone(),
                     f"Unexpected row count in {name}")
             count += rows
+        if recovery == "archive":
+            source_keys = set(db.execute(
+                "SELECT game_id,ply,detector_version FROM predecessor.missed_captures WHERE fen IS NULL"
+            ))
+            actual = archived_capture_fens(db)
+            require(actual == capture_fens and actual.keys() == source_keys
+                    and all(isinstance(fen, str) and fen for fen in actual.values()),
+                    "Archived capture FENs differ from the addressed disposable migration")
     result = {"predecessor_tables": len(tables), "predecessor_rows": count,
               "retained_study_attempt": expected["active"]}
     if "opening_line" in expected:
@@ -541,14 +588,50 @@ def expected_capture_fens(binary, before, schema):
         require(identity(reference) == expected, "Capture verification migration changed dataset or Study identity")
         with closing(read_db(reference)) as db:
             db.execute("ATTACH DATABASE ? AS predecessor", (before.as_uri() + "?mode=ro",))
-            return recovered_capture_fens(db)
+            return archived_capture_fens(db) if schema >= 47 else recovered_capture_fens(db)
+
+
+def capture_expectation(binary, before, predecessor, schema):
+    if capture_recovery_kind(predecessor, schema) is not None:
+        return expected_capture_fens(binary, before, schema)
+    return None
+
+
+def stop_rehearsal_server(server, output, diagnostics):
+    running = server.poll() is None
+    forced = False
+    if running:
+        try:
+            os.kill(server.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            running = False
+        try:
+            server.wait(timeout=8)
+        except subprocess.TimeoutExpired:
+            forced = True
+            server.kill()
+            server.wait(timeout=5)
+
+    status = server.returncode
+    require(not forced, f"Disposable server failed to stop within eight seconds (exit status {status})")
+    diagnostics.seek(0)
+    panic = re.compile(rb"^thread '.*'(?: \([0-9]+\))? panicked at ")
+    for line in diagnostics:
+        if panic.match(line):
+            location = line.decode(errors="replace").rstrip()
+            raise ValueError(f"Disposable server thread panicked (exit status {status}): {location}")
+    require(running, f"Disposable server exited before the rehearsal stop (exit status {status})")
+    require(status == 0, f"Disposable server stopped with exit status {status}")
+    output.seek(0)
+    require(any(line.rstrip(b"\r\n") == b"Tempo stopped cleanly" for line in output),
+            "Disposable server exited without acknowledging a clean stop")
 
 
 def rehearse(installation, binary, schema, directory):
     before = directory / "before.sqlite3"
     trial = directory / "trial.sqlite3"
     rehearsal_backup(installation.database, before, trial.with_suffix(".uploads"))
-    capture_fens = expected_capture_fens(binary, before, schema) if identity(before)["schema"] < 46 == schema else None
+    capture_fens = capture_expectation(binary, before, identity(before)["schema"], schema)
     sqlite_backup(before, trial)
     enable_wal(trial)
     migrate(binary, trial)
@@ -559,14 +642,15 @@ def rehearse(installation, binary, schema, directory):
     expected = identity(trial)
     local_env = {key: value for key, value in os.environ.items()
                  if key not in ("TEMPO_LEAN_WEB_ORIGIN", "TEMPO_LEAN_WEB_TAILSCALE_LOGIN")}
-    with TemporaryFile(mode="w+") as output, TemporaryFile() as diagnostics:
+    with TemporaryFile() as output, TemporaryFile() as diagnostics:
         with subprocess.Popen([binary, "serve", trial, "0", "--no-worker"],
                               env=local_env, stdout=output, stderr=diagnostics) as server:
             try:
                 def serving():
-                    require(server.poll() is None, "Candidate failed to start on the disposable database")
-                    output.seek(0)
-                    listener = re.search(r"Tempo at http://127\.0\.0\.1:(\d+)", output.read())
+                    if (status := server.poll()) is not None:
+                        raise RuntimeError(f"Candidate exited before readiness (exit status {status})")
+                    startup = os.pread(output.fileno(), 4096, 0)
+                    listener = re.search(rb"^Tempo at http://127\.0\.0\.1:(\d+)$", startup, re.MULTILINE)
                     if listener is None:
                         return None
                     port = int(listener[1])
@@ -577,23 +661,13 @@ def rehearse(installation, binary, schema, directory):
                     return None
 
                 wait_for(serving, "Disposable startup did not verify health and retained Study", seconds=15)
-            finally:
-                running = server.poll() is None
-                forced = False
-                if running:
-                    server.terminate()
-                    try:
-                        server.wait(timeout=8)
-                    except subprocess.TimeoutExpired:
-                        forced = True
-                        server.kill()
-                        server.wait(timeout=5)
-            require(running, "Disposable server exited before the rehearsal stop")
-            require(not forced, "Disposable server failed to stop within eight seconds")
-            require(server.returncode == 0, f"Disposable server stopped with exit status {server.returncode}")
-            diagnostics.seek(0)
-            panic = re.compile(rb"^thread '.*'(?: \([0-9]+\))? panicked at ")
-            require(not any(panic.match(line) for line in diagnostics), "Disposable server thread panicked")
+            except BaseException as error:
+                try:
+                    stop_rehearsal_server(server, output, diagnostics)
+                except (OSError, ValueError, subprocess.SubprocessError) as cleanup:
+                    error.add_note(str(cleanup))
+                raise
+            stop_rehearsal_server(server, output, diagnostics)
     return result
 
 

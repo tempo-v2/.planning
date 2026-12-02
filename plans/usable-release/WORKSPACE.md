@@ -91,6 +91,25 @@ Use the installed release binary with `audit-authored-puzzles DATABASE [AFTER]`
 while the tactic companion is running. The audit is read-only. Keep separate
 counts for confirmed, verified, suspicious and unavailable evidence.
 
+### Apply the confirmed Capture mate reversal
+
+After the qualified schema-52 release is installed and recorded, use its
+registered executable with `repair-captured-puzzles DATABASE dry-run-mate-reversal`
+to derive a fresh manifest for the one confirmed incident. Verify the scoped
+card, attempt and play, dataset and schema, corrected route and existing
+Learning and work effects against the rehearsed result. Save the manifest
+outside the repository and use the managed command.
+
+```sh
+python3 -B .planning/scripts/manage_lean.py repair-capture-mate-reversal /path/to/repair-manifest.json
+```
+
+The same managed backup and restart path verifies the current manifest
+before stopping the services, seals it beside the stopped backup, and
+applies it through the installed Catalog command. The dry run and native
+transaction check the exact incident and its preconditions. Replay verifies
+the existing receipt and the registered service.
+
 ### Development
 
 Use `make start-dev TEMPO_SOURCE=/path/to/lean-checkout` for a separate
