@@ -54,6 +54,21 @@ its Next handoff and clears that notice on exit or dataset invalidation.
 Gaps observes newly settled acknowledgements through its existing journal and
 keeps coverage figures and scan recovery in the report.
 
+## Saved repertoire names and replay
+
+| Operation | Owner and permitted facts | Independence, limits and lifetime |
+| --- | --- | --- |
+| Rename one repertoire | Openings owns the saved display name for an addressed repertoire and practice color. Accept the active dataset, exact request identity, expected name revision and a trimmed name of 1–160 characters. The first authored line seeds the name when a repertoire is created. | Accept at most one name update and one durable receipt in the same writer transaction. Exact replay returns the original accepted name and revision. A stale name revision, unavailable address or invalid input has zero effects. The 4 KiB command uses the shared writer's bounded admission. Schema 48 retains existing names and starts their name revisions at zero. Authored line identity, replies, freshness, Learning and Queue are independent. |
+| Browse an existing repertoire | The desktop Openings Library reads up to 50 indexed choices per page and up to 100 active saved lines for the selected repertoire and color, with a line-ID cursor. Selecting a saved line uses its canonical route for local replay. A page response cannot replace a newer observed name revision. | The read uses the existing optional-reader slot, 250 ms whole-operation deadline, two-million-step SQL limit and 2 MiB response limit. Page reads have no writes, engine, provider, Study or PGN parse. The retired unscoped route is absent. A parked draft keeps its moves, source and destination while another repertoire is browsed. Replay exposes no draft source actions. Normal save supplies the Catalog-resolved repertoire address for invalidation, including an explicitly New save that reuses a retained root. A late line-edit receipt only clears or refreshes the addressed replay or line list. |
+| Recover rename delivery | The Library journals the exact command by dataset until a conclusive result. A confirmed receipt may trigger one separate addressed read of the current name. | Recovery keeps an unrelated rename form intact. The name refresh is disposable, visible only, and independent of accepted results. Unreadable rename or line-edit recovery preserves the journal bytes and fences only that command. Browsing and the other command remain available during a pending delivery. A known server acceptance is visible even if local journal cleanup fails. Successful rename confirmations use the shared transient notification. The Study repertoire label and Games selectors read display names independently of acceptance. |
+
+In schema 48, the addressed route editor returns the already-prepared line's
+repertoire and practice color for view invalidation. This uses the existing
+preparation read. The persisted route-edit receipt retains its encoding.
+The Library invalidates the currently addressed affected repertoire, including
+a page response still in flight. Opening another repertoire leaves the
+accepted outcome independent of that view.
+
 ## Study recovery and tactical Answer replay
 
 Study displays Current independently of browser journal delivery. The issued
@@ -212,7 +227,7 @@ Learning and Study operation rules. The schema-5 merge is serving on the managed
 | Operation | Owner and permitted facts | Independence, limits and lifetime |
 | --- | --- | --- |
 | Games turns | Games runs one inventory, provider download, PGN record, scanned game, or publication turn under the same 60-second deadline. The writer uses two-second admission for recovery and claims. | A provider download retains the 32 MiB cap. A nonempty window is staged durably before record processing. Game acceptance or rejection is atomic with its byte offset and ready order. An unsupported game counts once at its physical boundary. The next claim records a failed turn atomically. Unclaimed work expires while a claimed write resolves its result. Restart and Retry reuse the retained file and checkpoint. |
-| Repertoire picker | Openings owns the existing repertoire and practice-color identity and the first authored line as its display example. | The editor reads 50 choices per indexed page with a separate physical read slot, 250 ms deadline and two-million-step SQL limit. A selected choice survives refresh, and branching uses the saved opening's exact repertoire and practice color. Migration seeds the durable projection and an opening save applies its projection row in the same transaction. The projection write counts toward the online row limit. |
+| Repertoire picker | Openings owns the existing repertoire and practice-color identity and the durable display name initialized from the first authored line. | The editor reads 50 choices per indexed page with a separate physical read slot, 250 ms deadline and two-million-step SQL limit. A selected choice survives refresh, and branching uses the saved opening's exact repertoire and practice color. Migration seeds the durable projection and an opening save applies its projection row in the same transaction. The projection write counts toward the online row limit. |
 
 Local filesystem calls retain their physical worker until they return.
 The turn deadline prevents new work after expiry. A successful claimed
