@@ -364,7 +364,7 @@ def main(argv=None):
     print("\nNext commands:")
     print("  cd " + shlex.quote(str(destination)))
     print("  cargo check --workspace")
-    print("  cargo test --workspace")
+    print("  cargo test --package PACKAGE TEST_NAME")
     print("\nReview and commit changes separately in each component repository:")
     for name in RUST_REPOS:
         print("  " + shlex.join(["git", "-C", str(destination / name), "status", "--short"]))

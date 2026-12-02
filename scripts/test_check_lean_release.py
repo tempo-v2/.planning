@@ -9,10 +9,9 @@ from unittest.mock import patch
 
 import check_lean_release
 
-from check_lean_release import (BINARIES, ENTRY_ASSETS, HISTORICAL_PACKAGES,
-                                HistoricalPackage, SCHEMA_49, inventory_sha256, verify_historical_package,
-                                MANIFEST, QUALIFICATION_SCOPE, qualification_footer,
-                                qualification_identity, verify_candidate, verify_qualification)
+from check_lean_release import (BINARIES, ENTRY_ASSETS, MANIFEST, QUALIFICATION_MARKER,
+                                QUALIFICATION_SCOPE, qualification_identity, verify_candidate,
+                                verify_qualification)
 
 
 AUDIO = "ui/dist/assets/move-self.mp3"
@@ -54,25 +53,6 @@ def staged_release():
 
 
 class LeanReleaseTest(unittest.TestCase):
-    def test_historical_package_rejects_self_consistent_replacement_and_changed_ui(self):
-        with staged_release() as (manifest, _, release, commit, tree):
-            hashes = manifest["candidate"]["artifacts"]
-            authority = HistoricalPackage(tree, hashes["bin/tempo"], inventory_sha256(hashes))
-            with patch.dict(HISTORICAL_PACKAGES, {commit: authority}):
-                self.assertEqual(verify_historical_package(release, commit), release.resolve() / "bin/tempo")
-                asset = release / "ui/dist/assets/app.js"
-                original = asset.read_bytes()
-                asset.write_bytes(b"substitute UI")
-                with self.assertRaisesRegex(ValueError, "Staged file differs"):
-                    verify_historical_package(release, commit)
-                asset.write_bytes(original)
-                binary = release / "bin/tempo"
-                binary.write_bytes(b"substitute executable")
-                replacement = {**hashes, "bin/tempo": hashlib.sha256(binary.read_bytes()).hexdigest()}
-                (release / "artifact-hashes.json").write_text(json.dumps(replacement))
-                with self.assertRaisesRegex(ValueError, "Historical inventory differs from the published identity"):
-                    verify_historical_package(release, commit)
-
     def test_qualification_requires_the_rehearsal_implementation_in_its_identity(self):
         with tempfile.TemporaryDirectory() as directory, staged_release() as (manifest, *_):
             scripts = Path(directory)
@@ -100,14 +80,13 @@ class LeanReleaseTest(unittest.TestCase):
             rehearsal = {"commit": candidate["commit"], "reviewed_tree": candidate["reviewed_tree"],
                          "schema": candidate["sqlite_schema"], "preservation": preservation}
             rehearsal_line = json.dumps(rehearsal).encode() + b"\n"
-            completed = rehearsal_line + qualification_footer({})
+            completed = rehearsal_line + QUALIFICATION_MARKER + b"\n"
             for output in (b"", b"Stopped before completion\n", completed):
                 log.write_bytes(output)
                 proof = {"identity": qualification_identity(candidate),
                          "log_sha256": hashlib.sha256(output).hexdigest(),
                          "verification": "local",
                          "scope": QUALIFICATION_SCOPE,
-                         "historical_review": {},
                          "preservation": preservation}
                 candidate["qualification"] = proof
                 report.write_text(json.dumps(proof))
@@ -119,7 +98,7 @@ class LeanReleaseTest(unittest.TestCase):
             for field, replacement in (("commit", "d" * 40), ("artifacts", {}), ("predecessor", "e" * 40)):
                 with self.subTest(field=field), self.assertRaisesRegex(ValueError, "exact candidate"):
                     verify_qualification({**candidate, field: replacement}, release)
-            for field in ("historical_review", "verification", "scope", "preservation"):
+            for field in ("verification", "scope", "preservation"):
                 incomplete = dict(proof)
                 del incomplete[field]
                 report.write_text(json.dumps(incomplete))
@@ -129,30 +108,12 @@ class LeanReleaseTest(unittest.TestCase):
             report.write_text(json.dumps(changed_preservation))
             with self.assertRaisesRegex(ValueError, "rehearsal log differs"):
                 verify_qualification({**candidate, "qualification": changed_preservation}, release)
-            package = HISTORICAL_PACKAGES[SCHEMA_49]
-            selected = {"status": "passed", "reason": "Verify changed old journal path",
-                        "predecessor": SCHEMA_49, "binary_sha256": package.binary_sha256,
-                        "inventory_sha256": package.inventory_sha256, "snapshot_sha256": "f" * 64}
-            unlogged = {**proof, "historical_review": {"gaps-retained": selected}}
-            report.write_text(json.dumps(unlogged))
-            with self.assertRaisesRegex(ValueError, "historical summary"):
-                verify_qualification({**candidate, "qualification": unlogged}, release)
-            historical_log = rehearsal_line + b"Actual historical completion output\n" + qualification_footer({"gaps-retained": selected})
-            log.write_bytes(historical_log)
-            for entry in (selected, {**selected, "inventory_sha256": "a" * 64}):
-                review = {**proof["historical_review"], "gaps-retained": entry}
-                evidenced = {**proof, "historical_review": review,
-                             "log_sha256": hashlib.sha256(historical_log).hexdigest()}
-                report.write_text(json.dumps(evidenced))
-                if entry == selected:
-                    verify_qualification({**candidate, "qualification": evidenced}, release)
-                else:
-                    with self.assertRaisesRegex(ValueError, "Historical evidence differs"):
-                        verify_qualification({**candidate, "qualification": evidenced}, release)
-            unsupported = {**proof, "historical_review": {**proof["historical_review"], "games-retained": selected}}
-            report.write_text(json.dumps(unsupported))
-            with self.assertRaisesRegex(ValueError, "unresolved for games-retained"):
-                verify_qualification({**candidate, "qualification": unsupported}, release)
+            extra_output = rehearsal_line + b"Unexpected check output\n" + QUALIFICATION_MARKER + b"\n"
+            log.write_bytes(extra_output)
+            extra_proof = {**proof, "log_sha256": hashlib.sha256(extra_output).hexdigest()}
+            report.write_text(json.dumps(extra_proof))
+            with self.assertRaisesRegex(ValueError, "Qualification completion is missing"):
+                verify_qualification({**candidate, "qualification": extra_proof}, release)
             report.write_text(json.dumps(proof))
             log.write_bytes(b"Changed transcript\n")
             with self.assertRaisesRegex(ValueError, "log differs"):

@@ -9,13 +9,12 @@ import plistlib
 import sqlite3
 import subprocess
 import sys
-from tempfile import NamedTemporaryFile, TemporaryDirectory
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, call, patch
 
 import lean_installation as host
-import check_lean_release
 import manage_lean as manage
 
 
@@ -103,25 +102,19 @@ class ManagedLeanTest(unittest.TestCase):
             manage.stage(self.installation, source, commit, tree, self.workspace)
         self.assertEqual((release / "ui/reviewed.js").read_bytes(), (source / "ui/reviewed.js").read_bytes())
 
-        review = self.workspace / "review.json"
-        review.write_text(json.dumps({edge: {"status": "not_applicable", "reason": "Independent edge"}
-                                      for edge in manage.HISTORICAL_EDGES}))
         archived = release / "ui/reviewed.js"
         archived.chmod(0o700)
         with patch.object(manage, "rehearse_staged", side_effect=AssertionError("unreviewed qualification started")):
             with self.assertRaisesRegex(ValueError, "Staged source mode differs"):
-                manage.qualify_staged(self.installation, source, commit, tree, 52,
-                                       review_file=review)
+                manage.qualify_staged(self.installation, source, commit, tree, 52)
             archived.chmod(0o600)
             archived.write_bytes(b"changed after staging")
             with self.assertRaisesRegex(ValueError, "Staged source bytes differ"):
-                manage.qualify_staged(self.installation, source, commit, tree, 52,
-                                       review_file=review)
+                manage.qualify_staged(self.installation, source, commit, tree, 52)
             archived.write_bytes((source / "ui/reviewed.js").read_bytes())
             (release / "build.rs").write_bytes(b"unreviewed Cargo build script")
             with self.assertRaisesRegex(ValueError, "Unexpected staged source path: build.rs"):
-                manage.qualify_staged(self.installation, source, commit, tree, 52,
-                                       review_file=review)
+                manage.qualify_staged(self.installation, source, commit, tree, 52)
 
     def test_stage_rejects_inputs_that_differ_from_reviewed_git_before_build(self):
         source, commit, tree = self.reviewed_source()
@@ -177,9 +170,6 @@ class ManagedLeanTest(unittest.TestCase):
         source, commit, tree = self.reviewed_source()
         release = self.installation.release(commit)
         seal = self.installation.state / f"staged-{commit}.json"
-        review = self.workspace / "review.json"
-        review.write_text(json.dumps({edge: {"status": "not_applicable", "reason": "Independent edge"}
-                                      for edge in manage.HISTORICAL_EDGES}))
         with patch.object(manage, "remote_main", return_value=commit), \
              patch.object(manage, "build", side_effect=self.fixture_build) as build, \
              patch.object(host, "rehearse", return_value={"predecessor_rows": 2}) as rehearse, \
@@ -205,8 +195,7 @@ class ManagedLeanTest(unittest.TestCase):
             for operation, args in (
                 (manage.stage, (self.installation, source, commit, tree, self.workspace)),
                 (manage.rehearse_staged, (self.installation, commit, tree, 51)),
-                (manage.qualify_staged, (self.installation, source, commit, tree, 51,
-                                         review)),
+                (manage.qualify_staged, (self.installation, source, commit, tree, 51)),
             ):
                 with self.subTest(operation=operation.__name__), self.assertRaisesRegex(ValueError, "Staged artifact manifest differs"):
                     operation(*args)
@@ -238,83 +227,22 @@ class ManagedLeanTest(unittest.TestCase):
             manage.stage(self.installation, source, commit, tree, self.workspace)
         preservation = {"predecessor_tables": 5, "predecessor_rows": 25}
         with patch.object(manage, "verify_published_candidate"), \
-             patch.object(host, "rehearse", return_value=preservation) as rehearsal, \
-             patch.object(manage, "run_qualification") as extended:
+             patch.object(host, "rehearse", return_value=preservation) as rehearsal:
             proof = manage.qualify_staged(self.installation, source, commit, tree, 51)
         rehearsal.assert_called_once()
-        extended.assert_not_called()
         self.assertEqual(proof["preservation"], preservation)
-        self.assertEqual(proof["historical_review"], {})
         self.assertEqual(proof["scope"], manage.QUALIFICATION_SCOPE)
 
-    def test_selected_browser_replay_provisions_tools_before_running(self):
-        review = {"opening-editor": {"status": "run", "predecessor": check_lean_release.SCHEMA_49,
-                                     "reason": "Changed the retained editor"}}
-        predecessor = self.workspace / "old-tempo"
-        with NamedTemporaryFile() as output, \
-             patch.object(manage, "verify_historical_package", return_value=predecessor), \
-             patch.object(manage, "run_qualification") as runner:
-            def run(args, sink, env, cwd, timeout):
-                if args[1] == "tools/qualify_opening_line.cjs":
-                    sink.write(b"PASS desktop: predecessor edit accepted with lost delivery\n"
-                               b"PASS desktop: predecessor edit not delivered\n")
-                    sink.flush()
-            runner.side_effect = run
-            results = manage.historical_checks(review, self.installation, self.workspace, output, {})
-        self.assertEqual([call.args[0][:2] for call in runner.call_args_list],
-                         [["npm", "--prefix"], ["node", "tools/node_modules/playwright-core/cli.js"],
-                          ["node", "tools/qualify_opening_line.cjs"]])
-        self.assertEqual(results["opening-editor"]["status"], "passed")
-
-    def test_qualification_rejects_games_edge_without_current_consumer(self):
-        review = self.workspace / "review.json"
-        decisions = {edge: {"status": "not_applicable", "reason": "Independent historical edge"}
-                     for edge in manage.HISTORICAL_EDGES}
-        decisions["games-retained"] = {"status": "run", "reason": "Selected retained Games replay"}
-        review.write_text(json.dumps(decisions))
-        with self.assertRaisesRegex(ValueError, "No current retained harness for games-retained"):
-            manage.qualify_staged(self.installation, self.workspace, "a" * 40, "b" * 40, 51,
-                                   review_file=review)
-
-    def test_qualification_supervisor_cannot_leave_running_children(self):
-        child = """import os, signal, sys, time
-from pathlib import Path
-if sys.argv[3] == "timeout":
-    signal.signal(signal.SIGTERM, signal.SIG_IGN)
-Path(sys.argv[1]).write_text(str(os.getpid()))
-time.sleep(float(sys.argv[2]))
-"""
-        supervisor = """import subprocess, sys, time
-from pathlib import Path
-pidfile, child, mode = sys.argv[1:]
-process = subprocess.Popen([sys.executable, "-c", child, pidfile, "0" if mode == "clean" else "6", mode])
-while not Path(pidfile).exists():
-    time.sleep(0.01)
-if mode == "clean":
-    sys.exit(process.wait())
-if mode == "timeout":
-    time.sleep(60)
-sys.exit(int(mode))
-"""
-        for mode in ("clean", "0", "7", "timeout"):
-            with self.subTest(mode=mode), NamedTemporaryFile() as output:
-                pidfile = self.workspace / ("qualification-child-" + mode)
-                command = [sys.executable, "-c", supervisor, pidfile, child, mode]
-                if mode == "clean":
-                    manage.run_qualification(command, output, os.environ, self.workspace, timeout=5)
-                elif mode == "timeout":
-                    with self.assertRaises(subprocess.TimeoutExpired):
-                        manage.run_qualification(command, output, os.environ, self.workspace, timeout=2)
-                else:
-                    with self.assertRaisesRegex(ValueError, f"left processes .*exit {mode}"):
-                        manage.run_qualification(command, output, os.environ, self.workspace, timeout=5)
-                listing = subprocess.run(
-                    ["/bin/ps", "-o", "stat=", "-p", pidfile.read_text()], check=False,
-                    capture_output=True, text=True, timeout=1,
-                )
-                self.assertIn(listing.returncode, (0, 1))
-                self.assertTrue(not listing.stdout.strip() or listing.stdout.strip().startswith("Z"),
-                                "Owned qualification child still runs")
+    def test_qualification_cli_rejects_retired_replay_before_locking_installation(self):
+        args = ["manage_lean.py", "qualify", str(self.workspace), "a" * 40, "b" * 40, "51",
+                "--historical-review", str(self.workspace / "review.json")]
+        with patch.object(sys, "argv", args), patch.object(manage, "locked_installation") as lock, \
+             patch.object(sys, "stderr", new_callable=io.StringIO) as error:
+            with self.assertRaises(SystemExit) as stopped:
+                manage.main()
+        self.assertEqual(stopped.exception.code, 2)
+        self.assertIn("unrecognized arguments: --historical-review", error.getvalue())
+        lock.assert_not_called()
 
     def mocks(self, stack, **mocks):
         return {name: stack.enter_context(patch.object(host, name, **options))
