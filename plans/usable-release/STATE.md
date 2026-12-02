@@ -1,5 +1,109 @@
 # Tempo V2 usable release
 
+## December 2 stabilization inventory
+
+The verified Lean baseline is Tempo `8f59b79a21321d45ef4735c02c59f0528e6d9598`,
+tree `2dd63a5a1703385079a5d37acd4e551f65dbcde7`, schema 50. Planning main
+at intake was `216e95c1c459714c4993ce07c1ca2cb89db7825f`. Its canonical
+guidance matched the workspace copy at SHA-256
+`3ca809479d7d09d57f072cb28ee263e22858917195e9c7914f5ffd53752e5e6c`.
+[Current assembly](current-assembly.json) pins the running artifacts.
+
+The organization scan covered all eleven repositories. The eleven open pull
+requests at intake appear below. Base and head are the observed GitHub PR
+references at intake. All eleven were authored by `aaweaver-actuary`.
+
+| Work | Base → head at intake | Delivery and disposition |
+| --- | --- | --- |
+| [Tempo #177](https://github.com/tempo-v2/tempo/pull/177) · trusted architecture workflow | `e73bbe5` → `83c0416` | Active. Reconcile required checks with current CI, verify exact base and head binding and hosted provenance, then bootstrap the default-branch guard. The Lean runtime, schema and Core do not depend on this source. |
+| [Planning #188](https://github.com/tempo-v2/.planning/pull/188) · PR evidence and diagrams | `44593ea` → `3e88412` | Active with Tempo #177. The event allowances now target only the reviewed workflow ([Planning](https://github.com/tempo-v2/.planning/settings/actions/rules/19352), [Tempo](https://github.com/tempo-v2/tempo/settings/actions/rules/19353)). Required rules depend on hosted proof. |
+| [Tempo #94](https://github.com/tempo-v2/tempo/pull/94) · fair bounded prepared publication | `6d93364` → `1a67493` | Predecessor draft with test-only publication. Lean's application writer uses four-turn fairness; `daily_store::run` stages bounded turns and fences publication against the captured basis. Retire the predecessor draft. |
+| [Tempo #39](https://github.com/tempo-v2/tempo/pull/39) and [UI #34](https://github.com/tempo-v2/tempo-ui/pull/34) · one Settings owner | `7f8060c` → `54d8fb4`; `8321754` → `8da2341` | Paired schema-13/Core 0.2.2 drafts. Lean Settings saves Daily Queue preferences through the addressed application writer and owns current board preferences. Retire the predecessor profile and desktop/phone branches. |
+| [UI #73](https://github.com/tempo-v2/tempo-ui/pull/73) · remove Reset with recovery | `96d156d` → `c86ccca` | Predecessor draft. Exact pending-command recovery was qualified in that composition. Lean exposes no repertoire Reset control or endpoint. Retire the draft. |
+| [Store #65](https://github.com/tempo-v2/tempo-store/pull/65) · address Settings and prepared writes | `b4be88d` → `aad3bd6` | Predecessor draft with issuer and Skip holds. Lean uses its addressed application writer and versioned prepared issuance. Retire the predecessor-only API. |
+| [Learning #12](https://github.com/tempo-v2/tempo-learning/pull/12) · ordinary scheduling eligibility | `2617a09` → `840802e` | Predecessor draft with a legacy transition hold. Lean reads FSRS facts and exact opening obligation versions through `queue_store` and commits accepted schedules through `review` and Learning. Retire the draft with the archived legacy composition. |
+| [Planning #113](https://github.com/tempo-v2/.planning/pull/113) · record Coverage gap release | `db995c6` → `2de5219` | The schema-17 installation is already recorded below. The archived receipt and artifacts agree. Close as superseded. |
+| [Planning #116](https://github.com/tempo-v2/.planning/pull/116) · record Tactics accordion installation | `c867540` → `a7499f9` | Missing historical entry. The archived receipt and artifacts substantiate it. The historical entry below carries the useful delta without changing the schema-50 assembly. |
+| [Planning #203](https://github.com/tempo-v2/.planning/pull/203) · usability review and visual evidence | `6a4e2c4` → `dc92e72` | Historical schema-39 evidence retained in the PR. [Planning #209](https://github.com/tempo-v2/.planning/pull/209), [Tempo #188](https://github.com/tempo-v2/tempo/pull/188), [Tempo #192](https://github.com/tempo-v2/tempo/pull/192) and [Tempo #195](https://github.com/tempo-v2/tempo/pull/195) track delivery and device limits. Close the documentation draft with its source intact. |
+
+[Tempo #208](https://github.com/tempo-v2/tempo/pull/208) and
+[Planning #251](https://github.com/tempo-v2/.planning/pull/251) were already
+merged at intake. #208 delivers the shutdown repair and includes
+[Tempo #206](https://github.com/tempo-v2/tempo/pull/206) for repertoire
+replacement. The previous controlled probe rejected the old claimed-writer
+stop behavior. A fresh rehearsal from the stopped schema-49 predecessor
+preserved 507,767 rows in 97 tables, retained opening run 336 revision 16 in
+prompt phase and exited normally. Both recent stopped recovery databases
+passed integrity and foreign-key checks. Installed readiness matched all
+three registered processes and locks, the desktop and private assets, the
+dataset and retained Study.
+
+Core Components source `a036f57cfef08ed50e057f5ef5eef9a31445f957` rebuilt
+0.2.8 to the byte-identical vendored tarball at SHA-256
+`d766351d92d1bf314ca5567684dbcea75a7949b7cd441d0eccaeefb8693387e1`.
+The installed package consumed it through the npm lock. The managed verifier
+matched both staged lockfiles, both binaries and all 23 web files to the
+assembly, then verified the served bytes.
+
+The supported Capture repair dry run reports all four incident entries
+complete at schema 50. A read-only audit counted 59 authored rows across four
+pages with ten verified solver-first, four confirmed retired originals,
+one suspicious unresolved and 44 unavailable or inconclusive. The unresolved
+card recorded Busy during verification and remains outside the confirmed
+repair manifest. No live apply was due.
+
+Current Tempo CI emits `ordinary`. The old `study_feedback` required name
+and release checks removed by `63b8a6f` need separate dispositions. The exact
+packaged schema-37 repair recovery and schema-44 prepared-order recovery passed.
+Under handshake saturation, the real tactic companion sometimes delivered
+generic unavailable to Capture where its contract calls for typed Busy.
+The repair is reserved to the worker listener, the client transport and the
+real-consumer regression. The assembly remains pinned to the verified
+schema-50 installation while qualification continues.
+
+Local inventory found 496 worktree registrations across eleven Git common
+stores, of which 257 were present and 239 were prunable. No interrupted Git
+operation was found. The root Tempo checkout is the older `be6ca8f`; its
+untracked nested worktrees are outside the release source. Three modified
+fixture trees and older unpublished component history were preserved.
+Stable patch IDs mapped twenty local Tempo commits to integrated equivalents,
+including shutdown `5024295` → `1ac6c3b`, Gaps `638d96f` → `29902b6` and
+repertoire editing `dffdc9f` → `dffe096`. The three local candidate pins
+`dc5d79c`, `cfe53e4` and `4141596` were replaced by the schema-50 pin.
+Historical standalone component heads are outside Lean's build, which vendors
+the shared Core package and includes its own runtime and UI.
+
+The GitHub review sweep covered 689 pull requests across all eleven
+repositories. It found 36 comments posted in review threads after merge.
+Twenty-five concern the multi-repository predecessor. Current-era findings
+include the late [Busy review](https://github.com/tempo-v2/tempo/pull/179#discussion_r4754938899),
+the [Study issue insert](https://github.com/tempo-v2/tempo/pull/176#discussion_r4752367970)
+under inconsistent retained membership, the
+[Core reduced-motion listener](https://github.com/tempo-v2/tempo-core-components/pull/10#discussion_r4757795302)
+under the legacy API, and the
+[managed receipt recheck](https://github.com/tempo-v2/.planning/pull/189#discussion_r4755043360)
+after a same-content symbolic-link replacement. The React Context render
+and clean hosted binary availability were verified against installed React
+and the required hosted job. The old schema-37 cutover script's final-wait
+diagnostic issue is confined to that archived procedure. The prepared work
+field and the opaque completion ticket identify the same value. The
+schema-38 historical update temporarily combined a retained attempt of 1934
+with a later null readback. The incident entry below records the cutover and
+subsequent ungraded repair as separate observations.
+
+The current work reservations cover shutdown, architecture enforcement,
+CI and qualification, repertoire rehearsal, authored puzzles, the prepared
+Queue trigger, and independent qualification. A retained 1,354-route job
+reproduced a shutdown deadlock while a claimed writer held a watch borrow
+across its reply await. The shutdown owner also identified incomplete Games
+and private listener teardown. The authored-puzzle owner has the Busy
+transport and physical engine admission fixes. An exact worker and HTTP
+probe showed held work discovery could return Busy with zero engine starts.
+Schema 51 is reserved for the bounded prepared-Queue trigger lookup. The Core
+owner has 0.2.9 for the mounted legacy media-listener failure. These findings
+hold the next cutover until the combined package passes independent review
+and rehearsal.
+
 ## Installed shared repertoire replies
 
 Tempo Lean runs `8f59b79a21321d45ef4735c02c59f0528e6d9598` on schema 50
@@ -31,7 +135,7 @@ the editor for a reply shared by 1,354 routes.
 
 ## Installed imported-game fork review
 
-Tempo Lean runs `31380aea677e978a48979cfaf4da40f34a329321` on schema 49
+Tempo Lean previously ran `31380aea677e978a48979cfaf4da40f34a329321` on schema 49
 with Core Components 0.2.8. Tree `ca277c6c276efc86363a2fc9470acbc893c8c1bd`
 matches the exact integration head `b120c8e1fb7880ebe86a3c524a47ca76e2d8c922`
 cleared by fresh GPT-6.2 Astra review.
@@ -1481,6 +1585,27 @@ In the installed Games screen, one retained imported game showed
 and 15 unassessed learner moves. The first mismatch
 action jumped to the position before the move and showed the original
 played and expected moves. The journey issued no Study commands.
+
+## Historical Tactics pack accordion installation
+
+[Tempo #139](https://github.com/tempo-v2/tempo/pull/139) installed commit
+`48d255f1388f98dc8323df2f9dc1576b027d4d9e` on schema 18 with Core 0.2.2.
+Tactics opened with a read-only board and a rating-band accordion. Returning
+from play reopened the band and restored focus. The packaged Chromium check
+ran on disposable schema-18 data. The managed switch verified all 44 tables
+against the stopped backup
+`20261126T130433.196015Z-before-tactics-accordion/tempo.sqlite3`.
+
+The next stopped backup's installation receipt and preserved release bytes
+confirm server SHA-256
+`652ed733ba64f2b53a2bf1adae95c87f617fff27baaadb7e0dbbf16e4abc7f31`
+and app JavaScript SHA-256
+`fe107cfdd0bd8f995d2b074b2ebe45d525d262371b6a5f9edbfc959a8efd509c`.
+The historical receipt's `ui_assets` and preserved bytes agree. Its older
+`assets` field still refers to the preceding schema-18 bundle. The tactic
+worker remained on `b2c8851ac252422c846a8bc10dda882aa73d4687`.
+[Planning #116](https://github.com/tempo-v2/.planning/pull/116/files) preserves
+the historical CSS, HTML and worker hashes.
 
 ## Installed Lean schema 18
 
