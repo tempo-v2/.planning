@@ -93,7 +93,7 @@ counts for confirmed, verified, suspicious and unavailable evidence.
 
 ### Apply the confirmed Capture mate reversal
 
-After the qualified schema-51 release is installed and recorded, use its
+After the qualified schema-52 release is installed and recorded, use its
 registered executable with `repair-captured-puzzles DATABASE dry-run-mate-reversal`
 to derive a fresh manifest for the one confirmed incident. Verify the scoped
 card, attempt and play, dataset and schema, corrected route and existing

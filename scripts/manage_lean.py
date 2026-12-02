@@ -632,7 +632,7 @@ def repair_captured_puzzles(installation, manifest, *, mate_reversal=False):
     receipt_bytes = read_installed_receipt(installation)
     receipt = json.loads(receipt_bytes)
     installed, candidate = read_selection(installation, json.loads(publication[1]), receipt)
-    repair_schemas = (51,) if mate_reversal else (38, 39, 40, 41, 42, 43)
+    repair_schemas = (52,) if mate_reversal else (38, 39, 40, 41, 42, 43)
     require(candidate is None and installed.schema in repair_schemas,
             "Activate the qualified Capture repair release with make start first")
     dry_run_mode = "dry-run-mate-reversal" if mate_reversal else "dry-run"
