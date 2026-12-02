@@ -287,16 +287,16 @@ knights, rooks, pawns, bishops, queens and kings in that order. A legal
 move by the forking piece must create a double threat that guarantees a
 profitable immediate capture against each legal reply. A direct check can
 supply one threat. Promotions use the resulting piece. Tactics owns verdicts
-and publication. The piece category is post-answer presentation.
+and publication. The accepted Answer receipt supplies the piece category only after acceptance.
 
-Version 2 keeps the original capture finding identity and addresses fork
-findings separately. A sealed version 1 game finishes with its saved work
-and upgrades its job on completion. Unsealed predecessor jobs upgrade
-in place. A new archive scan reuses the frozen ordinal cutoff, and new
-imports use the same scan. Retain the 60-second turn, 32 MiB output,
-40-finding batch, and 128 trigger-inclusive write limits. Each qualification
-request selects at most one indexed head per finding type. The existing
-worker limits apply. Status reads the retained counters without advancing jobs.
+The existing runner assigns separate capture and fork scan jobs through
+one detector interface. Each keeps its own version and checkpoint, and
+existing capture work continues with its original identity. A new archive
+scan reuses the frozen ordinal cutoff, and imports enqueue both scans.
+Retain the 60-second turn, 32 MiB output, 40-finding batch, and 128
+trigger-inclusive write limits. Each qualification request selects at most
+one indexed head per finding type. The existing worker limits apply.
+Status reads retained counters without advancing jobs.
 
 The stopped migration reconstructs missing capture FENs from archived
 mainlines and verifies the original position and played move before saving.
