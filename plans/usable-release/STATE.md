@@ -1,5 +1,28 @@
 # Tempo V2 usable release
 
+## Stabilization candidate held for issued-name isolation
+
+Tempo Lean remains on the verified schema-51 installation below. The
+sealed `8dd6631573882022a1042c880ac30b25688dd179` schema-53 package
+passed the full managed suite, including the selected historical migration
+and replay commands. Its release pin was withdrawn after independent review
+identified an optional Catalog name read inside the Current deadline and
+inside Next's claimed writer after settlement. The controlled Current test
+returned `503 view_unavailable` twice by delaying only that read. The
+same issued run and revision were returned normally before and afterward.
+The schema-54 successor must remove both dependencies and requalify the
+exact packaged artifacts before cutover.
+
+[Tempo #219](https://github.com/tempo-v2/tempo/pull/219) corrected first-input
+labels for two Black repertoires sharing a position.
+[Tempo #221](https://github.com/tempo-v2/tempo/pull/221) and
+[#222](https://github.com/tempo-v2/tempo/pull/222) repaired qualification
+fixtures. [Planning #269](https://github.com/tempo-v2/.planning/pull/269)
+now proves the exact required main push and named job from the commit
+check and its direct workflow result. The older filtered index had omitted
+the successful run. The 25-artifact schema-53 seal and its test log are
+retained as evidence.
+
 ## Schema 51 installation of qualified fork review and better captures
 
 Tempo Lean runs `470e3dc8a403d31712f6458884af8f8a8d509a68` on schema 51

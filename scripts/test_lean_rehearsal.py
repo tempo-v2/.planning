@@ -145,3 +145,60 @@ while True:
             db.execute("UPDATE game_better_captures SET movement='a2a4'")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in game_better_captures"):
             host.compare_database(published_51, after, 52)
+
+    def test_schema54_backfills_only_addressed_issued_name(self):
+        before = self.workspace / "schema53.sqlite3"
+        after = self.workspace / "schema54.sqlite3"
+        with closing(sqlite3.connect(before)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=53;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES ('retained');
+                CREATE TABLE study(active INTEGER);
+                INSERT INTO study VALUES (NULL);
+                CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
+                INSERT INTO opening_session_current VALUES (1,12);
+                CREATE TABLE opening_session_run(id INTEGER,state TEXT,exercise TEXT);
+                INSERT INTO opening_session_run VALUES
+                  (10,'{"revision":0,"phase":"prompt"}','{"repertoire":"same","color":"white"}'),
+                  (12,'{"revision":4,"phase":"prompt"}','{"repertoire":"same","color":"black"}');
+                CREATE TABLE repertoire_choices(repertoire_id TEXT,color TEXT,example_line TEXT);
+                INSERT INTO repertoire_choices VALUES
+                  ('same','white','Other side'),('same','black','Issued Black'),
+                  ('oversized','black',CAST(zeroblob(4097) AS TEXT));
+                CREATE TABLE opening_catalog_head(repertoire TEXT,color TEXT,generation INTEGER);
+                INSERT INTO opening_catalog_head VALUES
+                  ('same','white',4),('same','black',6),('oversized','black',3);
+            """)
+        host.sqlite_backup(before, after)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.executescript("""
+                PRAGMA user_version=54;
+                ALTER TABLE opening_catalog_head ADD COLUMN study_label TEXT;
+                ALTER TABLE opening_session_run ADD COLUMN issued_repertoire_label TEXT;
+                UPDATE opening_catalog_head SET study_label='Other side' WHERE color='white';
+                UPDATE opening_catalog_head SET study_label='Issued Black'
+                  WHERE color='black' AND repertoire='same';
+                UPDATE opening_session_run SET issued_repertoire_label='Issued Black' WHERE id=12;
+            """)
+        result = host.compare_database(before, after, 54)
+        self.assertEqual(result["retained_opening_line"], {"run": 12, "revision": 4, "phase": "prompt"})
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("UPDATE opening_session_run SET issued_repertoire_label='Other side' WHERE id=12")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in issued repertoire labels"):
+            host.compare_database(before, after, 54)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.executescript("""
+                UPDATE opening_session_run SET issued_repertoire_label='Issued Black' WHERE id=12;
+                UPDATE opening_session_run SET issued_repertoire_label='Other side' WHERE id=10;
+            """)
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in issued repertoire labels"):
+            host.compare_database(before, after, 54)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.executescript("""
+                UPDATE opening_session_run SET issued_repertoire_label=NULL WHERE id=10;
+                UPDATE opening_catalog_head SET study_label='extra' WHERE repertoire='oversized';
+            """)
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in Catalog head Study labels"):
+            host.compare_database(before, after, 54)
