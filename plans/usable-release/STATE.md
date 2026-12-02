@@ -1,5 +1,26 @@
 # Tempo V2 usable release
 
+## Installed mobile Study board fit
+
+Tempo Lean runs `04c407a542e708d2e610f9e0aabe9ec971c08a6f` on schema 44
+with Core Components 0.2.7. Its tree `ae4c13953b4c94907fe4cb68220988766fee18b5`
+matches the candidate `b8d4f45768ae59b1fc1fd8b44683d68e7a5b3d99` cleared by fresh
+GPT-6.2 Astra review. Both hosted jobs and 338 local mounted Chromium journeys
+passed. [Tempo #192](https://github.com/tempo-v2/tempo/pull/192),
+[hosted qualification](https://github.com/tempo-v2/tempo/actions/runs/46793137192),
+and [Planning release pin](https://github.com/tempo-v2/.planning/pull/231).
+
+Managed rehearsal and cutover preserved 414,147 rows across 90 tables,
+including opening run 107 at revision 6. The registered dataset matched the
+stopped backup `20261202T022232.084604Z-before-managed-cutover/tempo.sqlite3`.
+The installer verified all 25 release artifacts, the server, both workers, and
+the private listener.
+
+Read-only WebKit checked the installed private web profile at 393 × 640 and
+667 × 320, showing the full board and both coordinate strips. The board
+also fit with Add more open at 393 × 640. These checks sent zero writes.
+Physical iPhone Safari remains unverified.
+
 ## Installed Study after a missed game move
 
 Tempo Lean runs commit `1fedb7ec46f9fdf780ec43c35a270c5a45f8e2e1` on schema 44
