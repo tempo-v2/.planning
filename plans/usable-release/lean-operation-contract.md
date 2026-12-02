@@ -276,8 +276,33 @@ admission and apply budgets continue to cover the resumed work.
 | Operation | Owner and permitted facts | Independence, limits and lifetime |
 | --- | --- | --- |
 | Qualify one suggested solution | Chess accepts the validated position, proposed legal roots and scores for all legal moves from a single depth-10 search. An alternative at most 30 CP worse, or preserving the same forced mate, makes the position ambiguous. The best move must be a detector candidate. | The outcome is independent of the motif and display data. Incomplete, terminal or inconsistent evidence cannot establish a verdict. The same rule can serve other generated tactics. |
-| Apply one game finding | Games supplies the original game occurrence and move. The catalog publishes only a qualifying capture that differs from the played move. The existing writer validates the exact dataset, detector finding and rule identity, then commits evidence and the catalog or queue change together. | Fresh findings wait for evidence. Existing cards keep eligibility until evaluated. Retirement excludes future issuance and repeats, while narrowing preserves identity and old issued answers. Accepted receipts are replayable. An exact re-delivery or archive rescan retains the committed verdict. |
+| Apply one game finding | Games supplies the original game occurrence and move. The catalog may publish one qualifying capture or direct fork that differs from the played move. The existing writer validates the exact dataset, detector finding and rule identity, then commits evidence and the catalog or queue change together. | Fresh findings wait for evidence. Fork discovery preserves any existing card at the same occurrence. Capture-owned cards keep eligibility until evaluated. Retirement excludes future issuance and repeats, while narrowing preserves identity and old issued answers. Accepted receipts are replayable. An exact re-delivery or archive rescan retains the committed verdict. |
 | Supply analysis | A separately launched worker shares one admitted engine slot with a five-second search deadline per position. Tempo exposes a private owner-only Unix socket with 64 KiB messages and background writer admission. | The server never launches Stockfish. Worker loss does not block Games acceptance or Study. A transient failure requeues with backoff, and late results are checked against the addressed work token. |
+
+### Schema 46 fork detection
+
+Games supplies one canonical mainline and learner side per turn. Chess uses
+the existing tactics scan to find direct forks on learner turns, processing
+knights, rooks, pawns, bishops, queens and kings in that order. A legal
+move by the forking piece must create a double threat that guarantees a
+profitable immediate capture against each legal reply. A direct check can
+supply one threat. Promotions use the resulting piece. Tactics owns verdicts
+and publication. The accepted Answer receipt supplies the piece category only after acceptance.
+
+The existing runner assigns separate capture and fork scan jobs through
+one detector interface. Each keeps its own version and checkpoint, and
+existing capture work continues with its original identity. A new archive
+scan reuses the frozen ordinal cutoff, and imports enqueue both scans.
+Retain the 60-second turn, 32 MiB output, 40-finding batch, and 128
+trigger-inclusive write limits. Each qualification request selects at most
+one indexed head per finding type. The existing worker limits apply.
+Status reads retained counters without advancing jobs.
+
+The stopped migration reconstructs missing capture FENs from archived
+mainlines and verifies the original position and played move before saving.
+Live qualification work discovery uses the finding and dataset identity.
+Only capture-owned cards can be retired or narrowed by capture qualification.
+The migration preserves retained verdicts, issued answers, and receipts.
 
 ## Schema-15 worker and coverage reads
 
