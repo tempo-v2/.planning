@@ -43,6 +43,11 @@ day, and the day and cutoff in one Store snapshot. It merges these into one
 ordered generation in the required preparation worker. A row carries the
 addressed target, applicable work identity and versions, and any mix-balance
 effect. The inventory and the publication basis describe the same snapshot.
+For each row, the merge projects the next selection counter and last kind.
+Pending work sorts by eligibility counter, acceptance time and card identity.
+It can preempt fresh work after any selection and preserves the saved mix
+balance. The merge accounts for any due or introduction slot consumed by that
+pending entry before computing the next fresh choice.
 
 Next reads the existing valid lease or one indexed plan entry and validates
 only its addressed facts. It commits the cursor, slot charge, balance and lease
@@ -50,7 +55,9 @@ with issuance. A rolled-back selection saves none of these effects. Active
 exercise resume, receipt replay and pending work leave the balance alone.
 Again saves only its addressed obligation.
 
-A membership change applies a proved addressed update or invalidates the order
+A membership change, including replacement of a pending obligation for the
+same card or a change in lane readiness, applies a proved addressed update or
+invalidates the order
 in the same transaction as the accepted effect. Issuance returns Preparing
 until Queue publishes compatible work. Independent ready lanes can contribute
 to a published order while another lane is preparing. Such an order cannot
