@@ -76,8 +76,9 @@ class LeanReleaseTest(unittest.TestCase):
     def test_qualification_requires_the_rehearsal_suite_in_its_identity(self):
         with tempfile.TemporaryDirectory() as directory, staged_release() as (manifest, *_):
             scripts = Path(directory)
-            for name in (*check_lean_release.QUALIFICATION_SCRIPTS,
-                         "test_check_lean_release.py", "test_manage_lean.py"):
+            for name in (*check_lean_release.QUALIFICATION_SCRIPTS, *check_lean_release.QUALIFICATION_SUITES):
+                if name == "test_lean_rehearsal.py":
+                    continue
                 (scripts / name).write_bytes(b"test fixture")
             with patch.object(check_lean_release, "__file__", str(scripts / "check_lean_release.py")):
                 with self.assertRaisesRegex(FileNotFoundError, "test_lean_rehearsal.py"):
@@ -97,7 +98,7 @@ class LeanReleaseTest(unittest.TestCase):
                 log.write_bytes(output)
                 proof = {"identity": qualification_identity(candidate),
                          "log_sha256": hashlib.sha256(output).hexdigest(),
-                         "merged_tree_run": "https://github.com/tempo-v2/tempo/actions/runs/123",
+                         "verification": "local",
                          "stockfish_sha256": "c" * 64,
                          "historical_binary_sha256": {pin: HISTORICAL_PACKAGES[pin].binary_sha256 for pin in HISTORICAL_PINS},
                          "historical_inventory_sha256": {pin: HISTORICAL_PACKAGES[pin].inventory_sha256 for pin in HISTORICAL_PINS},
@@ -114,7 +115,7 @@ class LeanReleaseTest(unittest.TestCase):
             for field, replacement in (("commit", "d" * 40), ("artifacts", {}), ("predecessor", "e" * 40)):
                 with self.subTest(field=field), self.assertRaisesRegex(ValueError, "exact candidate"):
                     verify_qualification({**candidate, field: replacement}, release)
-            for field in ("historical_review", "merged_tree_run", "historical_inventory_sha256", "preservation"):
+            for field in ("historical_review", "verification", "historical_inventory_sha256", "preservation"):
                 incomplete = dict(proof)
                 del incomplete[field]
                 report.write_text(json.dumps(incomplete))

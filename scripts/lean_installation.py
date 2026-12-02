@@ -376,6 +376,34 @@ def retained_queue_after_reply_cleanup(columns):
     """
 
 
+def verify_issued_repertoire_labels(db):
+    equal_rows(
+        db,
+        """SELECT h.repertoire,h.color,CAST((
+               SELECT names.example_line
+               FROM main.repertoire_choices names
+               WHERE names.repertoire_id=h.repertoire AND names.color=h.color
+                 AND octet_length(names.repertoire_id)<=256 AND names.color IN ('black','white')
+                 AND octet_length(names.example_line)<=4096
+           ) AS BLOB)
+           FROM main.opening_catalog_head h""",
+        "SELECT repertoire,color,CAST(study_label AS BLOB) FROM main.opening_catalog_head",
+        "Catalog head Study labels",
+    )
+    equal_rows(
+        db,
+        """SELECT r.id,CAST(CASE WHEN r.id=c.run THEN (
+               SELECT h.study_label FROM main.opening_catalog_head h
+               WHERE h.repertoire=json_extract(r.exercise,'$.repertoire')
+                 AND h.color=json_extract(r.exercise,'$.color')
+           ) END AS BLOB)
+           FROM main.opening_session_run r
+           LEFT JOIN main.opening_session_current c ON c.run=r.id AND c.singleton=1""",
+        "SELECT id,CAST(issued_repertoire_label AS BLOB) FROM main.opening_session_run",
+        "issued repertoire labels",
+    )
+
+
 def compare_database(before, after, schema, *, capture_fens=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
@@ -463,6 +491,8 @@ def compare_database(before, after, schema, *, capture_fens=None):
                     == db.execute(f"SELECT count(*) FROM ({retained})").fetchone(),
                     f"Unexpected row count in {name}")
             count += rows
+        if predecessor["schema"] < 54 <= schema:
+            verify_issued_repertoire_labels(db)
         if recovery == "archive":
             source_keys = set(db.execute(
                 "SELECT game_id,ply,detector_version FROM predecessor.missed_captures WHERE fen IS NULL"
