@@ -279,7 +279,7 @@ admission and apply budgets continue to cover the resumed work.
 | Apply one game finding | Games supplies the original game occurrence and move. The catalog may publish one qualifying capture or direct fork that differs from the played move. The existing writer validates the exact dataset, detector finding and rule identity, then commits evidence and the catalog or queue change together. | Fresh findings wait for evidence. Fork discovery preserves any existing card at the same occurrence. Capture-owned cards keep eligibility until evaluated. Retirement excludes future issuance and repeats, while narrowing preserves identity and old issued answers. Accepted receipts are replayable. An exact re-delivery or archive rescan retains the committed verdict. |
 | Supply analysis | A separately launched worker shares one admitted engine slot with a five-second search deadline per position. Tempo exposes a private owner-only Unix socket with 64 KiB messages and background writer admission. | The server never launches Stockfish. Worker loss does not block Games acceptance or Study. A transient failure requeues with backoff, and late results are checked against the addressed work token. |
 
-### Schema 46 fork detection
+### Fork detection and retained capture positions
 
 Games supplies one canonical mainline and learner side per turn. Chess uses
 the existing tactics scan to find direct forks on learner turns, processing
@@ -298,8 +298,10 @@ trigger-inclusive write limits. Each qualification request selects at most
 one indexed head per finding type. The existing worker limits apply.
 Status reads retained counters without advancing jobs.
 
-The stopped migration reconstructs missing capture FENs from archived
-mainlines and verifies the original position and played move before saving.
+The stopped schema 47 migration reconstructs missing capture FENs from
+archived mainlines, verifies the original position and played move, and
+stores them at the exact finding address in a Games-owned archive table.
+Predecessor finding rows retain their original values.
 Live qualification work discovery uses the finding and dataset identity.
 Only capture-owned cards can be retired or narrowed by capture qualification.
 The migration preserves retained verdicts, issued answers, and receipts.

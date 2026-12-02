@@ -1118,6 +1118,19 @@ class ManagedLeanTest(unittest.TestCase):
                     db.executescript(mutation)
                 with self.assertRaisesRegex(ValueError, failure):
                     host.compare_database(before, broken, 46, capture_fens=capture_fens)
+        archived = self.workspace / "schema47.sqlite3"
+        host.sqlite_backup(before, archived)
+        with closing(sqlite3.connect(archived)) as db, db:
+            db.executescript("""
+                PRAGMA user_version=47;
+                CREATE TABLE archived_capture_positions (fen TEXT);
+                INSERT INTO archived_capture_positions VALUES ('derived FEN');
+            """)
+        self.assertEqual(host.compare_database(before, archived, 47)["predecessor_rows"], 4)
+        with closing(sqlite3.connect(archived)) as db, db:
+            db.execute("UPDATE missed_captures SET fen='unexpected' WHERE detector_version=1")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in missed_captures"):
+            host.compare_database(before, archived, 47)
         with closing(sqlite3.connect(before)) as db, db:
             db.execute("PRAGMA user_version=46")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in missed_captures"):
