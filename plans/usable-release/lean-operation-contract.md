@@ -33,15 +33,28 @@ Display titles, provenance, optional game metadata and equivalent representation
 On shutdown the server stops admitting unclaimed Study preparation, including
 post-seed captures and writer proposals. It drains already claimed transactions
 and joins the Study preparation worker before tearing down the server runtime.
-The Games worker owns its timer. After a restart, Games recovers durable jobs
-from their committed checkpoints independently of provider completion.
+A seed waiting for SQLite to grant its write transaction can still be cancelled.
+A claimed seed commit failure rolls back and fails shutdown. Games cancels
+uncommitted provider fetches on its own network and timer runtime. Games resumes
+each interrupted job from its committed checkpoint. The service drains complete
+HTTP commands and allows at most five seconds after the stop signal to receive
+an incomplete request body. It stops its
+private worker listeners and joins their active work and the forecast, Games
+and Openings workers before closing the writer and releasing the database lock.
 
 Planning rehearses the staged binary with `--no-worker` on a disposable copy
 of the retained dataset. After verifying readiness and retained Study, it sends SIGTERM to
-the running server and requires exit status zero within eight seconds.
-A Rust thread panic diagnostic, premature exit, or forced termination fails
+the running server and requires exit status zero within eight seconds and the
+exact stdout acknowledgement `Tempo stopped cleanly`. The server emits it only
+after graceful shutdown completes. A Rust thread panic diagnostic, premature
+exit, missing acknowledgement, or forced termination fails
 rehearsal. Cleanup reaps the child before the rehearsal directory is removed.
 Only a successful rehearsal qualifies the candidate for managed cutover.
+Across schema 47, compare every original capture finding unchanged and verify
+the exact archived FEN keys and values against the disposable canonical replay.
+Across schema 50 to 51, require removal of only active opening queue projections
+withdrawn by an addressed saved reply replacement. Keep current catalog members
+and outstanding queue obligations.
 
 ## Optional view failures
 

@@ -1230,19 +1230,55 @@ while True:
                     db.executescript(mutation)
                 with self.assertRaisesRegex(ValueError, failure):
                     host.compare_database(before, broken, 46, capture_fens=capture_fens)
-        archived = self.workspace / "schema47.sqlite3"
+        archived = self.workspace / "schema51.sqlite3"
+        sql_archive = """
+            CREATE TABLE archived_capture_positions (
+                game_id TEXT,ply INTEGER,detector_version INTEGER,fen TEXT,
+                PRIMARY KEY(game_id,ply,detector_version)
+            );
+            INSERT INTO archived_capture_positions VALUES
+                ('game',0,1,'4k3/8/8/8/8/1p6/P7/4K3 w - - 0 1');
+        """
+
+        def migrate_archive(binary, database):
+            with closing(sqlite3.connect(database)) as db, db:
+                db.executescript("PRAGMA user_version=51;" + sql_archive)
+
+        for source_schema in (44, 45, 46):
+            with self.subTest(predecessor=source_schema), closing(sqlite3.connect(before)) as db:
+                db.execute(f"PRAGMA user_version={source_schema}")
+                with patch.object(host, "migrate", side_effect=migrate_archive):
+                    expected = host.capture_expectation(self.new, before, source_schema, 51)
+                self.assertEqual(expected, capture_fens)
         host.sqlite_backup(before, archived)
+        migrate_archive(self.new, archived)
+        self.assertEqual(host.compare_database(before, archived, 51, capture_fens=capture_fens)["predecessor_rows"], 4)
+        for mutation, error in (
+            ("DELETE FROM archived_capture_positions", "Archived capture FENs differ"),
+            ("UPDATE archived_capture_positions SET fen='off by one ply'", "Archived capture FENs differ"),
+            ("INSERT INTO archived_capture_positions VALUES ('game',0,2,'extra')", "Archived capture FENs differ"),
+            ("UPDATE missed_captures SET fen='unexpected' WHERE detector_version=1", "Retained rows differ"),
+        ):
+            with self.subTest(mutation=mutation), TemporaryDirectory(dir=self.workspace) as directory:
+                broken = Path(directory) / "broken.sqlite3"
+                host.sqlite_backup(archived, broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute(mutation)
+                with self.assertRaisesRegex(ValueError, error):
+                    host.compare_database(before, broken, 51, capture_fens=capture_fens)
+
+        predecessor50 = self.workspace / "schema50.sqlite3"
+        host.sqlite_backup(archived, predecessor50)
+        with closing(sqlite3.connect(predecessor50)) as db, db:
+            db.execute("PRAGMA user_version=50")
+        with patch.object(host, "migrate") as migration:
+            self.assertIsNone(host.capture_expectation(self.new, predecessor50, 50, 51))
+            migration.assert_not_called()
+        self.assertEqual(host.compare_database(predecessor50, archived, 51)["predecessor_rows"], 5)
         with closing(sqlite3.connect(archived)) as db, db:
-            db.executescript("""
-                PRAGMA user_version=47;
-                CREATE TABLE archived_capture_positions (fen TEXT);
-                INSERT INTO archived_capture_positions VALUES ('derived FEN');
-            """)
-        self.assertEqual(host.compare_database(before, archived, 47)["predecessor_rows"], 4)
-        with closing(sqlite3.connect(archived)) as db, db:
-            db.execute("UPDATE missed_captures SET fen='unexpected' WHERE detector_version=1")
-        with self.assertRaisesRegex(ValueError, "Retained rows differ in missed_captures"):
-            host.compare_database(before, archived, 47)
+            db.execute("UPDATE archived_capture_positions SET fen='unexpected'")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in archived_capture_positions"):
+            host.compare_database(predecessor50, archived, 51)
         with closing(sqlite3.connect(before)) as db, db:
             db.execute("PRAGMA user_version=46")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in missed_captures"):
