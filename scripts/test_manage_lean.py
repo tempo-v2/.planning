@@ -7,6 +7,7 @@ from pathlib import Path
 import plistlib
 import sqlite3
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
@@ -43,6 +44,50 @@ class ManagedLeanTest(unittest.TestCase):
     def mocks(self, stack, **mocks):
         return {name: stack.enter_context(patch.object(host, name, **options))
                 for name, options in mocks.items()}
+
+    def test_rehearsal_requires_the_disposable_server_to_stop_cleanly(self):
+        cases = [
+            ("clean", None, None),
+            ("error", ValueError, "exit status 7"),
+            ("panic", ValueError, "panicked"),
+            ("stalled", ValueError, "eight seconds"),
+            ("startup_failure", RuntimeError, "retained Study failed"),
+        ]
+        for case, exception, message in cases:
+            with self.subTest(case=case), ExitStack() as stack:
+                child = self.workspace / "server"
+                pidfile = self.workspace / "pid"
+                child.write_text(f"""#!{sys.executable}
+import os, signal, sys
+from pathlib import Path
+
+def stop(signum, frame):
+    if {case!r} == "stalled":
+        return
+    if {case!r} == "panic":
+        print("thread 'tempo-prepare-study' (123) panicked at src/main.rs:2:2:", file=sys.stderr)
+    sys.exit(7 if {case!r} in ("error", "startup_failure") else 0)
+
+signal.signal(signal.SIGTERM, stop)
+Path({str(pidfile)!r}).write_text(str(os.getpid()))
+print("Tempo at http://127.0.0.1:1", flush=True)
+while True:
+    signal.pause()
+""")
+                child.chmod(0o700)
+                study = ({"side_effect": RuntimeError("retained Study failed")} if case == "startup_failure"
+                         else {"return_value": self.study_readback})
+                self.mocks(stack, rehearsal_backup={}, sqlite_backup={}, enable_wal={}, migrate={},
+                           identity={"return_value": self.identity}, compare_database={"return_value": {}},
+                           get_json={"side_effect": [host.HEALTH, {"preparing": False}]},
+                           observed_study=study)
+                if exception:
+                    with self.assertRaisesRegex(exception, message):
+                        host.rehearse(self.installation, child, 28, self.workspace)
+                else:
+                    self.assertEqual(host.rehearse(self.installation, child, 28, self.workspace), {})
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(int(pidfile.read_text()), 0)
 
     def cutover_mocks(self, stack):
         stack.enter_context(patch.object(manage.Release, "verify"))

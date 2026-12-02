@@ -559,9 +559,9 @@ def rehearse(installation, binary, schema, directory):
     expected = identity(trial)
     local_env = {key: value for key, value in os.environ.items()
                  if key not in ("TEMPO_LEAN_WEB_ORIGIN", "TEMPO_LEAN_WEB_TAILSCALE_LOGIN")}
-    with TemporaryFile(mode="w+") as output:
+    with TemporaryFile(mode="w+") as output, TemporaryFile() as diagnostics:
         with subprocess.Popen([binary, "serve", trial, "0", "--no-worker"],
-                              env=local_env, stdout=output, stderr=output) as server:
+                              env=local_env, stdout=output, stderr=diagnostics) as server:
             try:
                 def serving():
                     require(server.poll() is None, "Candidate failed to start on the disposable database")
@@ -578,13 +578,22 @@ def rehearse(installation, binary, schema, directory):
 
                 wait_for(serving, "Disposable startup did not verify health and retained Study", seconds=15)
             finally:
-                if server.poll() is None:
+                running = server.poll() is None
+                forced = False
+                if running:
                     server.terminate()
                     try:
                         server.wait(timeout=8)
                     except subprocess.TimeoutExpired:
+                        forced = True
                         server.kill()
                         server.wait(timeout=5)
+            require(running, "Disposable server exited before the rehearsal stop")
+            require(not forced, "Disposable server failed to stop within eight seconds")
+            require(server.returncode == 0, f"Disposable server stopped with exit status {server.returncode}")
+            diagnostics.seek(0)
+            panic = re.compile(rb"^thread '.*'(?: \([0-9]+\))? panicked at ")
+            require(not any(panic.match(line) for line in diagnostics), "Disposable server thread panicked")
     return result
 
 
