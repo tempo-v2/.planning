@@ -476,6 +476,13 @@ old deck. A restore may omit
 later accepted receipts. Stop stale manifest replay and reconcile against the
 retained ledger before explicitly preparing unresolved events again.
 
+## Games opening review
+
+| Operation and owner | Inputs and result | Bounds, freshness and independence |
+| --- | --- | --- |
+| Review the opening of one archived game, Games, Openings and Chess | Address the archived game and one explicit side-eligible repertoire (the only eligible choice may be preselected). Games reads the canonical mainline and learner side. Openings supplies only active canonical lines from the selected repertoire. Compare exact move prefixes from the canonical initial position, ignoring move counters for root identity. If no line starts there, return no matching line. If play reaches the end of the game or all remaining lines end, return followed. When the first played move has no matching continuation but at least one line continues, return its ply, side, and played and covered SAN. The board shows the position before a learner departure or after an opponent departure. | One read-only snapshot, at most two addressed game lookups, an indexed repertoire eligibility and line revision check, and an indexed route traversal capped at 2,000 lines plus one lookahead, 100,000 route plies, 4 MiB of canonical route bytes and 16 KiB per route. One dedicated physical reader, immediate admission, zero SQLite lock wait, a 250 ms whole-operation deadline, and a two-million-step SQL budget. Exhausted bounds return unavailable. No writes, engine, provider, learner comparison report, or Study state. Titles, rank and Learning state do not affect the outcome. |
+| Display opening review, Games page | Read the eligible repertoire choices and request one addressed review for the visible game and repertoire. The Review button only changes the local replay ply. | Cancel obsolete deliveries on game/repertoire change, hide or unmount. Check immediately on game or repertoire selection and on return to visibility, then at five-second intervals while visible. The opaque basis binds dataset, game, repertoire and authored line revision. A matching basis returns unchanged without reading the mainline or routes. Allow explicit retry after failure. The optional comparison of learner moves polls only while separately expanded and does not gate this review or replay. |
+
 ## Opening book miss recovery
 
 | Operation and owner | Semantic inputs | Result and lifetime |
