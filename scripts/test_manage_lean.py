@@ -47,8 +47,6 @@ class ManagedLeanTest(unittest.TestCase):
         (source / "ui/vendor").mkdir(parents=True)
         (source / "Cargo.lock").write_bytes(b"reviewed Rust lock")
         (source / "ui/reviewed.js").write_text('const source = "$Format:%H$";\n')
-        (source / "tools").mkdir()
-        (source / "tools/qualify_release.sh").write_text("exit 0\n")
         (source / "ui/package-lock.json").write_text(json.dumps({
             "packages": {"node_modules/@tempo-v2/core-components": {"version": "0.2.9"}}
         }))
@@ -112,17 +110,17 @@ class ManagedLeanTest(unittest.TestCase):
         with patch.object(manage, "rehearse_staged", side_effect=AssertionError("unreviewed qualification started")):
             with self.assertRaisesRegex(ValueError, "Staged source mode differs"):
                 manage.qualify_staged(self.installation, source, commit, tree, 52,
-                                       self.workspace / "stockfish", self.workspace, review)
+                                       review_file=review)
             archived.chmod(0o600)
             archived.write_bytes(b"changed after staging")
             with self.assertRaisesRegex(ValueError, "Staged source bytes differ"):
                 manage.qualify_staged(self.installation, source, commit, tree, 52,
-                                       self.workspace / "stockfish", self.workspace, review)
+                                       review_file=review)
             archived.write_bytes((source / "ui/reviewed.js").read_bytes())
             (release / "build.rs").write_bytes(b"unreviewed Cargo build script")
             with self.assertRaisesRegex(ValueError, "Unexpected staged source path: build.rs"):
                 manage.qualify_staged(self.installation, source, commit, tree, 52,
-                                       self.workspace / "stockfish", self.workspace, review)
+                                       review_file=review)
 
     def test_stage_rejects_inputs_that_differ_from_reviewed_git_before_build(self):
         source, commit, tree = self.reviewed_source()
@@ -207,7 +205,7 @@ class ManagedLeanTest(unittest.TestCase):
                 (manage.stage, (self.installation, source, commit, tree, self.workspace)),
                 (manage.rehearse_staged, (self.installation, commit, tree, 51)),
                 (manage.qualify_staged, (self.installation, source, commit, tree, 51,
-                                         self.workspace / "stockfish", self.workspace, review)),
+                                         None, review)),
             ):
                 with self.subTest(operation=operation.__name__), self.assertRaisesRegex(ValueError, "Staged artifact manifest differs"):
                     operation(*args)
@@ -232,6 +230,22 @@ class ManagedLeanTest(unittest.TestCase):
                 manage.read_selection(self.installation, manifest, receipt)
             proof.assert_not_called()
 
+    def test_qualification_default_runs_only_the_sealed_rehearsal(self):
+        source, commit, tree = self.reviewed_source()
+        with patch.object(manage, "remote_main", return_value=commit), \
+             patch.object(manage, "build", side_effect=self.fixture_build), redirect_stdout(io.StringIO()):
+            manage.stage(self.installation, source, commit, tree, self.workspace)
+        preservation = {"predecessor_tables": 5, "predecessor_rows": 25}
+        with patch.object(manage, "verify_published_candidate"), \
+             patch.object(host, "rehearse", return_value=preservation) as rehearsal, \
+             patch.object(manage, "run_qualification") as extended:
+            proof = manage.qualify_staged(self.installation, source, commit, tree, 51)
+        rehearsal.assert_called_once()
+        extended.assert_not_called()
+        self.assertEqual(proof["preservation"], preservation)
+        self.assertEqual(proof["historical_review"], {})
+        self.assertEqual(proof["scope"], manage.QUALIFICATION_SCOPE)
+
     def test_qualification_rejects_games_edge_without_current_consumer(self):
         review = self.workspace / "review.json"
         decisions = {edge: {"status": "not_applicable", "reason": "Independent historical edge"}
@@ -240,7 +254,7 @@ class ManagedLeanTest(unittest.TestCase):
         review.write_text(json.dumps(decisions))
         with self.assertRaisesRegex(ValueError, "No current retained harness for games-retained"):
             manage.qualify_staged(self.installation, self.workspace, "a" * 40, "b" * 40, 51,
-                                   self.workspace / "stockfish", self.workspace, review)
+                                   review_file=review)
 
     def test_qualification_supervisor_cannot_leave_running_children(self):
         child = """import os, signal, sys, time

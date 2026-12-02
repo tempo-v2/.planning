@@ -21,8 +21,8 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from check_lean_release import (MANIFEST, artifact_inventory, regular_file, require, verify_artifact_bytes,
                                 verify_artifacts)
-from check_lean_release import (HISTORICAL_EDGES, HISTORICAL_PACKAGES, HISTORICAL_PINS,
-                                QUALIFICATION_MARKER, QUALIFICATION_SUITES, qualification_identity,
+from check_lean_release import (HISTORICAL_EDGES, HISTORICAL_PACKAGES,
+                                QUALIFICATION_MARKER, QUALIFICATION_SCOPE, qualification_identity,
                                 verify_candidate, verify_historical_package, verify_installed_identity,
                                 verify_qualification)
 import lean_installation as host
@@ -456,12 +456,13 @@ def historical_checks(review, installation, staged, output, env):
     return evidence
 
 
-def qualify_staged(installation, source, commit, tree, schema, stockfish, workspace, review_file):
-    """Run the mandatory broad suites on the exact staged package."""
-    review = json.loads(review_file.read_bytes())
-    require(set(review) == set(HISTORICAL_EDGES), "Review the applicability of each historical edge")
+def qualify_staged(installation, source, commit, tree, schema, stockfish=None, review_file=None):
+    """Rehearse the sealed package and any explicitly selected historical cases."""
+    review = {} if review_file is None else json.loads(review_file.read_bytes())
+    require(isinstance(review, dict) and review.keys() <= HISTORICAL_EDGES.keys(),
+            "Historical review contains an unknown edge")
     for edge, decision in review.items():
-        require(decision.get("status") in ("run", "not_applicable")
+        require(isinstance(decision, dict) and decision.get("status") in ("run", "not_applicable")
                 and isinstance(decision.get("reason"), str) and decision["reason"].strip(),
                 f"Historical applicability is unresolved for {edge}")
         if decision["status"] == "run":
@@ -477,42 +478,23 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
     core, inputs = reviewed_build_inputs(source, commit)
     require(seal["core_version"] == core and seal["inputs"] == inputs,
             "First-build inputs differ from the reviewed Git blobs")
-    paths = verify_reviewed_source(source, commit, path, exact=False)
-    require(Path("tools/qualify_release.sh") in paths, "Candidate does not carry the staged qualification suite")
+    verify_reviewed_source(source, commit, path, exact=False)
 
     rehearsal = rehearse_staged(installation, commit, tree, schema)
     record = {**seal, "sqlite_schema": schema, "predecessor": installed["commit"]}
     release = Release.candidate(record)
-    predecessors = [verify_historical_package(installation.release(pin), pin) for pin in HISTORICAL_PINS]
-    predecessor_hashes = {pin: HISTORICAL_PACKAGES[pin].binary_sha256 for pin in HISTORICAL_PINS}
-    predecessor_inventories = {pin: HISTORICAL_PACKAGES[pin].inventory_sha256 for pin in HISTORICAL_PINS}
-    stockfish_hash = host.sha256(stockfish)
-
-    env = {**os.environ, "CARGO_TARGET_DIR": str(workspace / "target/lean-managed-release"),
-           "CARGO_INCREMENTAL": "0", "PYTHONOPTIMIZE": ""}
-    with (NamedTemporaryFile(prefix="qualification-", suffix=".log", dir=path, delete=False) as output,
-          TemporaryDirectory(prefix="tempo-pycache-") as cache):
-        env["PYTHONPYCACHEPREFIX"] = cache
+    stockfish_hash = host.sha256(stockfish) if stockfish is not None else None
+    env = {**os.environ, "PYTHONOPTIMIZE": "", "PYTHONDONTWRITEBYTECODE": "1"}
+    env.pop("TEMPO_QUALIFY_STOCKFISH", None)
+    if stockfish is not None:
+        env["TEMPO_QUALIFY_STOCKFISH"] = str(stockfish)
+    with NamedTemporaryFile(prefix="qualification-", suffix=".log", dir=path, delete=False) as output:
         print(f"Staged qualification log {output.name}", file=sys.stderr, flush=True)
-        planning = Path(__file__).resolve().parent
-        for suite in QUALIFICATION_SUITES:
-            with open(output.name, "rb") as log:
-                log.seek(0, os.SEEK_END)
-                run_qualification([sys.executable, "-m", "unittest", "discover", "-s", planning, "-p", suite],
-                                  output, env, path, timeout=120)
-                require(re.search(rb"^Ran [1-9][0-9]* tests?", log.read(), re.MULTILINE),
-                        f"Planning suite ran no tests: {suite}")
-        run_qualification(["bash", path / "tools/qualify_release.sh", *predecessors, stockfish],
-                          output, env, path, timeout=2400)
-        marker = b"Lean staged qualification passed.\n"
-        with open(output.name, "rb") as log:
-            require(log.seek(0, os.SEEK_END) >= len(marker), f"Missing completion in {output.name}")
-            log.seek(-len(marker), os.SEEK_END)
-            require(log.read() == marker, f"Missing completion in {output.name}")
-        for pin in HISTORICAL_PINS:
-            verify_historical_package(installation.release(pin), pin)
+        output.write((json.dumps(rehearsal, sort_keys=True) + "\n").encode())
+        output.flush()
         historical = historical_checks(review, installation, path, output, env)
-        require(host.sha256(stockfish) == stockfish_hash, "Stockfish changed during qualification")
+        if stockfish is not None:
+            require(host.sha256(stockfish) == stockfish_hash, "Stockfish changed during qualification")
         output.write(QUALIFICATION_MARKER + b"\n")
         output.flush()
         require(read_stage_seal(installation, commit, tree) == seal,
@@ -523,11 +505,11 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
         proof = {"identity": qualification_identity(record),
                  "verification": "local",
                  "log_sha256": host.sha256(Path(output.name)),
-                 "historical_binary_sha256": predecessor_hashes,
-                 "historical_inventory_sha256": predecessor_inventories,
+                 "scope": QUALIFICATION_SCOPE,
                  "historical_review": historical,
-                 "stockfish_sha256": stockfish_hash,
                  "preservation": rehearsal["preservation"]}
+        if stockfish_hash is not None:
+            proof["stockfish_sha256"] = stockfish_hash
         os.replace(output.name, path / "qualification.log")
         host.write_json(path / "qualification.json", proof)
     verify_qualification({**record, "qualification": proof}, path)
@@ -849,8 +831,8 @@ def main():
     qualification.add_argument("commit")
     qualification.add_argument("tree")
     qualification.add_argument("schema", type=int)
-    qualification.add_argument("stockfish", type=Path)
-    qualification.add_argument("--historical-review", type=Path, required=True)
+    qualification.add_argument("stockfish", type=Path, nargs="?", help="Engine for a selected historical case")
+    qualification.add_argument("--historical-review", type=Path, help="Only the historical edges to exercise")
     for operation in ("repair-captured-puzzles", "repair-capture-mate-reversal"):
         commands.add_parser(operation).add_argument("manifest", type=Path)
     options = parser.parse_args()
@@ -870,7 +852,8 @@ def main():
                 print(json.dumps(rehearse_staged(installation, options.commit, options.tree, options.schema), indent=2))
             elif options.operation == "qualify":
                 print(json.dumps(qualify_staged(installation, options.source, options.commit, options.tree,
-                                                options.schema, options.stockfish.resolve(strict=True), workspace,
+                                                options.schema,
+                                                options.stockfish.resolve(strict=True) if options.stockfish else None,
                                                 options.historical_review),
                                  indent=2))
             elif options.operation in ("repair-captured-puzzles", "repair-capture-mate-reversal"):

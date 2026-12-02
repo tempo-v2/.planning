@@ -9,9 +9,9 @@ from unittest.mock import patch
 
 import check_lean_release
 
-from check_lean_release import (BINARIES, ENTRY_ASSETS, HISTORICAL_EDGES, HISTORICAL_PACKAGES, HISTORICAL_PINS,
+from check_lean_release import (BINARIES, ENTRY_ASSETS, HISTORICAL_PACKAGES,
                                 HistoricalPackage, SCHEMA_49, inventory_sha256, verify_historical_package,
-                                MANIFEST, QUALIFICATION_MARKER,
+                                MANIFEST, QUALIFICATION_MARKER, QUALIFICATION_SCOPE,
                                 qualification_identity, verify_candidate, verify_qualification)
 
 
@@ -73,18 +73,18 @@ class LeanReleaseTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Historical inventory differs from the published identity"):
                     verify_historical_package(release, commit)
 
-    def test_qualification_requires_the_rehearsal_suite_in_its_identity(self):
+    def test_qualification_requires_the_rehearsal_implementation_in_its_identity(self):
         with tempfile.TemporaryDirectory() as directory, staged_release() as (manifest, *_):
             scripts = Path(directory)
-            for name in (*check_lean_release.QUALIFICATION_SCRIPTS, *check_lean_release.QUALIFICATION_SUITES):
-                if name == "test_lean_rehearsal.py":
+            for name in check_lean_release.QUALIFICATION_SCRIPTS:
+                if name == "lean_installation.py":
                     continue
                 (scripts / name).write_bytes(b"test fixture")
             with patch.object(check_lean_release, "__file__", str(scripts / "check_lean_release.py")):
-                with self.assertRaisesRegex(FileNotFoundError, "test_lean_rehearsal.py"):
+                with self.assertRaisesRegex(FileNotFoundError, "lean_installation.py"):
                     qualification_identity(manifest["candidate"])
-                (scripts / "test_lean_rehearsal.py").write_bytes(b"rehearsal suite")
-                self.assertIn("test_lean_rehearsal.py",
+                (scripts / "lean_installation.py").write_bytes(b"rehearsal suite")
+                self.assertIn("lean_installation.py",
                               qualification_identity(manifest["candidate"])["planning_scripts"])
 
     def test_qualification_requires_passing_output_for_exact_package(self):
@@ -94,20 +94,21 @@ class LeanReleaseTest(unittest.TestCase):
                 verify_qualification(candidate, release)
             report = release / "qualification.json"
             log = release / "qualification.log"
-            for output in (b"", b"Stopped before completion\n", QUALIFICATION_MARKER + b"\n"):
+            preservation = {"predecessor_tables": 1, "predecessor_rows": 2}
+            rehearsal = {"commit": candidate["commit"], "reviewed_tree": candidate["reviewed_tree"],
+                         "schema": candidate["sqlite_schema"], "preservation": preservation}
+            completed = json.dumps(rehearsal).encode() + b"\n" + QUALIFICATION_MARKER + b"\n"
+            for output in (b"", b"Stopped before completion\n", completed):
                 log.write_bytes(output)
                 proof = {"identity": qualification_identity(candidate),
                          "log_sha256": hashlib.sha256(output).hexdigest(),
                          "verification": "local",
-                         "stockfish_sha256": "c" * 64,
-                         "historical_binary_sha256": {pin: HISTORICAL_PACKAGES[pin].binary_sha256 for pin in HISTORICAL_PINS},
-                         "historical_inventory_sha256": {pin: HISTORICAL_PACKAGES[pin].inventory_sha256 for pin in HISTORICAL_PINS},
-                         "historical_review": {edge: {"status": "not_applicable", "reason": "No changed edge"}
-                                               for edge in HISTORICAL_EDGES},
-                         "preservation": {"predecessor_tables": 1, "predecessor_rows": 2}}
+                         "scope": QUALIFICATION_SCOPE,
+                         "historical_review": {},
+                         "preservation": preservation}
                 candidate["qualification"] = proof
                 report.write_text(json.dumps(proof))
-                if output.startswith(QUALIFICATION_MARKER):
+                if output == completed:
                     verify_qualification(candidate, release)
                 else:
                     with self.assertRaisesRegex(ValueError, "Qualification (output|completion)"):
@@ -115,17 +116,16 @@ class LeanReleaseTest(unittest.TestCase):
             for field, replacement in (("commit", "d" * 40), ("artifacts", {}), ("predecessor", "e" * 40)):
                 with self.subTest(field=field), self.assertRaisesRegex(ValueError, "exact candidate"):
                     verify_qualification({**candidate, field: replacement}, release)
-            for field in ("historical_review", "verification", "historical_inventory_sha256", "preservation"):
+            for field in ("historical_review", "verification", "scope", "preservation"):
                 incomplete = dict(proof)
                 del incomplete[field]
                 report.write_text(json.dumps(incomplete))
                 with self.subTest(missing=field), self.assertRaisesRegex(ValueError, "Qualification requires"):
                     verify_qualification({**candidate, "qualification": incomplete}, release)
-            for field in ("historical_binary_sha256", "historical_inventory_sha256"):
-                substituted = {**proof, field: dict.fromkeys(HISTORICAL_PINS, "f" * 64)}
-                report.write_text(json.dumps(substituted))
-                with self.subTest(substituted=field), self.assertRaisesRegex(ValueError, "published historical"):
-                    verify_qualification({**candidate, "qualification": substituted}, release)
+            changed_preservation = {**proof, "preservation": {"predecessor_tables": 50, "predecessor_rows": 99}}
+            report.write_text(json.dumps(changed_preservation))
+            with self.assertRaisesRegex(ValueError, "rehearsal log differs"):
+                verify_qualification({**candidate, "qualification": changed_preservation}, release)
             package = HISTORICAL_PACKAGES[SCHEMA_49]
             selected = {"status": "passed", "reason": "Verify changed old journal path",
                         "predecessor": SCHEMA_49, "binary_sha256": package.binary_sha256,
