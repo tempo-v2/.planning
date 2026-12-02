@@ -52,7 +52,10 @@ exact stdout acknowledgement `Tempo stopped cleanly`. The server emits it only
 after graceful shutdown completes. A Rust thread panic diagnostic, premature
 exit, missing acknowledgement, or forced termination fails
 rehearsal. Cleanup reaps the child before the rehearsal directory is removed.
-Only a successful rehearsal qualifies the candidate for managed cutover.
+This exit status and acknowledgement are the disposable rehearsal contract.
+Managed live stop verifies that the registered processes and listeners have
+exited before backup and migration. Only a successful rehearsal qualifies the
+candidate for managed cutover.
 Across schema 47, compare every original capture finding unchanged and verify
 the exact archived FEN keys and values against the disposable canonical replay.
 When upgrading schema 50 or 51 to schema 52, remove only active opening Queue projections absent
@@ -938,6 +941,14 @@ python3 .planning/scripts/manage_lean.py stage tempo "$commit" "$tree"
 python3 .planning/scripts/manage_lean.py qualify tempo "$commit" "$tree" "$schema" "$(command -v stockfish)" \
   --historical-review /path/to/historical-review.json
 ```
+
+Stage checks the reviewed Git blobs for `Cargo.lock`, the UI lockfile and
+the bundled Core package before building. It verifies the finished package
+and writes the first-build seal under the managed state lock, outside the
+release directory. A repeated stage, rehearsal, or qualification verifies
+the exact sealed package before use. A pending release with no seal requires
+a clean first stage through the release procedure. Existing installed packages
+continue to use their published installation record.
 
 The historical review JSON has four keys. Use `intake-schema28`,
 `games-retained`, `gaps-retained`, and `opening-editor`. For each edge the

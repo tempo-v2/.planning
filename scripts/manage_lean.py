@@ -4,6 +4,7 @@ import argparse
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,7 +19,8 @@ import sys
 import time
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 
-from check_lean_release import MANIFEST, artifact_inventory, regular_file, require, verify_artifacts
+from check_lean_release import (MANIFEST, artifact_inventory, regular_file, require, verify_artifact_bytes,
+                                verify_artifacts)
 from check_lean_release import (HISTORICAL_EDGES, HISTORICAL_PACKAGES, HISTORICAL_PINS,
                                 QUALIFICATION_MARKER, QUALIFICATION_SUITES, qualification_identity,
                                 verify_candidate, verify_historical_package, verify_installed_identity,
@@ -110,16 +112,16 @@ def remote_main(url):
 
 def published_planning():
     planning = MANIFEST.parents[2]
-    require(not host.command("git", "-C", planning, "status", "--porcelain").stdout,
+    require(not host.command("git", "--no-replace-objects", "-C", planning, "status", "--porcelain").stdout,
             "Use a clean published Planning checkout for managed start")
     require(host.command("git", "-C", planning, "remote", "get-url", "origin").stdout.strip()
             in (PLANNING_REMOTE, "git@github.com:tempo-v2/.planning.git"),
             "Planning does not identify its published repository")
-    head = host.command("git", "-C", planning, "rev-parse", "HEAD").stdout.strip()
+    head = host.command("git", "--no-replace-objects", "-C", planning, "rev-parse", "HEAD").stdout.strip()
     require(head == remote_main(PLANNING_REMOTE),
             "Planning main advanced. Run git -C .planning pull --ff-only origin main before retrying make start")
     manifest = MANIFEST.read_bytes()
-    tracked = host.command("git", "-C", planning, "show", f"{head}:{MANIFEST.relative_to(planning)}")
+    tracked = host.command("git", "--no-replace-objects", "-C", planning, "show", f"{head}:{MANIFEST.relative_to(planning)}")
     require(manifest == tracked.stdout.encode(), "The assembly manifest changed during preflight")
     return head, manifest
 
@@ -145,6 +147,8 @@ def read_selection(installation, manifest, receipt):
     if candidate is not None:
         path = installation.release(candidate.commit)
         record = verify_candidate(manifest, receipt, path, candidate.commit, candidate.tree)
+        seal = read_stage_seal(installation, candidate.commit, candidate.tree)
+        require(stage_identity(record) == seal, "Published candidate differs from its first-build seal")
         verify_qualification(record, path)
         verify_published_candidate(candidate)
     return installed, candidate
@@ -194,66 +198,103 @@ def read_installed_receipt(installation):
         os.close(directory)
 
 
+def reviewed_build_inputs(source, commit):
+    lock = "ui/package-lock.json"
+
+    def blob(name):
+        return subprocess.check_output(["git", "--no-replace-objects", "-C", source, "cat-file", "blob", f"{commit}:{name}"], timeout=30)
+
+    ui_lock = blob(lock)
+    package = json.loads(ui_lock)["packages"]["node_modules/@tempo-v2/core-components"]
+    core = package["version"]
+    require(re.fullmatch(r"\d+\.\d+\.\d+", core), "Invalid reviewed Core package version")
+    vendor = f"ui/vendor/tempo-v2-core-components-{core}.tgz"
+    return core, {name: hashlib.sha256(data).hexdigest()
+                  for name, data in (("Cargo.lock", blob("Cargo.lock")), (lock, ui_lock), (vendor, blob(vendor)))}
+
+
+def stage_identity(record):
+    return {key: record[key] for key in ("commit", "reviewed_tree", "artifacts", "core_version", "inputs")}
+
+
+def read_stage_seal(installation, commit, tree):
+    release = installation.release(commit)
+    require(release.parent.resolve(strict=True) == release.parent, "The managed releases directory is redirected")
+    name = f"staged-{commit}.json"
+    require(os.path.lexists(installation.state / name), "Missing first-build seal for the staged release")
+    seal = json.loads(regular_file(installation.state, name).read_bytes())
+    require(seal == stage_identity(seal) and seal["commit"] == commit and seal["reviewed_tree"] == tree,
+            "First-build seal differs from the reviewed release")
+    verify_artifacts(release, commit, tree, seal["artifacts"], seal["core_version"], seal["inputs"])
+    return seal
+
+
+def write_stage_seal(path, seal):
+    with NamedTemporaryFile(dir=path.parent) as pending:
+        pending.write((json.dumps(seal, indent=2) + "\n").encode())
+        pending.flush()
+        os.fsync(pending.fileno())
+        # Link publishes the complete record without replacing an earlier seal.
+        os.link(pending.name, path)
+        host.sync_directory(path.parent)
+
+
 def stage(installation, source, commit, tree, workspace):
     require(re.fullmatch(r"[0-9a-f]{40}", tree), "Expected a full reviewed tree")
     require(remote_main(TEMPO_REMOTE) == commit, "Stage the reviewed Tempo main commit")
     path = installation.release(commit)
+    seal_path = installation.state / f"staged-{commit}.json"
     require(path.parent.resolve(strict=True) == path.parent, "The managed releases directory is redirected")
     target = (workspace / "target/lean-managed-release").resolve()
     require(not target.is_relative_to(installation.state), "Build cache is inside the managed installation")
     source = source.resolve(strict=True)
-    actual = host.command("git", "-C", source, "rev-parse", f"{commit}^{{tree}}").stdout.strip()
+    actual = host.command("git", "--no-replace-objects", "-C", source, "rev-parse", f"{commit}^{{tree}}").stdout.strip()
     require(tree == actual, "Source differs from the reviewed tree")
+    core, inputs = reviewed_build_inputs(source, commit)
     receipt = json.loads(read_installed_receipt(installation))
     require(commit != receipt["commit"], "The requested release is already installed")
-    if not path.exists():
+    if not os.path.lexists(path):
+        require(not os.path.lexists(seal_path), "First-build seal exists without its staged release")
         path.mkdir(mode=0o700)
         try:
             with TemporaryDirectory(prefix="tempo-source-") as directory:
                 archive = Path(directory) / "source.tar"
-                subprocess.run(["git", "-C", source, "archive", "--format=tar",
+                subprocess.run(["git", "--no-replace-objects", "-C", source, "archive", "--format=tar",
                                 f"--output={archive}", commit], check=True, timeout=30)
                 host.command("tar", "-xf", archive, "-C", path)
+            verify_artifact_bytes(path, inputs)
             built = build(path, target, release=True)
             (path / "bin").mkdir()
             for name in ("tempo", "tempo-tactic-worker"):
                 shutil.copy2(built / name, path / "bin" / name)
             host.atomic_write(path / "staged-source-tree", (tree + "\n").encode())
-            host.write_json(path / "artifact-hashes.json", {
-                name: host.sha256(regular_file(path, name)) for name in sorted(artifact_inventory(path))
-            })
+            hashes = {name: host.sha256(regular_file(path, name)) for name in sorted(artifact_inventory(path))}
+            host.write_json(path / "artifact-hashes.json", hashes)
+            verify_artifacts(path, commit, tree, hashes, core, inputs)
+            write_stage_seal(seal_path, {"commit": commit, "reviewed_tree": tree, "artifacts": hashes,
+                                        "core_version": core, "inputs": inputs})
         except BaseException:
-            # Only the newly created, unregistered directory belongs to this stage.
+            # An interrupted first stage may leave a seal with no release.
+            # Its identity is never reused to authorize a different build.
             shutil.rmtree(path)
             raise
-    require(not path.is_symlink(), "The staged release directory is redirected")
-    hashes = json.loads(regular_file(path, "artifact-hashes.json").read_bytes())
-    package = json.loads(regular_file(path, "ui/package-lock.json").read_bytes())["packages"]
-    core = package["node_modules/@tempo-v2/core-components"]["version"]
-    inputs = {name: host.sha256(regular_file(path, name)) for name in (
-        "Cargo.lock", "ui/package-lock.json", f"ui/vendor/tempo-v2-core-components-{core}.tgz"
-    )}
-    verify_artifacts(path, commit, tree, hashes, core, inputs)
-    print(json.dumps({"commit": commit, "reviewed_tree": tree, "predecessor": receipt["commit"],
-                      "artifacts": hashes, "core_version": core, "inputs": inputs}, indent=2))
+    seal = read_stage_seal(installation, commit, tree)
+    require(seal["core_version"] == core and seal["inputs"] == inputs,
+            "First-build inputs differ from the reviewed Git blobs")
+    print(json.dumps({**seal, "predecessor": receipt["commit"]}, indent=2))
 
 
 def rehearse_staged(installation, commit, tree, schema):
-    """Qualify a staged release on an online snapshot before candidate publication."""
+    """Qualify a sealed release on an online snapshot before candidate publication."""
     require(type(schema) is int and schema > 0, "Expected a positive candidate schema")
     path = installation.release(commit)
-    hashes = json.loads(regular_file(path, "artifact-hashes.json").read_bytes())
-    package = json.loads(regular_file(path, "ui/package-lock.json").read_bytes())["packages"]
-    core = package["node_modules/@tempo-v2/core-components"]["version"]
-    inputs = {name: host.sha256(regular_file(path, name)) for name in (
-        "Cargo.lock", "ui/package-lock.json", f"ui/vendor/tempo-v2-core-components-{core}.tgz"
-    )}
-    release = Release(commit, tree, schema, core, hashes, inputs)
-    release.verify(installation)
+    seal = read_stage_seal(installation, commit, tree)
+    release = Release.candidate({**seal, "sqlite_schema": schema})
     verify_published_candidate(release)
     with TemporaryDirectory(prefix="tl-", dir="/tmp") as directory:
         result = host.rehearse(installation, path / "bin/tempo", schema, Path(directory).resolve())
-    release.verify(installation)
+    require(read_stage_seal(installation, commit, tree) == seal,
+            "First-build seal changed during rehearsal")
     return {"commit": commit, "reviewed_tree": tree, "schema": schema, "preservation": result}
 
 
@@ -386,13 +427,16 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
             require(decision.get("predecessor") in HISTORICAL_EDGES[edge],
                     f"Predecessor lacks a published package identity for {edge}")
     installed = json.loads(read_installed_receipt(installation))
-    hosted = merged_tree_run(commit)
-    rehearsal = rehearse_staged(installation, commit, tree, schema)
+    seal = read_stage_seal(installation, commit, tree)
     path = installation.release(commit)
     source = source.resolve(strict=True)
-    require(host.command("git", "-C", source, "rev-parse", f"{commit}^{{tree}}").stdout.strip() == tree,
+    require(host.command("git", "--no-replace-objects", "-C", source, "rev-parse", f"{commit}^{{tree}}").stdout.strip() == tree,
             "Qualification source differs from the staged tree")
-    archived = host.command("git", "-C", source, "ls-tree", "-r", commit, "--", "tools",
+    core, inputs = reviewed_build_inputs(source, commit)
+    require(seal["core_version"] == core and seal["inputs"] == inputs,
+            "First-build inputs differ from the reviewed Git blobs")
+    hosted = merged_tree_run(commit)
+    archived = host.command("git", "--no-replace-objects", "-C", source, "ls-tree", "-r", commit, "--", "tools",
                             "src", "tests", "stockfish-analysis", "crates", "Cargo.toml").stdout.splitlines()
     paths = []
     expected = []
@@ -408,15 +452,9 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
                           input="\n".join(paths) + "\n").stdout.splitlines()
     require(actual == expected, "Staged qualification source differs from the published candidate")
 
-    record = {"commit": commit, "reviewed_tree": tree, "sqlite_schema": schema,
-              "predecessor": installed["commit"]}
-    record["artifacts"] = json.loads(regular_file(path, "artifact-hashes.json").read_bytes())
-    package = json.loads(regular_file(path, "ui/package-lock.json").read_bytes())["packages"]
-    core = package["node_modules/@tempo-v2/core-components"]["version"]
-    record["inputs"] = {name: host.sha256(regular_file(path, name)) for name in (
-        "Cargo.lock", "ui/package-lock.json", f"ui/vendor/tempo-v2-core-components-{core}.tgz")}
-    release = Release.candidate({**record, "core_version": core})
-    release.verify(installation)
+    rehearsal = rehearse_staged(installation, commit, tree, schema)
+    record = {**seal, "sqlite_schema": schema, "predecessor": installed["commit"]}
+    release = Release.candidate(record)
     predecessors = [verify_historical_package(installation.release(pin), pin) for pin in HISTORICAL_PINS]
     predecessor_hashes = {pin: HISTORICAL_PACKAGES[pin].binary_sha256 for pin in HISTORICAL_PINS}
     predecessor_inventories = {pin: HISTORICAL_PACKAGES[pin].inventory_sha256 for pin in HISTORICAL_PINS}
@@ -447,7 +485,8 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
         require(host.sha256(stockfish) == stockfish_hash, "Stockfish changed during qualification")
         output.write(QUALIFICATION_MARKER + b"\n")
         output.flush()
-        release.verify(installation)
+        require(read_stage_seal(installation, commit, tree) == seal,
+                "First-build seal changed during qualification")
         verify_published_candidate(release)
         require(json.loads(read_installed_receipt(installation)) == installed,
                 "Installed predecessor changed during staged qualification")
