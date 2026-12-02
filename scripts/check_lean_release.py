@@ -128,6 +128,8 @@ def qualification_identity(candidate):
 def verify_qualification(candidate, release):
     require("qualification" in candidate, "Candidate is missing staged qualification evidence")
     proof = candidate["qualification"]
+    require(not release.is_symlink(), "Release directory must not be a symlink")
+    release = release.resolve(strict=True)
     local = json.loads(regular_file(release, "qualification.json").read_bytes())
     require(proof == local and proof["identity"] == qualification_identity(candidate),
             "Qualification evidence differs from the exact candidate or current gate")
