@@ -430,9 +430,9 @@ while True:
 
     def test_managed_mate_reversal_uses_its_exact_manifest_and_stopped_backup(self):
         with ExitStack() as stack:
-            manifest, mocked, workflow = self.repair_mocks(stack, schema=52)
+            manifest, mocked, workflow = self.repair_mocks(stack, schema=53)
             expected = dict(dataset=self.identity["dataset"], source_schema=50,
-                            apply_schema=52, complete=False, entries=[{"incident_attempt": 1903}])
+                            apply_schema=53, complete=False, entries=[{"incident_attempt": 1903}])
             host.write_json(manifest, expected)
 
             def command(*args, **kwargs):
@@ -460,16 +460,18 @@ while True:
 
     def test_managed_mate_reversal_rejects_other_schema_or_manifest_before_stop(self):
         with ExitStack() as stack:
-            manifest, mocked, _ = self.repair_mocks(stack, schema=51)
+            manifest, mocked, _ = self.repair_mocks(stack, schema=52)
             with self.assertRaisesRegex(ValueError, "Activate the qualified Capture repair release"):
                 manage.repair_captured_puzzles(self.installation, manifest, mate_reversal=True)
             mocked["command"].assert_not_called()
             mocked["stop"].assert_not_called()
 
         with ExitStack() as stack:
-            manifest, mocked, _ = self.repair_mocks(stack, schema=52)
+            manifest, mocked, _ = self.repair_mocks(stack, schema=53)
+            host.write_json(manifest, {"complete": False, "apply_schema": 52,
+                                       "entries": [{"incident_attempt": 1903}]})
             mocked["command"].return_value = SimpleNamespace(
-                stdout='{"complete":false,"apply_schema":52,"entries":[{"incident_attempt":1903}]}')
+                stdout='{"complete":false,"apply_schema":53,"entries":[{"incident_attempt":1903}]}')
             with self.assertRaisesRegex(ValueError, "Capture repair state changed"):
                 manage.repair_captured_puzzles(self.installation, manifest, mate_reversal=True)
             mocked["stop"].assert_not_called()
