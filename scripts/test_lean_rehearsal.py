@@ -1,6 +1,7 @@
 import os
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from pathlib import Path
+import sqlite3
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -72,3 +73,59 @@ while True:
                 with self.assertRaises(ProcessLookupError):
                     os.kill(int(pidfile.read_text()), 0)
 
+    def test_schema51_removes_only_addressed_withdrawn_queue_projections(self):
+        before = self.workspace / "schema50.sqlite3"
+        after = self.workspace / "schema51.sqlite3"
+        with closing(sqlite3.connect(before)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=50;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES ('retained');
+                CREATE TABLE study(active INTEGER);
+                INSERT INTO study VALUES (NULL);
+                CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
+                CREATE TABLE opening_session_run(id INTEGER,state TEXT);
+                CREATE TABLE cards(id TEXT PRIMARY KEY,kind TEXT,repertoire_id TEXT,color TEXT);
+                INSERT INTO cards VALUES
+                  ('withdrawn','opening','affected','white'),
+                  ('pending','opening','affected','white'),
+                  ('issued','opening','affected','white'),
+                  ('current','opening','affected','white'),
+                  ('inactive','opening','affected','white'),
+                  ('other','opening','untouched','white'),
+                  ('black','opening','affected','black'),
+                  ('no_generation','opening','unpublished','white'),
+                  ('pending_job','opening','editing','white'),
+                  ('tactic','tactic','affected','white');
+                CREATE TABLE opening_reply_job(state TEXT,generation INTEGER,repertoire TEXT,color TEXT);
+                INSERT INTO opening_reply_job VALUES ('saved',2,'affected','white'),
+                  ('saved',NULL,'unpublished','white'),('pending',3,'editing','white');
+                CREATE TABLE current_cards(id TEXT PRIMARY KEY);
+                INSERT INTO current_cards VALUES ('current');
+                CREATE VIEW current_opening_cards AS SELECT id FROM current_cards;
+                CREATE TABLE queue_pending(card_id TEXT PRIMARY KEY);
+                INSERT INTO queue_pending VALUES ('pending');
+                CREATE TABLE queue_issued(card_id TEXT PRIMARY KEY);
+                INSERT INTO queue_issued VALUES ('issued');
+                CREATE TABLE prepared_queue(card_id TEXT PRIMARY KEY,kind TEXT,active INTEGER,rank INTEGER);
+                INSERT INTO prepared_queue SELECT id,kind,id<>'inactive',100 FROM cards;
+            """)
+        host.sqlite_backup(before, after)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("PRAGMA user_version=51")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in prepared_queue"):
+            host.compare_database(before, after, 51)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("DELETE FROM prepared_queue WHERE card_id='withdrawn'")
+        self.assertGreater(host.compare_database(before, after, 51)["predecessor_rows"], 0)
+
+        for retained in ("pending", "issued", "current", "inactive", "other", "black",
+                         "no_generation", "pending_job", "tactic"):
+            with self.subTest(retained=retained), TemporaryDirectory(dir=self.workspace) as directory:
+                broken = Path(directory) / "broken.sqlite3"
+                host.sqlite_backup(after, broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute("DELETE FROM prepared_queue WHERE card_id=?", (retained,))
+                with self.assertRaisesRegex(ValueError, "Retained rows differ in prepared_queue"):
+                    host.compare_database(before, broken, 51)

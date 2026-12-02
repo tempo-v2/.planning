@@ -50,6 +50,11 @@ after graceful shutdown completes. A Rust thread panic diagnostic, premature
 exit, missing acknowledgement, or forced termination fails
 rehearsal. Cleanup reaps the child before the rehearsal directory is removed.
 Only a successful rehearsal qualifies the candidate for managed cutover.
+Across schema 47, compare every original capture finding unchanged and verify
+the exact archived FEN keys and values against the disposable canonical replay.
+Across schema 50 to 51, require removal of only active opening queue projections
+withdrawn by an addressed saved reply replacement. Keep current catalog members
+and outstanding queue obligations.
 
 ## Optional view failures
 

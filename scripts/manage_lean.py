@@ -306,8 +306,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
         host.compare_database(installation.database, backup, installed.schema)
         inventory = host.backup_uploads(installation.database, backup)
         record("backup_verified")
-        if installed.schema < 46 == candidate.schema:
-            capture_fens = host.expected_capture_fens(binary, backup, candidate.schema)
+        capture_fens = host.capture_expectation(binary, backup, installed.schema, candidate.schema)
         migration_attempted = True
         host.migrate(binary, installation.database)
         preserved = host.compare_database(backup, installation.database, candidate.schema, capture_fens=capture_fens)
