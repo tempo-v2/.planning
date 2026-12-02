@@ -118,7 +118,7 @@ add A → B and B → A without either showing a cycle against an older baseline
 The checker verifies the tree identity; the independent reviewer checks the
 tested tree and evidence against that identity.
 
-Record commit identities in the PR body or CI evidence. Do not require a tracked
+Record commit identities in the PR body or local verification evidence. Do not require a tracked
 file to contain its own final commit SHA. Regenerate the record's diagrams after
 changing any node, edge or payload; the rendered views and JSON must agree.
 
@@ -158,7 +158,7 @@ python3 scripts/check_pr_architecture.py --snapshot pr-snapshot.json --evidence 
 Rendering emits the complete diagram marker section. Validation emits dependency,
 owner/source-mapping and flow deltas, baseline cycle diagnostics and the after
 graph's topological orders and the SHA-256 of the exact accepted PR body.
-Retain that report in the CI evidence linked from the PR. A source, owner or edge-authority change invalidates `no_dependency_change`
+Retain that report with the local verification evidence linked from the PR. A source, owner or edge-authority change invalidates `no_dependency_change`
 even when the topology is unchanged; cosmetic label changes are reported
 separately.
 

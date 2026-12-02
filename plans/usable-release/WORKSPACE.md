@@ -93,11 +93,12 @@ counts for confirmed, verified, suspicious and unavailable evidence.
 
 ### Apply the confirmed Capture mate reversal
 
-After the qualified schema-52 release is installed and recorded, use its
-registered executable with `repair-captured-puzzles DATABASE dry-run-mate-reversal`
+For the confirmed incident, the managed command supports installed schemas 53
+and 54. Check the current ledger and use the registered executable with `repair-captured-puzzles DATABASE dry-run-mate-reversal`
 to derive a fresh manifest for the one confirmed incident. Verify the scoped
 card, attempt and play, dataset and schema, corrected route and existing
-Learning and work effects against the rehearsed result. Save the manifest
+Learning and work effects against a disposable rehearsal. If the dry run
+reports completion, verify the retained receipt. Save an outstanding manifest
 outside the repository and use the managed command.
 
 ```sh
