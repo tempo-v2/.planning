@@ -37,13 +37,14 @@ A seed waiting for SQLite to grant its write transaction can still be cancelled.
 A claimed seed commit failure rolls back and fails shutdown. Games cancels
 uncommitted provider fetches on its own network and timer runtime. Games resumes
 each interrupted job from its committed checkpoint. The service drains complete
-HTTP commands and allows at most five seconds after the stop signal to receive
-an incomplete request body. It stops its
+HTTP commands and bounds incomplete request receipt to five seconds once its
+body reader observes the stop signal. It stops its
 private worker listeners and joins their active work and the forecast, Games,
 staged-file cleanup, and Openings workers before closing the writer and
 releasing the database lock. A timed-out Games upload keeps its physical
-staging slot until the file operation finishes. A failed claimed database
-write during shutdown surfaces as a failed stop.
+staging slot until the file operation finishes. A background worker that
+encounters a failed claimed database write while stopping reports it through
+its join, which fails the stop.
 
 Planning rehearses the staged binary with `--no-worker` on a disposable copy
 of the retained dataset. After verifying readiness and retained Study, it sends SIGTERM to
