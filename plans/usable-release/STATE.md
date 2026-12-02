@@ -1,8 +1,32 @@
 # Tempo V2 usable release
 
+## Installed Games opening review
+
+Tempo Lean runs `ed436b6be07bec87bc50750c7d69ebc3ac03add5` on schema 44
+with Core Components 0.2.7. The merge tree `0b59f5933efbf498ebd719a990b89d598fbe54c6`
+matches the head `797f22e18c4af40cad8dd68d407678ec8a4644c8` independently cleared
+by GPT-6.2 Astra with Planning contract head `332f9c717e458f821658628440c41c3051959ad2`.
+Both hosted checks and the packaged mounted Games suite passed.
+[Tempo #194](https://github.com/tempo-v2/tempo/pull/194),
+[Planning #226](https://github.com/tempo-v2/.planning/pull/226) and
+[hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46775505327).
+
+Managed rehearsal and cutover preserved 414,118 rows across 90 predecessor
+tables and retained opening run 105 at revision 4 in its prompt phase.
+The registered dataset `0162a514fa332c8f7e0489c524244d77` matched the stopped
+backup `20261202T002104.136227Z-before-managed-cutover/tempo.sqlite3`.
+The 25 staged artifacts, served assets, database integrity and foreign keys,
+server and both workers verified. [Managed pin](https://github.com/tempo-v2/.planning/pull/227).
+
+Read-only Chromium on the installed desktop opened both cases from the
+retained Games archive. The missed learner move opened the position before
+the move. The uncovered opponent reply opened the position after the reply.
+Conditional review reads returned unchanged for the same basis. The browser
+sent zero writes.
+
 ## Installed repertoire line editing
 
-Tempo Lean runs commit `4a2cd49570ebcd231e276d963591b3eb273c5c43` on schema 44
+Tempo Lean installed commit `4a2cd49570ebcd231e276d963591b3eb273c5c43` on schema 44
 with Core Components 0.2.7. The merged tree `496c4e034f7ae398fa4e319f74bc14b6a0a4739c`
 matches the candidate that GPT-6.2 Astra reviewed at `858f068b9ec67fad0d9e76faef4005d7d98a5171`.
 The hosted checks passed. [Tempo #191](https://github.com/tempo-v2/tempo/pull/191)
