@@ -12,6 +12,7 @@ import re
 import shutil
 import signal
 import sqlite3
+from stat import S_ISREG
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory
@@ -175,6 +176,22 @@ def build(source, target, *, release):
     return target / "release"
 
 
+
+def read_installed_receipt(installation):
+    directory = os.open(installation.state, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        try:
+            fd = os.open(installation.receipt.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                         dir_fd=directory)
+        except OSError as error:
+            raise ValueError("Installed receipt is missing or redirected") from error
+        with os.fdopen(fd, "rb") as receipt:
+            require(S_ISREG(os.fstat(receipt.fileno()).st_mode), "Installed receipt must be a regular file")
+            return receipt.read()
+    finally:
+        os.close(directory)
+
+
 def stage(installation, source, commit, tree, workspace):
     require(re.fullmatch(r"[0-9a-f]{40}", tree), "Expected a full reviewed tree")
     require(remote_main(TEMPO_REMOTE) == commit, "Stage the reviewed Tempo main commit")
@@ -185,7 +202,7 @@ def stage(installation, source, commit, tree, workspace):
     source = source.resolve(strict=True)
     actual = host.command("git", "-C", source, "rev-parse", f"{commit}^{{tree}}").stdout.strip()
     require(tree == actual, "Source differs from the reviewed tree")
-    receipt = json.loads(installation.receipt.read_bytes())
+    receipt = json.loads(read_installed_receipt(installation))
     require(commit != receipt["commit"], "The requested release is already installed")
     if not path.exists():
         path.mkdir(mode=0o700)
@@ -239,8 +256,29 @@ def rehearse_staged(installation, commit, tree, schema):
 
 
 
+
+def merged_tree_run(commit):
+    runs = json.loads(host.command(
+        "gh", "run", "list", "--repo", "tempo-v2/tempo", "--workflow", "checks.yml",
+        "--commit", commit, "--branch", "main", "--event", "push",
+        "--json", "databaseId,conclusion,headSha,url",
+    ).stdout)
+    for run in runs:
+        if run["headSha"] != commit or run["conclusion"] != "success":
+            continue
+        details = json.loads(host.command("gh", "run", "view", str(run["databaseId"]),
+                                          "--repo", "tempo-v2/tempo", "--json", "jobs").stdout)
+        if any(job["name"] == "merged-tree" and job["conclusion"] == "success"
+               and any(step["name"] == "Verify complete opening and private mobile matrix on a free listener"
+                       and step["conclusion"] == "success" for step in job["steps"])
+               for job in details["jobs"]):
+            return run["url"]
+    raise ValueError(f"No successful merged-tree opening matrix for Tempo main {commit}")
+
+
 def qualify_staged(installation, source, commit, tree, schema, stockfish, workspace):
     """Run the mandatory broad suites on the exact staged package."""
+    hosted = merged_tree_run(commit)
     rehearsal = rehearse_staged(installation, commit, tree, schema)
     path = installation.release(commit)
     source = source.resolve(strict=True)
@@ -262,7 +300,7 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
                           input="\n".join(paths) + "\n").stdout.splitlines()
     require(actual == expected, "Staged qualification source differs from the published candidate")
 
-    installed = json.loads(installation.receipt.read_bytes())
+    installed = json.loads(read_installed_receipt(installation))
     record = {"commit": commit, "reviewed_tree": tree, "sqlite_schema": schema,
               "predecessor": installed["commit"]}
     record["artifacts"] = json.loads(regular_file(path, "artifact-hashes.json").read_bytes())
@@ -307,9 +345,10 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
             require(log.read() == QUALIFICATION_MARKER + b"\n", f"Missing completion in {output.name}")
         release.verify(installation)
         verify_published_candidate(release)
-        require(json.loads(installation.receipt.read_bytes()) == installed,
+        require(json.loads(read_installed_receipt(installation)) == installed,
                 "Installed predecessor changed during staged qualification")
         proof = {"identity": qualification_identity(record),
+                 "merged_tree_run": hosted,
                  "log_sha256": host.sha256(Path(output.name)),
                  "historical_binary_sha256": {binary.parent.parent.name: host.sha256(binary)
                                               for binary in predecessors},
@@ -353,7 +392,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     receipt_bytes, running, publication = context
     require(published_planning() == publication, "Published Planning changed during rehearsal")
     verify_published_candidate(candidate)
-    require(installation.receipt.read_bytes() == receipt_bytes
+    require(read_installed_receipt(installation) == receipt_bytes
             and host.registrations(installation, old_path) == old_specs
             and host.registrations_match_live(installation, old_specs, old_path) == running,
             "Installation changed during rehearsal")
@@ -444,7 +483,7 @@ def start(installation):
         require(pending["phase"] in ("verified", "restored"),
                 f"An interrupted cutover requires recovery from {installation.journal}")
     publication = published_planning()
-    receipt_bytes = regular_file(installation.state, installation.receipt.name).read_bytes()
+    receipt_bytes = read_installed_receipt(installation)
     receipt = json.loads(receipt_bytes)
     installed, candidate = read_selection(installation, json.loads(publication[1]), receipt)
     old_path = installation.release(installed.commit)
@@ -486,7 +525,7 @@ def repair_captured_puzzles(installation, manifest):
     selected = json.loads(request)
     require(isinstance(selected, dict), "Expected a Capture repair manifest object")
     publication = published_planning()
-    receipt_bytes = regular_file(installation.state, installation.receipt.name).read_bytes()
+    receipt_bytes = read_installed_receipt(installation)
     receipt = json.loads(receipt_bytes)
     installed, candidate = read_selection(installation, json.loads(publication[1]), receipt)
     require(candidate is None and installed.schema in (38, 39, 40, 41, 42, 43),
@@ -512,7 +551,7 @@ def repair_captured_puzzles(installation, manifest):
                 "Capture repair is already complete. Read the current dry-run receipts")
     else:
         require(selected == current, "Capture repair state changed. Review a fresh dry-run manifest")
-    require(published_planning() == publication and installation.receipt.read_bytes() == receipt_bytes,
+    require(published_planning() == publication and read_installed_receipt(installation) == receipt_bytes,
             "Installation changed during repair preflight")
     running = host.registrations_match_live(installation, records, release)
     host.verify_runtime_locks(database, running)

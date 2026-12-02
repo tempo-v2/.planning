@@ -122,6 +122,25 @@ while True:
                        self.old_specs, self.identity,
                        (self.installation.receipt.read_bytes(), self.running, self.publication))
 
+    def test_cutover_rejects_byte_identical_receipt_redirect_after_rehearsal(self):
+        with ExitStack() as stack:
+            mocked = self.cutover_mocks(stack)
+            receipt = self.installation.receipt
+            contents = receipt.read_bytes()
+            outside = self.workspace / "redirected.json"
+            outside.write_bytes(contents)
+
+            def redirect(*args):
+                receipt.unlink()
+                receipt.symlink_to(outside)
+                return {"predecessor_rows": 24}
+
+            mocked["rehearse"].side_effect = redirect
+            with self.assertRaisesRegex(ValueError, "receipt is missing or redirected"):
+                self.cutover()
+            mocked["stop"].assert_not_called()
+            mocked["sqlite_backup"].assert_not_called()
+
     def repair_mocks(self, stack, schema=38):
         self.previous = replace(self.previous, schema=schema)
         self.identity.update(schema=schema)

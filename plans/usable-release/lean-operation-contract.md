@@ -894,8 +894,8 @@ python3 .planning/scripts/manage_lean.py qualify tempo "$commit" "$tree" "$schem
 Use the retained schema-44 package `b1151743d6079c637b731621a20d564414af8236`
 and schema-37 package `e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e` in the
 managed releases directory. If missing, restore the corresponding verified
-package before qualification. The command runs only on disposable copies.
-The run first rehearses the installed successor/predecessor relationship,
+package before qualification. The qualification command verifies the exact successful GitHub main run through
+`gh`. It runs only on disposable copies. It then rehearses the installed successor/predecessor relationship,
 then runs the Planning tests and the unconditional Tempo staged suites.
 It publishes a local `qualification.json` and `qualification.log` only on
 completion. The coordinator copies the emitted object to the candidate's
