@@ -165,9 +165,10 @@ separately.
 The offline snapshot contains `base_sha`, `head_sha`, `integration_tree`,
 `source_paths.before` and `source_paths.after` listing regular files in the
 respective trees, `changed_files` as a count, and `files` with GitHub's
-`filename`, `status` and, for renames, `previous_filename`. The workflow uses `--github-event` with its event JSON and
-a read-only `GITHUB_TOKEN` to obtain live PR metadata rather than trusting a
-snapshot supplied by the author.
+`filename`, `status` and, for renames, `previous_filename`. The validator can also use `--github-event` and a read-only token to collect
+live PR metadata locally. Re-read the current remote base and head and confirm
+both parents and the tree of the proposed merge immediately before merging.
+
 
 ### Minimal illustrative record
 
@@ -240,78 +241,14 @@ application creates no reverse dependency in this example.
 }
 ```
 
-## Enforcement and changes to the guard
+## Local verification and guard changes
 
-The enforcing workflow must come from a trusted revision that the candidate
-PR cannot replace. An ordinary `pull_request` workflow uses the candidate merge
-commit, so pinning its checker does not prevent the PR from removing the check
-or replacing it with success. A required status name alone does not establish
-which workflow produced that result. See GitHub's
-[event and workflow trust model](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
+Run the validator from an independently reviewed immutable Git revision.
+Check the exact current PR evidence against GitHub merge metadata or an offline
+snapshot verified against that metadata. Store the accepted report and actual
+local test results in the PR or release ledger. Re-run verification when the
+base, head or merged tree changes.
 
-Use a metadata-only `pull_request_target` workflow targeting only the trusted default
-branch, or a platform-enforced required workflow with equivalent source
-protection. The target workflow must load the reviewed checker and actions at
-fixed full commit SHAs, explicitly limit its token to read-only contents and
-pull-request access, and use no other secrets. It must never check out, import,
-build or execute candidate code, actions or configuration. Read the PR body, commit and tree metadata, and
-changed-file inventory only as data; never interpolate PR text into shell
-commands. The record's `checks[].command` strings are evidence, not commands for
-this workflow to execute. The trusted job also runs the checker regressions at
-the same immutable pin. Planning's separate read-only PR test workflow runs
-candidate regressions so checker changes can be evaluated before independent
-review and repinning. GitHub documents the default-branch execution and
-its security constraints in the
-[`pull_request_target` reference](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target).
-
-The applicable GitHub Actions event policy must permit this workflow's trigger.
-GitHub has announced default blocking of `pull_request_target` in affected public
-repositories beginning **December 2, 2026**, unless an applicable event policy
-explicitly allows it. Verify current repository, organization and enterprise
-policy; a successful run while a blocking policy is only evaluating does not
-establish continued operation. Prefer permission scoped to this reviewed
-workflow. See the
-[rollout announcement](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/)
-and [workflow execution policy controls](https://docs.github.com/en/actions/how-tos/administer/control-workflow-execution).
-
-Changing a workflow, validator, policy, template, boundary test or permitted
-edge/capability map is itself an architecture guard change, including tests
-embedded in production source. Declare each affected path and its reason in
-`guard_changes` and obtain separate independent review of the protection
-retained or strengthened. Automatically recognized paths are a minimum, not a
-complete detector of guard changes; the reviewer must identify other affected
-enforcement. Every declared guard path must be in the actual PR diff. A passing
-result from a weakened replacement guard cannot justify that change.
-
-GitHub must separately require the trusted architecture result and current
-integration checks through repository protection or rulesets. Configure
-fresh-base or supported merge-queue verification and protect enforcement
-changes from self-approval. Verify the required result's workflow origin and
-its binding to the current PR identities; neither a checker pin nor a similarly
-named green check proves this. The workflow file alone configures none of these
-server requirements.
-
-### Initial installation and activation
-
-A newly added target workflow cannot run from its candidate definition before
-it exists on the default branch. Independently review and validate the exact
-initial source tree, checker pin, base/head identities and full PR evidence;
-retain that installation evidence and identify the hosted guard as pending.
-Do not fabricate a successful status or describe local validation as a trusted
-hosted run. This initial installation process does not waive a configured
-failed check or give later PRs permission to bypass or weaken the guard.
-
-Read back any existing scoped event allowance. If GitHub blocks the target
-event by default, the scoped allowance must be effective before the hosted
-probe can run. Observe the trusted hosted workflow on current PR evidence
-before enabling required checks.
-Verify both a valid record's acceptance and rejection of missing, stale or
-cyclic evidence, including a candidate attempt to weaken or replace the
-workflow. Check whether an identically named candidate check can satisfy the
-merge requirement. The required result must be bound to the trusted workflow
-and the current PR. GitHub App binding identifies the app; GitHub Actions
-workflows share that identity. If the platform cannot enforce exact workflow
-provenance, leave required-status activation pending. Read back any saved
-enforcement and verify its effect through a subsequent PR. If administrative access, applicable policy, approval or hosted
-verification is blocked, keep activation pending and report the exact gap;
-agents remain bound by the review and merge requirements in AGENTS.
+Changes to a validator, policy, template, boundary test or capability map are
+guard changes, including tests embedded in production source. List each path
+and reason in `guard_changes` and obtain independent review.

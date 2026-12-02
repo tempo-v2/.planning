@@ -187,8 +187,10 @@ def verify_historical_package(release, commit):
     verify_artifact_bytes(release, hashes)
     return regular_file(release, "bin/tempo")
 
-QUALIFICATION_SUITES = ("test_check_lean_release.py", "test_manage_lean.py", "test_lean_rehearsal.py")
-QUALIFICATION_SCRIPTS = ("check_lean_release.py", "lean_installation.py", "manage_lean.py")
+QUALIFICATION_SUITES = ("test_check_lean_release.py", "test_manage_lean.py", "test_lean_rehearsal.py",
+                        "test_check_pr_architecture.py", "test_check_guidance_identity.py")
+QUALIFICATION_SCRIPTS = ("check_lean_release.py", "lean_installation.py", "manage_lean.py",
+                         "check_pr_architecture.py", "check_guidance_identity.py")
 
 
 def qualification_identity(candidate):
@@ -204,8 +206,7 @@ def qualification_identity(candidate):
 
 
 def validate_qualification_proof(proof):
-    require(re.fullmatch(r"https://github\.com/tempo-v2/tempo/actions/runs/[0-9]+",
-                         proof.get("merged_tree_run", "")), "Qualification requires the merged-tree run")
+    require(proof.get("verification") == "local", "Qualification requires a local run")
     for digest in ("binary_sha256", "inventory_sha256"):
         require(proof.get(f"historical_{digest}") ==
                 {pin: getattr(HISTORICAL_PACKAGES[pin], digest) for pin in HISTORICAL_PINS},

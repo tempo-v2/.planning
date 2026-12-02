@@ -359,44 +359,6 @@ def rehearse_staged(installation, commit, tree, schema):
     return {"commit": commit, "reviewed_tree": tree, "schema": schema, "preservation": result}
 
 
-def merged_tree_run(commit):
-    repository = "tempo-v2/tempo"
-    workflow = ".github/workflows/checks.yml"
-    checks = json.loads(host.command(
-        "gh", "api", f"repos/{repository}/commits/{commit}/check-runs"
-        "?check_name=merged-tree&filter=all&per_page=100",
-    ).stdout)
-    for check in checks["check_runs"]:
-        if (check.get("head_sha") != commit or check.get("name") != "merged-tree"
-                or check.get("status") != "completed" or check.get("conclusion") != "success"
-                or (check.get("app") or {}).get("slug") != "github-actions"):
-            continue
-        match = re.fullmatch(
-            rf"https://github\.com/{repository}/actions/runs/([0-9]+)/job/([0-9]+)",
-            check.get("details_url") or "",
-        )
-        if not match:
-            continue
-        run_id, job_id = match.groups()
-        run = json.loads(host.command("gh", "api", f"repos/{repository}/actions/runs/{run_id}").stdout)
-        if (run.get("id") != int(run_id) or run.get("head_sha") != commit
-                or run.get("head_branch") != "main" or run.get("event") != "push"
-                or run.get("path") != workflow or run.get("status") != "completed"
-                or run.get("conclusion") != "success"
-                or (run.get("repository") or {}).get("full_name") != repository):
-            continue
-        details = json.loads(host.command(
-            "gh", "run", "view", run_id, "--repo", repository, "--json", "jobs",
-        ).stdout)
-        if any(job.get("databaseId") == int(job_id) and job["name"] == "merged-tree"
-               and job["conclusion"] == "success"
-               and any(step["name"] == "Verify complete opening and private mobile matrix on a free listener"
-                       and step["conclusion"] == "success" for step in job["steps"])
-               for job in details["jobs"]):
-            return f"https://github.com/{repository}/actions/runs/{run_id}"
-    raise ValueError(f"No successful merged-tree opening matrix for Tempo main {commit}")
-
-
 def qualification_group_running(group):
     listing = host.command("/bin/ps", "-o", "pgid=,stat=", "-g", str(group), timeout=1)
     return any(int(pgid) == group and not state.startswith("Z")
@@ -517,7 +479,6 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
             "First-build inputs differ from the reviewed Git blobs")
     paths = verify_reviewed_source(source, commit, path, exact=False)
     require(Path("tools/qualify_release.sh") in paths, "Candidate does not carry the staged qualification suite")
-    hosted = merged_tree_run(commit)
 
     rehearsal = rehearse_staged(installation, commit, tree, schema)
     record = {**seal, "sqlite_schema": schema, "predecessor": installed["commit"]}
@@ -560,7 +521,7 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
         require(json.loads(read_installed_receipt(installation)) == installed,
                 "Installed predecessor changed during staged qualification")
         proof = {"identity": qualification_identity(record),
-                 "merged_tree_run": hosted,
+                 "verification": "local",
                  "log_sha256": host.sha256(Path(output.name)),
                  "historical_binary_sha256": predecessor_hashes,
                  "historical_inventory_sha256": predecessor_inventories,

@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Local verification
+
+Hosted CI is retired by user decision. Release selection requires independently reviewed local evidence and exact staged package qualification through the managed installer. Historical hosted receipts below describe earlier releases.
+
 ## Stabilization candidate held for issued-name isolation
 
 Tempo Lean remains on the verified schema-51 installation below. The

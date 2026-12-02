@@ -42,47 +42,6 @@ class ManagedLeanTest(unittest.TestCase):
         self.publication = ("b" * 40, b'{"candidate": null}')
         self.study_readback = {"retained_attempt": 12, "observed_active_attempt": 12}
 
-    def test_merged_tree_run_binds_commit_workflow_event_job_and_matrix(self):
-        commit = self.candidate.commit
-        run_url = "https://github.com/tempo-v2/tempo/actions/runs/123"
-        check = dict(head_sha=commit, name="merged-tree", status="completed", conclusion="success",
-                     app={"slug": "github-actions"}, details_url=f"{run_url}/job/456")
-        run = dict(id=123, head_sha=commit, head_branch="main", event="push",
-                   path=".github/workflows/checks.yml", repository={"full_name": "tempo-v2/tempo"},
-                   status="completed", conclusion="success")
-        step = dict(name="Verify complete opening and private mobile matrix on a free listener",
-                    conclusion="success")
-        job = dict(databaseId=456, name="merged-tree", conclusion="success", steps=[step])
-
-        def result(value):
-            return SimpleNamespace(stdout=json.dumps(value))
-
-        with patch.object(host, "command", side_effect=[
-                result({"check_runs": [check]}), result(run), result({"jobs": [job]})]) as command:
-            self.assertEqual(manage.merged_tree_run(commit), run_url)
-        self.assertEqual(command.call_args_list, [
-            call("gh", "api", f"repos/tempo-v2/tempo/commits/{commit}/check-runs"
-                 "?check_name=merged-tree&filter=all&per_page=100"),
-            call("gh", "api", "repos/tempo-v2/tempo/actions/runs/123"),
-            call("gh", "run", "view", "123", "--repo", "tempo-v2/tempo", "--json", "jobs"),
-        ])
-
-        for candidate_checks, exact_run, exact_job in (
-            ([{**check, "app": {"slug": "other-app"}}], run, job),
-            ([{**check, "details_url": "https://github.com/other/repo/actions/runs/123/job/456"}], run, job),
-            ([check], {**run, "head_sha": "d" * 40}, job),
-            ([check], {**run, "head_branch": "feature"}, job),
-            ([check], {**run, "event": "pull_request"}, job),
-            ([check], {**run, "path": ".github/workflows/other.yml"}, job),
-            ([check], run, {**job, "databaseId": 457}),
-            ([check], run, {**job, "steps": [{**step, "conclusion": "skipped"}]}),
-        ):
-            with self.subTest(checks=candidate_checks, run=exact_run, job=exact_job), patch.object(
-                    host, "command", side_effect=[
-                        result({"check_runs": candidate_checks}), result(exact_run), result({"jobs": [exact_job]})]):
-                with self.assertRaisesRegex(ValueError, "No successful merged-tree opening matrix"):
-                    manage.merged_tree_run(commit)
-
     def reviewed_source(self):
         source = self.workspace / "source"
         (source / "ui/vendor").mkdir(parents=True)
@@ -150,8 +109,7 @@ class ManagedLeanTest(unittest.TestCase):
                                       for edge in manage.HISTORICAL_EDGES}))
         archived = release / "ui/reviewed.js"
         archived.chmod(0o700)
-        with patch.object(manage, "merged_tree_run") as hosted, \
-             patch.object(manage, "rehearse_staged", side_effect=AssertionError("unreviewed qualification started")):
+        with patch.object(manage, "rehearse_staged", side_effect=AssertionError("unreviewed qualification started")):
             with self.assertRaisesRegex(ValueError, "Staged source mode differs"):
                 manage.qualify_staged(self.installation, source, commit, tree, 52,
                                        self.workspace / "stockfish", self.workspace, review)
@@ -165,7 +123,6 @@ class ManagedLeanTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unexpected staged source path: build.rs"):
                 manage.qualify_staged(self.installation, source, commit, tree, 52,
                                        self.workspace / "stockfish", self.workspace, review)
-            hosted.assert_not_called()
 
     def test_stage_rejects_inputs_that_differ_from_reviewed_git_before_build(self):
         source, commit, tree = self.reviewed_source()
@@ -227,7 +184,7 @@ class ManagedLeanTest(unittest.TestCase):
         with patch.object(manage, "remote_main", return_value=commit), \
              patch.object(manage, "build", side_effect=self.fixture_build) as build, \
              patch.object(host, "rehearse", return_value={"predecessor_rows": 2}) as rehearse, \
-             patch.object(manage, "merged_tree_run") as hosted, redirect_stdout(io.StringIO()):
+             redirect_stdout(io.StringIO()):
             manage.stage(self.installation, source, commit, tree, self.workspace)
             manage.stage(self.installation, source, commit, tree, self.workspace)
             manage.rehearse_staged(self.installation, commit, tree, 51)
@@ -256,7 +213,6 @@ class ManagedLeanTest(unittest.TestCase):
                     operation(*args)
             build.assert_called_once()
             rehearse.assert_called_once()
-            hosted.assert_not_called()
             self.assertEqual(seal.read_bytes(), original_seal)
 
     def test_pending_activation_requires_manifest_and_first_build_seal_to_agree(self):

@@ -930,11 +930,9 @@ large publication, competing authoring, lost delivery and restart recovery.
 
 ## Exact staged-package qualification
 
-Tempo's [verification contract](https://github.com/tempo-v2/tempo/blob/main/docs/verification.md)
-defines the ordinary suite, merged-tree smoke, full staged suites and historical
-applicability. Require `ordinary` for the final ready PR merge tree and
-`merged-tree` for the exact main commit. A base advance requires a current-base
-ordinary result before merge. Skips and cancellations do not provide evidence.
+Run the [local verification suites](https://github.com/tempo-v2/tempo/blob/main/docs/verification.md)
+on the exact reviewed integration tree. Repeat affected checks when the base,
+head or tree changes. Record reports and independent review in the PR or ledger.
 
 After Tempo merges, run from the assembled workspace with clean, current
 Planning tooling. Set `commit` to the merged main commit, `tree` to its reviewed
@@ -987,8 +985,7 @@ Qualification bounds cleanup of the launcher's own process group. A
 supervisor that exits with live group members fails qualification. Detached
 browser groups are managed by Playwright. The manager publishes local
 `qualification.json` and `qualification.log` only on completion. The coordinator copies the emitted object to the candidate's
-`qualification` field in the published assembly and records hosted smoke
-evidence. Missing, stale or incomplete staged evidence blocks activation.
+`qualification` field in the published assembly and records the local test and rehearsal evidence. Missing, stale or incomplete staged evidence blocks activation.
 The ordinary `rehearse` command remains available for preservation and clean
 stop checks. It does not create the broader qualification receipt.
 
