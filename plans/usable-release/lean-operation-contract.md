@@ -28,10 +28,16 @@ The runtime has one write connection, at most eight waiting proposals, two secon
 
 Display titles, provenance, optional game metadata and equivalent representation do not change acceptance or queue policy. A changed authoritative due time, card availability, saved rank or committed repeat position may change selection. Qualification uses the real HTTP and browser consumers, read-only SQL access checks and row budgets, writer contention, restarted imports, and original pending Answer envelopes from the preceding installed build on disposable data.
 
-## Managed rehearsal shutdown
+## Server and managed rehearsal shutdown
 
-Planning rehearses the staged binary on a disposable copy of the retained
-dataset. After verifying readiness and retained Study, it sends SIGTERM to
+On shutdown the server stops admitting unclaimed Study preparation, including
+post-seed captures and writer proposals. It drains already claimed transactions
+and joins the Study preparation worker before tearing down the server runtime.
+The Games worker owns its timer. After a restart, Games recovers durable jobs
+from their committed checkpoints independently of provider completion.
+
+Planning rehearses the staged binary with `--no-worker` on a disposable copy
+of the retained dataset. After verifying readiness and retained Study, it sends SIGTERM to
 the running server and requires exit status zero within eight seconds.
 A Rust thread panic diagnostic, premature exit, or forced termination fails
 rehearsal. Cleanup reaps the child before the rehearsal directory is removed.
