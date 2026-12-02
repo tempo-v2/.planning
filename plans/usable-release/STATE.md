@@ -1,5 +1,24 @@
 # Tempo V2 usable release
 
+## Qualified schema-53 stabilization staged for cutover
+
+Tempo main `8dd6631573882022a1042c880ac30b25688dd179` and tree `a163acddaf4c502a12809e6b1bf230161f6701b2`
+are the selected staged release. The installed receipt still identifies
+`470e3dc8a403d31712f6458884af8f8a8d509a68`, schema 51. This selection carries Core
+Components 0.2.9 and the complete 25-artifact inventory in
+[current assembly](current-assembly.json). The server SHA-256 is `9d1b15c426c5c72718a35da57fad34bc8074873cc75082c0e34ec0f8d3566f7d`.
+The tactic worker SHA-256 is `9ae431a2aac5c3b4380c05b1e517cb8e95d2b20c3309a29c95479d32870f24fc`.
+
+The managed gate used the sealed package, confirmed the exact
+[merged-tree run](https://github.com/tempo-v2/tempo/actions/runs/46927907359),
+and rehearsed an actual retained schema-51 copy covering 532,184 rows across
+106 predecessor tables. Retained Study read-back showed opening run 354 at revision 5 in correction phase.
+Packaged verification covered clean shutdown, real mounted Chromium and
+WebKit interaction, historical intake and Gaps delivery, supported Study
+receipt replay, and the archived repair capability. The separate current
+mate reversal remains subject to exact live preconditions and its own
+managed backup and receipt.
+
 ## Schema 51 installation of qualified fork review and better captures
 
 Tempo Lean runs `470e3dc8a403d31712f6458884af8f8a8d509a68` on schema 51
@@ -75,7 +94,7 @@ assembly, then verified the served bytes.
 The supported Capture repair dry run reports all four incident entries
 complete at schema 50. A read-only audit counted 59 authored rows across four
 pages with ten verified solver-first, four confirmed retired originals,
-one suspicious unresolved and 44 unavailable or inconclusive. The managed four-entry repair required no action. A later offline comparison obtained all requested legal-root evidence and confirmed one distinct mate-reversal incident. The exact schema-52 repair must be rehearsed on a disposable copy before any live apply.
+one suspicious unresolved and 44 unavailable or inconclusive. The managed four-entry repair required no action. A later offline comparison obtained all requested legal-root evidence and confirmed one distinct mate-reversal incident. The exact schema-53 repair must be rehearsed on a disposable copy before any live apply.
 
 Current Tempo CI emits `ordinary`. The old `study_feedback` required name
 and release checks removed by `63b8a6f` need separate dispositions. The exact
@@ -119,12 +138,12 @@ The combined Tempo source merged as
 `3070a82bb3c673b36913d8c7120fc44ba919e70e` in
 [Tempo #216](https://github.com/tempo-v2/tempo/pull/216) and managed release
 authority in [Planning #265](https://github.com/tempo-v2/.planning/pull/265).
-The combined release uses schema 52 because the qualified-fork migration
+The first combined tree used schema 52 because the qualified-fork migration
 in #210 shipped schema 51 during this work. It includes the comparison and
 data-table change already merged in [Tempo #218](https://github.com/tempo-v2/tempo/pull/218).
 The open [Planning #266](https://github.com/tempo-v2/.planning/pull/266)
 proposes a standalone schema-51 staging pin for that feature. The Tempo
-feature source is a direct ancestor of the combined schema-52 release.
+feature source is an ancestor of the combined schema-53 release.
 
 | Workstream | Disposition and evidence |
 | --- | --- |
@@ -135,7 +154,25 @@ feature source is a direct ancestor of the combined schema-52 release.
 | Queue | #211 migrated to schema 52. Fresh, 50→52 and shipped-51→52 checks verified receipt replay, pending Answer and exact retirement scope. The foreground Answer probe used 936 SQLite VM steps at both 0 and 10,000 irrelevant staged slots. |
 | Authored puzzles and Busy | #213 is included in #216. The audit classified 59 authored puzzles. One wrong-side mate reversal is supported by a separate finite native and managed command. Applying it requires exact rehearsal and its own recovery receipt. |
 | Core Components | [Core #13](https://github.com/tempo-v2/tempo-core-components/pull/13) published 0.2.9. The rebuilt vendored archive SHA-256 is `b4f6a26a8971b5248258f05ac783fa571448168197487d4c54d6a353249d55ce`. #216 consumes it through its UI lock. |
-| Independent qualification | The exact source review and merged-tree run passed. Independent checking of the staged package found that the shared-position Black exercise can enable input before its correct repertoire name appears. Cutover is held for a run-addressed presentation fix and renewed package qualification. The observed installation remains schema 51. |
+| Initial independent qualification | The staged schema-52 package could enable input before showing the correct shared-position Black repertoire name. It remained staged. The historical schema-28 intake check also reproduced a locked due planner on a disposable DELETE-mode copy. The corrected fixture enables WAL only on its copy. |
+| Issued repertoire name | [Tempo #219](https://github.com/tempo-v2/tempo/pull/219) merged as `c74ee52efef6e98a6b8e5a100968951e158380c5`. Current and settled Next include the exact issued name when available. Commands keep their original receipts. The schema-53 covering index protects the optional display lookup from oversized neighboring rows. Both Black repertoire journeys passed on matching locally built runtime bytes. |
+| Managed repair authority | [Planning #268](https://github.com/tempo-v2/.planning/pull/268) requires the schema-53 exact manifest for the selected mate reversal. Original Learning and accepted history stay on the original activity. |
+| Release fixtures | [Tempo #221](https://github.com/tempo-v2/tempo/pull/221) fixed three qualification witnesses. The browser sends the delayed fallback only for an unnamed legacy run, the native SQL observer opens before the held commit, and disposable Gaps setup uses the existing one-second SQLite wait. The exact-head ordinary and merged-tree runs passed. |
+| WebKit release fixture | The staged #221 suite passed 361 Chromium cases, then failed at its first WebKit mouse activation. An independent plain HTML control showed that the host delivered the trusted mouse event outside the viewport. [Tempo #222](https://github.com/tempo-v2/tempo/pull/222) uses trusted WebKit keyboard navigation for the same desktop layout, focus, promotion and zero-write assertions. Chromium retains the original mouse interactions. Both targeted cases passed on the sealed #221 client. The separate mounted release probe exercised WebKit desktop keyboard and simulated compact touch. Desktop WebKit mouse input on this host and a physical iPhone remain unverified. |
+
+The UI build audit found one low-severity advisory in esbuild 0.27.3. Its
+affected path is the Windows development server. The managed release builds
+on macOS and serves sealed assets with the Rust application. Disposition
+is a development tooling update outside this Lean release.
+[esbuild advisory](https://github.com/advisories/GHSA-g7r4-m6w7-qqqr).
+
+### Open follow-on work
+
+| Work | Current base and head | Owner and disposition |
+| --- | --- | --- |
+| Saved-line move evidence in the editor | `8dd6631573882022a1042c880ac30b25688dd179` → `f532bfd394854b1304cacbe706531176e4e575aa` | `aaweaver-actuary` is reviewing this separately authorized editor workflow. Its merge and installation are sequenced after the stabilization cutover so Tempo main and the sealed package stay aligned. [Tempo #220](https://github.com/tempo-v2/tempo/pull/220) |
+| Standalone data-table staging pin | `9b6fce6fc7683b54e6c67643b6664439a6282279` → `80d863fefb87384b4547ec1bbaa81cbe95ef2b6d` | `aaweaver-actuary` has an open draft for an earlier schema-51 package. The feature itself is merged in #218 and included through ancestry in the schema-53 package. Final closure awaits installed readback. [Planning #266](https://github.com/tempo-v2/.planning/pull/266) |
+| Hosted run discovery | `a16ba0bef8c4e057ef747d19ace063cd39676df7` → `f1ad7b36349683130794926fc189baca8a5be492` | The exact main push had succeeded while the filtered listing returned no match. [Planning #269](https://github.com/tempo-v2/.planning/pull/269) reads the exact commit check and verifies the associated Actions workflow, main push, job and required successful step before staged qualification. |
 
 ## Installed shared repertoire replies
 
