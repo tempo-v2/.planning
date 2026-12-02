@@ -1,5 +1,34 @@
 # Tempo V2 usable release
 
+## Installed shared repertoire replies
+
+Tempo Lean runs `8f59b79a21321d45ef4735c02c59f0528e6d9598` on schema 50
+with Core Components 0.2.8. Its tree `2dd63a5a1703385079a5d37acd4e551f65dbcde7`
+matches the integrated candidate `3b11be43588c2cc1fc1e07bc2d4978b2b5d10bc9`
+cleared by fresh GPT-6.2 Astra.
+[Shared reply editing](https://github.com/tempo-v2/tempo/pull/206),
+[shared reply contract](https://github.com/tempo-v2/.planning/pull/248),
+[shutdown prerequisite](https://github.com/tempo-v2/tempo/pull/208),
+[optional read ownership](https://github.com/tempo-v2/tempo/pull/205),
+[optional view contract](https://github.com/tempo-v2/.planning/pull/249),
+[managed stop contract](https://github.com/tempo-v2/.planning/pull/251),
+[hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46889582261),
+and [release pin](https://github.com/tempo-v2/.planning/pull/256).
+
+Mounted Study and Openings verified one Save at a shared reply, truncation,
+transposed routes, and independent downstream support. Browser recovery on
+schemas 47, 48, and 49 covered accepted edits whose response was lost and edits
+that had never been accepted. A disposable retained copy replaced a reply shared by 1,354
+published routes and observed only complete catalog generations. Controlled
+probes covered a retired and restored Study reply and a blocked claimed
+Study writer at shutdown.
+
+Managed cutover preserved 507,767 rows across 97 predecessor tables and retained
+opening run 336 at revision 16 in prompt phase. The stopped backup is
+`20261202T132450.598680Z-before-managed-cutover/tempo.sqlite3`. Readback verified
+the registered services and all 25 artifacts. The live read-only lookup opened
+the editor for a reply shared by 1,354 routes.
+
 ## Installed imported-game fork review
 
 Tempo Lean runs `31380aea677e978a48979cfaf4da40f34a329321` on schema 49
