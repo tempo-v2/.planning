@@ -813,6 +813,13 @@ replacement earns practice credit only through Study. Reclamation withdraws obso
 work in bounded turns and preserves accepted history. Optional engines, Games and
 Study controller state supply no authoring decision.
 
+Study pins the active catalog incarnation for each issued learner reply.
+An unchanged published reply keeps its incarnation. A retired reply that is
+authored again receives a fresh incarnation even when its moves and context
+match an older version. The former open exercise expires and accepted receipts
+remain replayable. The initial migrated membership and retained exercises use
+the same predecessor incarnation.
+
 `POST /api/openings/edit` admits a tagged `replace_reply` command and returns its
 exact pending identity. `GET /api/openings/edit/status` reads that exact identity
 without advancing publication. The latest matching outcome is pending, a saved
