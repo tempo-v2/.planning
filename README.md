@@ -13,6 +13,7 @@ a consumer to invent policy from an available field.
 | Document | Purpose |
 | --- | --- |
 | [agent-guidance/AGENTS.md](agent-guidance/AGENTS.md) | Current working instructions, including behavior authority before implementation |
+| [PR architecture evidence](agent-guidance/pr-architecture-evidence.md) | Required diagrams, dependency changes, source mappings and verification for every PR |
 | [plans/usable-release/STATE.md](plans/usable-release/STATE.md) and [WORKSPACE.md](plans/usable-release/WORKSPACE.md) | Release history, source/artifact handoff and scope to reconcile with the current task |
 | [Lean operation contract](plans/usable-release/lean-operation-contract.md) | Current runtime ownership, operation behavior and work limits |
 | [READING_GUIDE.md](READING_GUIDE.md) | Scaffold-era concept map; use current component paths and scope |
