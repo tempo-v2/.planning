@@ -5,6 +5,9 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+
+import check_lean_release
 
 from check_lean_release import (BINARIES, ENTRY_ASSETS, HISTORICAL_EDGES, HISTORICAL_PINS,
                                 MANIFEST, QUALIFICATION_MARKER,
@@ -50,6 +53,19 @@ def staged_release():
 
 
 class LeanReleaseTest(unittest.TestCase):
+    def test_qualification_requires_the_rehearsal_suite_in_its_identity(self):
+        with tempfile.TemporaryDirectory() as directory, staged_release() as (manifest, *_):
+            scripts = Path(directory)
+            for name in (*check_lean_release.QUALIFICATION_SCRIPTS,
+                         "test_check_lean_release.py", "test_manage_lean.py"):
+                (scripts / name).write_bytes(b"test fixture")
+            with patch.object(check_lean_release, "__file__", str(scripts / "check_lean_release.py")):
+                with self.assertRaisesRegex(FileNotFoundError, "test_lean_rehearsal.py"):
+                    qualification_identity(manifest["candidate"])
+                (scripts / "test_lean_rehearsal.py").write_bytes(b"rehearsal suite")
+                self.assertIn("test_lean_rehearsal.py",
+                              qualification_identity(manifest["candidate"])["planning_scripts"])
+
     def test_qualification_requires_passing_output_for_exact_package(self):
         with staged_release() as (manifest, _, release, _, _):
             candidate = manifest["candidate"]
