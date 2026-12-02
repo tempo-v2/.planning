@@ -109,6 +109,37 @@ def verify_candidate(manifest, receipt, release, commit, tree):
     return candidate
 
 
+
+QUALIFICATION_MARKER = b"Lean staged qualification passed."
+QUALIFICATION_SCRIPTS = ("check_lean_release.py", "lean_installation.py", "manage_lean.py")
+
+
+def qualification_identity(candidate):
+    identity = {key: candidate[key] for key in (
+        "commit", "reviewed_tree", "sqlite_schema", "predecessor", "artifacts", "inputs")}
+    scripts = Path(__file__).resolve().parent
+    identity["planning_scripts"] = {
+        name: hashlib.sha256((scripts / name).read_bytes()).hexdigest()
+        for name in QUALIFICATION_SCRIPTS
+    }
+    return identity
+
+
+def verify_qualification(candidate, release):
+    require("qualification" in candidate, "Candidate is missing staged qualification evidence")
+    proof = candidate["qualification"]
+    local = json.loads(regular_file(release, "qualification.json").read_bytes())
+    require(proof == local and proof["identity"] == qualification_identity(candidate),
+            "Qualification evidence differs from the exact candidate or current gate")
+    log = regular_file(release, "qualification.log")
+    with log.open("rb") as output:
+        require(hashlib.file_digest(output, "sha256").hexdigest() == proof["log_sha256"],
+                "Qualification log differs from its receipt")
+        require(output.tell() >= len(QUALIFICATION_MARKER) + 1, "Qualification output is missing")
+        output.seek(-len(QUALIFICATION_MARKER) - 1, os.SEEK_END)
+        require(output.read() == QUALIFICATION_MARKER + b"\n", "Qualification completion is missing")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("release", type=Path)
@@ -121,6 +152,7 @@ def main():
             json.loads(MANIFEST.read_text()), json.loads(args.receipt.read_text()),
             args.release, args.commit, args.tree,
         )
+        verify_qualification(candidate, args.release)
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"Lean release preflight: {error}\n")
     print(f"Verified staged Lean {args.commit} on schema {candidate['sqlite_schema']}")

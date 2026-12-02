@@ -6,7 +6,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from check_lean_release import BINARIES, ENTRY_ASSETS, MANIFEST, verify_candidate
+from check_lean_release import (BINARIES, ENTRY_ASSETS, MANIFEST, QUALIFICATION_MARKER,
+                                qualification_identity, verify_candidate, verify_qualification)
 
 
 AUDIO = "ui/dist/assets/move-self.mp3"
@@ -48,6 +49,31 @@ def staged_release():
 
 
 class LeanReleaseTest(unittest.TestCase):
+    def test_qualification_requires_passing_output_for_exact_package(self):
+        with staged_release() as (manifest, _, release, _, _):
+            candidate = manifest["candidate"]
+            with self.assertRaisesRegex(ValueError, "missing staged qualification"):
+                verify_qualification(candidate, release)
+            report = release / "qualification.json"
+            log = release / "qualification.log"
+            for output in (b"", b"Stopped before completion\n", QUALIFICATION_MARKER + b"\n"):
+                log.write_bytes(output)
+                proof = {"identity": qualification_identity(candidate),
+                         "log_sha256": hashlib.sha256(output).hexdigest()}
+                candidate["qualification"] = proof
+                report.write_text(json.dumps(proof))
+                if output.startswith(QUALIFICATION_MARKER):
+                    verify_qualification(candidate, release)
+                else:
+                    with self.assertRaisesRegex(ValueError, "Qualification (output|completion)"):
+                        verify_qualification(candidate, release)
+            for field, replacement in (("commit", "d" * 40), ("artifacts", {}), ("predecessor", "e" * 40)):
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, "exact candidate"):
+                    verify_qualification({**candidate, field: replacement}, release)
+            log.write_bytes(b"Changed transcript\n")
+            with self.assertRaisesRegex(ValueError, "log differs"):
+                verify_qualification(candidate, release)
+
     def test_pending_release_and_installed_transition(self):
         with staged_release() as (manifest, receipt, release, commit, tree):
             self.assertEqual(verify_candidate(manifest, receipt, release, commit, tree), manifest["candidate"])
