@@ -1,5 +1,24 @@
 # Tempo V2 usable release
 
+## Installed fixed desktop board
+
+Tempo Lean runs `6d496cbce75c8100d3028e43f111d80aeafc3d99` on schema 45 with
+Core Components 0.2.7. Tree `89a41a6b7d66bffb0dc6f3a515d99292cee02fe2`
+matches the integrated head `b6797525365012c1c2b146053d32f25e43ccba0b`
+cleared by independent Astra review. Both hosted jobs passed, including
+mounted Chromium and WebKit and schema-44 predecessor recovery.
+[Tempo #196](https://github.com/tempo-v2/tempo/pull/196),
+[hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46867948696),
+and [release pin](https://github.com/tempo-v2/.planning/pull/240).
+
+Managed cutover verified the stopped predecessor's 418,985 rows across
+92 tables and retained opening run 215 at revision 7. The stopped backup is
+`20261202T111802.938036Z-before-managed-cutover/tempo.sqlite3`.
+Independent readback verified the dataset, registered server and both workers,
+all 25 artifacts, and the private listener. A read-only WebKit probe at
+1000 × 500 observed an 87 px details scroll with unchanged board bounds,
+zero page scroll and zero write requests.
+
 ## Installed prepared Study order
 
 Tempo Lean runs `ffb8229c155e117c9acbc5b227ca7588e2d47ec2` on schema 45 with
