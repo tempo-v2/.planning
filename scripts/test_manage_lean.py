@@ -8,7 +8,7 @@ import plistlib
 import sqlite3
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, call, patch
@@ -40,6 +40,56 @@ class ManagedLeanTest(unittest.TestCase):
         self.identity = {"schema": 28, "dataset": "retained", "active": 12}
         self.publication = ("b" * 40, b'{"candidate": null}')
         self.study_readback = {"retained_attempt": 12, "observed_active_attempt": 12}
+
+    def test_qualification_rejects_games_edge_without_current_consumer(self):
+        review = self.workspace / "review.json"
+        decisions = {edge: {"status": "not_applicable", "reason": "Independent historical edge"}
+                     for edge in manage.HISTORICAL_EDGES}
+        decisions["games-retained"] = {"status": "run", "reason": "Selected retained Games replay"}
+        review.write_text(json.dumps(decisions))
+        with self.assertRaisesRegex(ValueError, "No current retained harness for games-retained"):
+            manage.qualify_staged(self.installation, self.workspace, "a" * 40, "b" * 40, 51,
+                                   self.workspace / "stockfish", self.workspace, review)
+
+    def test_qualification_supervisor_cannot_leave_running_children(self):
+        child = """import os, signal, sys, time
+from pathlib import Path
+if sys.argv[3] == "timeout":
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+Path(sys.argv[1]).write_text(str(os.getpid()))
+time.sleep(float(sys.argv[2]))
+"""
+        supervisor = """import subprocess, sys, time
+from pathlib import Path
+pidfile, child, mode = sys.argv[1:]
+process = subprocess.Popen([sys.executable, "-c", child, pidfile, "0" if mode == "clean" else "6", mode])
+while not Path(pidfile).exists():
+    time.sleep(0.01)
+if mode == "clean":
+    sys.exit(process.wait())
+if mode == "timeout":
+    time.sleep(60)
+sys.exit(int(mode))
+"""
+        for mode in ("clean", "0", "7", "timeout"):
+            with self.subTest(mode=mode), NamedTemporaryFile() as output:
+                pidfile = self.workspace / ("qualification-child-" + mode)
+                command = [sys.executable, "-c", supervisor, pidfile, child, mode]
+                if mode == "clean":
+                    manage.run_qualification(command, output, os.environ, self.workspace, timeout=5)
+                elif mode == "timeout":
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        manage.run_qualification(command, output, os.environ, self.workspace, timeout=2)
+                else:
+                    with self.assertRaisesRegex(ValueError, f"left processes .*exit {mode}"):
+                        manage.run_qualification(command, output, os.environ, self.workspace, timeout=5)
+                listing = subprocess.run(
+                    ["/bin/ps", "-o", "stat=", "-p", pidfile.read_text()], check=False,
+                    capture_output=True, text=True, timeout=1,
+                )
+                self.assertIn(listing.returncode, (0, 1))
+                self.assertTrue(not listing.stdout.strip() or listing.stdout.strip().startswith("Z"),
+                                "Owned qualification child still runs")
 
     def mocks(self, stack, **mocks):
         return {name: stack.enter_context(patch.object(host, name, **options))

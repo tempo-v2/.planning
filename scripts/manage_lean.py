@@ -15,11 +15,13 @@ import sqlite3
 from stat import S_ISREG
 import subprocess
 import sys
+import time
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from check_lean_release import MANIFEST, artifact_inventory, regular_file, require, verify_artifacts
-from check_lean_release import (HISTORICAL_EDGES, HISTORICAL_PINS, QUALIFICATION_MARKER, QUALIFICATION_SUITES,
-                                qualification_identity, verify_candidate, verify_installed_identity,
+from check_lean_release import (HISTORICAL_EDGES, HISTORICAL_PACKAGES, HISTORICAL_PINS,
+                                QUALIFICATION_MARKER, QUALIFICATION_SUITES, qualification_identity,
+                                verify_candidate, verify_historical_package, verify_installed_identity,
                                 verify_qualification)
 import lean_installation as host
 
@@ -274,34 +276,63 @@ def merged_tree_run(commit):
     raise ValueError(f"No successful merged-tree opening matrix for Tempo main {commit}")
 
 
-def historical_binary(installation, source, pin):
-    saved = installation.release(pin)
-    expected_tree = host.command("git", "-C", source, "rev-parse", f"{pin}^{{tree}}").stdout.strip()
-    hashes = json.loads(regular_file(saved, "artifact-hashes.json").read_bytes())
-    require(regular_file(saved, "staged-source-tree").read_text().strip() == expected_tree,
-            f"Missing verified historical source for {pin}")
-    require(set(hashes) == artifact_inventory(saved), f"Historical package inventory changed for {pin}")
-    for name, expected in hashes.items():
-        require(host.sha256(regular_file(saved, name)) == expected, f"Historical artifact changed for {pin}: {name}")
-    return regular_file(saved, "bin/tempo")
+def qualification_group_running(group):
+    listing = host.command("/bin/ps", "-o", "pgid=,stat=", "-g", str(group), timeout=1)
+    return any(int(pgid) == group and not state.startswith("Z")
+               for pgid, state in (line.split() for line in listing.stdout.splitlines()))
+
+
+def wait_qualification_group(group, seconds):
+    deadline = time.monotonic() + seconds
+    while qualification_group_running(group):
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.02)
+    return True
+
+
+def signal_qualification_group(group, signum):
+    try:
+        os.killpg(group, signum)
+    except ProcessLookupError:
+        pass
+    except PermissionError:
+        # The leader stays unreaped. An empty group can consist only of
+        # zombies, which Darwin may refuse to signal.
+        if qualification_group_running(group):
+            raise
 
 
 def run_qualification(args, output, env, cwd, timeout):
-    with subprocess.Popen(args, cwd=cwd, env=env, stdout=output, stderr=subprocess.STDOUT,
-                          start_new_session=True) as checks:
+    checks = subprocess.Popen(args, cwd=cwd, env=env, stdout=output, stderr=subprocess.STDOUT,
+                              start_new_session=True)
+    deadline = time.monotonic() + timeout
+    try:
+        # Keep the exited leader unreaped until cleanup to protect the
+        # numeric group ID from reuse by an unrelated process.
+        while os.waitid(os.P_PID, checks.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG) is None:
+            if time.monotonic() >= deadline:
+                raise subprocess.TimeoutExpired(args, timeout)
+            time.sleep(0.02)
+    finally:
         try:
-            status = checks.wait(timeout=timeout)
+            survivors = qualification_group_running(checks.pid)
+            if survivors:
+                signal_qualification_group(checks.pid, signal.SIGTERM)
+                if not wait_qualification_group(checks.pid, 1):
+                    signal_qualification_group(checks.pid, signal.SIGKILL)
+                require(wait_qualification_group(checks.pid, 5),
+                        f"Qualification process group did not stop. See {output.name}")
         except BaseException:
-            try:
-                os.killpg(checks.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            checks.wait(timeout=5)
+            signal_qualification_group(checks.pid, signal.SIGKILL)
             raise
+        finally:
+            status = checks.wait(timeout=5)
+    require(not survivors, f"Qualification supervisor left processes (exit {status}). See {output.name}")
     require(status == 0, f"Qualification failed with exit {status}. See {output.name}")
 
 
-def historical_checks(review, installation, source, staged, output, env):
+def historical_checks(review, installation, staged, output, env):
     candidate = staged / "bin/tempo"
     evidence = {}
     for edge, decision in sorted(review.items()):
@@ -310,9 +341,10 @@ def historical_checks(review, installation, source, staged, output, env):
             evidence[edge] = {"status": "not_applicable", "reason": reason}
             continue
         pin = decision["predecessor"]
-        predecessor = historical_binary(installation, source, pin)
-        binary_hash = host.sha256(predecessor)
-        entry = {"status": "passed", "reason": reason, "predecessor": pin, "binary_sha256": binary_hash}
+        predecessor = verify_historical_package(installation.release(pin), pin)
+        published = HISTORICAL_PACKAGES[pin]
+        entry = {"status": "passed", "reason": reason, "predecessor": pin,
+                 "binary_sha256": published.binary_sha256, "inventory_sha256": published.inventory_sha256}
         if edge == "opening-editor":
             args = ["node", "tools/qualify_opening_line.cjs", candidate, "--predecessor", predecessor]
             markers = (b"PASS desktop: predecessor edit accepted with lost delivery",
@@ -325,10 +357,8 @@ def historical_checks(review, installation, source, staged, output, env):
             if edge == "intake-schema28":
                 args = [sys.executable, "tools/qualify_study_intake.py", candidate, predecessor, snapshot]
                 markers = (b"Schema-28 migration, rollover and exact request replay passed.",)
-            elif edge == "games-retained":
-                args = ["node", "tools/qualify_game_feedback.cjs", candidate, predecessor, snapshot]
-                markers = (b"Retained imported game compared in Chromium.",)
             else:
+                require(edge == "gaps-retained", f"No current retained harness for {edge}")
                 args = ["node", "tools/qualify_gap_resolution.cjs", "--predecessor-only", candidate, predecessor, snapshot]
                 markers = (b"Both previous-release Gaps Save, Replace, and Apply delivery states passed",)
         with open(output.name, "rb") as log:
@@ -336,7 +366,7 @@ def historical_checks(review, installation, source, staged, output, env):
             run_qualification(args, output, env, staged, timeout=600)
             result = log.read()
         require(all(marker in result for marker in markers), f"Missing {edge} completion in {output.name}")
-        require(host.sha256(predecessor) == binary_hash, f"Historical binary changed for {edge}")
+        verify_historical_package(installation.release(pin), pin)
         if edge != "opening-editor":
             require(host.sha256(snapshot) == entry["snapshot_sha256"], f"Snapshot changed for {edge}")
         evidence[edge] = entry
@@ -346,11 +376,15 @@ def historical_checks(review, installation, source, staged, output, env):
 def qualify_staged(installation, source, commit, tree, schema, stockfish, workspace, review_file):
     """Run the mandatory broad suites on the exact staged package."""
     review = json.loads(review_file.read_bytes())
-    require(set(review) == HISTORICAL_EDGES, "Review the applicability of each historical edge")
+    require(set(review) == set(HISTORICAL_EDGES), "Review the applicability of each historical edge")
     for edge, decision in review.items():
         require(decision.get("status") in ("run", "not_applicable")
                 and isinstance(decision.get("reason"), str) and decision["reason"].strip(),
                 f"Historical applicability is unresolved for {edge}")
+        if decision["status"] == "run":
+            require(HISTORICAL_EDGES[edge], f"No current retained harness for {edge}")
+            require(decision.get("predecessor") in HISTORICAL_EDGES[edge],
+                    f"Predecessor lacks a published package identity for {edge}")
     installed = json.loads(read_installed_receipt(installation))
     hosted = merged_tree_run(commit)
     rehearsal = rehearse_staged(installation, commit, tree, schema)
@@ -383,10 +417,9 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
         "Cargo.lock", "ui/package-lock.json", f"ui/vendor/tempo-v2-core-components-{core}.tgz")}
     release = Release.candidate({**record, "core_version": core})
     release.verify(installation)
-    predecessors = [historical_binary(installation, source, pin) for pin in HISTORICAL_PINS]
-    predecessor_hashes = {pin: host.sha256(binary) for pin, binary in zip(HISTORICAL_PINS, predecessors)}
-    predecessor_inventories = {pin: host.sha256(regular_file(installation.release(pin), "artifact-hashes.json"))
-                               for pin in HISTORICAL_PINS}
+    predecessors = [verify_historical_package(installation.release(pin), pin) for pin in HISTORICAL_PINS]
+    predecessor_hashes = {pin: HISTORICAL_PACKAGES[pin].binary_sha256 for pin in HISTORICAL_PINS}
+    predecessor_inventories = {pin: HISTORICAL_PACKAGES[pin].inventory_sha256 for pin in HISTORICAL_PINS}
     stockfish_hash = host.sha256(stockfish)
 
     env = {**os.environ, "CARGO_TARGET_DIR": str(workspace / "target/lean-managed-release"),
@@ -408,10 +441,10 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
             require(log.seek(0, os.SEEK_END) >= len(marker), f"Missing completion in {output.name}")
             log.seek(-len(marker), os.SEEK_END)
             require(log.read() == marker, f"Missing completion in {output.name}")
-        historical = historical_checks(review, installation, source, path, output, env)
-        require({pin: host.sha256(binary) for pin, binary in zip(HISTORICAL_PINS, predecessors)}
-                == predecessor_hashes and host.sha256(stockfish) == stockfish_hash,
-                "A qualification dependency changed during execution")
+        for pin in HISTORICAL_PINS:
+            verify_historical_package(installation.release(pin), pin)
+        historical = historical_checks(review, installation, path, output, env)
+        require(host.sha256(stockfish) == stockfish_hash, "Stockfish changed during qualification")
         output.write(QUALIFICATION_MARKER + b"\n")
         output.flush()
         release.verify(installation)

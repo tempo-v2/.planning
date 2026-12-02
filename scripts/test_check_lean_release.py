@@ -9,7 +9,8 @@ from unittest.mock import patch
 
 import check_lean_release
 
-from check_lean_release import (BINARIES, ENTRY_ASSETS, HISTORICAL_EDGES, HISTORICAL_PINS,
+from check_lean_release import (BINARIES, ENTRY_ASSETS, HISTORICAL_EDGES, HISTORICAL_PACKAGES, HISTORICAL_PINS,
+                                HistoricalPackage, SCHEMA_49, inventory_sha256, verify_historical_package,
                                 MANIFEST, QUALIFICATION_MARKER,
                                 qualification_identity, verify_candidate, verify_qualification)
 
@@ -53,6 +54,25 @@ def staged_release():
 
 
 class LeanReleaseTest(unittest.TestCase):
+    def test_historical_package_rejects_self_consistent_replacement_and_changed_ui(self):
+        with staged_release() as (manifest, _, release, commit, tree):
+            hashes = manifest["candidate"]["artifacts"]
+            authority = HistoricalPackage(tree, hashes["bin/tempo"], inventory_sha256(hashes))
+            with patch.dict(HISTORICAL_PACKAGES, {commit: authority}):
+                self.assertEqual(verify_historical_package(release, commit), release.resolve() / "bin/tempo")
+                asset = release / "ui/dist/assets/app.js"
+                original = asset.read_bytes()
+                asset.write_bytes(b"substitute UI")
+                with self.assertRaisesRegex(ValueError, "Staged file differs"):
+                    verify_historical_package(release, commit)
+                asset.write_bytes(original)
+                binary = release / "bin/tempo"
+                binary.write_bytes(b"substitute executable")
+                replacement = {**hashes, "bin/tempo": hashlib.sha256(binary.read_bytes()).hexdigest()}
+                (release / "artifact-hashes.json").write_text(json.dumps(replacement))
+                with self.assertRaisesRegex(ValueError, "Historical inventory differs from the published identity"):
+                    verify_historical_package(release, commit)
+
     def test_qualification_requires_the_rehearsal_suite_in_its_identity(self):
         with tempfile.TemporaryDirectory() as directory, staged_release() as (manifest, *_):
             scripts = Path(directory)
@@ -79,8 +99,8 @@ class LeanReleaseTest(unittest.TestCase):
                          "log_sha256": hashlib.sha256(output).hexdigest(),
                          "merged_tree_run": "https://github.com/tempo-v2/tempo/actions/runs/123",
                          "stockfish_sha256": "c" * 64,
-                         "historical_binary_sha256": dict.fromkeys(HISTORICAL_PINS, "d" * 64),
-                         "historical_inventory_sha256": dict.fromkeys(HISTORICAL_PINS, "e" * 64),
+                         "historical_binary_sha256": {pin: HISTORICAL_PACKAGES[pin].binary_sha256 for pin in HISTORICAL_PINS},
+                         "historical_inventory_sha256": {pin: HISTORICAL_PACKAGES[pin].inventory_sha256 for pin in HISTORICAL_PINS},
                          "historical_review": {edge: {"status": "not_applicable", "reason": "No changed edge"}
                                                for edge in HISTORICAL_EDGES},
                          "preservation": {"predecessor_tables": 1, "predecessor_rows": 2}}
@@ -100,6 +120,28 @@ class LeanReleaseTest(unittest.TestCase):
                 report.write_text(json.dumps(incomplete))
                 with self.subTest(missing=field), self.assertRaisesRegex(ValueError, "Qualification requires"):
                     verify_qualification({**candidate, "qualification": incomplete}, release)
+            for field in ("historical_binary_sha256", "historical_inventory_sha256"):
+                substituted = {**proof, field: dict.fromkeys(HISTORICAL_PINS, "f" * 64)}
+                report.write_text(json.dumps(substituted))
+                with self.subTest(substituted=field), self.assertRaisesRegex(ValueError, "published historical"):
+                    verify_qualification({**candidate, "qualification": substituted}, release)
+            package = HISTORICAL_PACKAGES[SCHEMA_49]
+            selected = {"status": "passed", "reason": "Verify changed old journal path",
+                        "predecessor": SCHEMA_49, "binary_sha256": package.binary_sha256,
+                        "inventory_sha256": package.inventory_sha256, "snapshot_sha256": "f" * 64}
+            for entry in (selected, {**selected, "inventory_sha256": "a" * 64}):
+                review = {**proof["historical_review"], "gaps-retained": entry}
+                evidenced = {**proof, "historical_review": review}
+                report.write_text(json.dumps(evidenced))
+                if entry == selected:
+                    verify_qualification({**candidate, "qualification": evidenced}, release)
+                else:
+                    with self.assertRaisesRegex(ValueError, "Historical evidence differs"):
+                        verify_qualification({**candidate, "qualification": evidenced}, release)
+            unsupported = {**proof, "historical_review": {**proof["historical_review"], "games-retained": selected}}
+            report.write_text(json.dumps(unsupported))
+            with self.assertRaisesRegex(ValueError, "unresolved for games-retained"):
+                verify_qualification({**candidate, "qualification": unsupported}, release)
             report.write_text(json.dumps(proof))
             log.write_bytes(b"Changed transcript\n")
             with self.assertRaisesRegex(ValueError, "log differs"):
