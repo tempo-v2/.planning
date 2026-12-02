@@ -888,8 +888,18 @@ tree and `schema` to its database schema.
 
 ```sh
 python3 .planning/scripts/manage_lean.py stage tempo "$commit" "$tree"
-python3 .planning/scripts/manage_lean.py qualify tempo "$commit" "$tree" "$schema" "$(command -v stockfish)"
+python3 .planning/scripts/manage_lean.py qualify tempo "$commit" "$tree" "$schema" "$(command -v stockfish)" \
+  --historical-review /path/to/historical-review.json
 ```
+
+The historical review JSON has four keys. Use `intake-schema28`,
+`games-retained`, `gaps-retained`, and `opening-editor`. For each edge the
+reviewer supplies `{"status":"not_applicable","reason":"<verified reason>"}`
+or `{"status":"run","reason":"<changed operation>","predecessor":"<commit>","snapshot":"/path/to/stopped.sqlite3"}`.
+Omit the snapshot for `opening-editor`. The predecessor must be a verified
+managed package with the affected protocol. For a selected edge the command
+runs the original harness and records its passing output and input digests.
+Unresolved applicability and missing evidence block qualification.
 
 Use the retained schema-44 package `b1151743d6079c637b731621a20d564414af8236`
 and schema-37 package `e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e` in the

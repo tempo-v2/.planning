@@ -18,8 +18,9 @@ import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from check_lean_release import MANIFEST, artifact_inventory, regular_file, require, verify_artifacts
-from check_lean_release import (QUALIFICATION_MARKER, qualification_identity, verify_candidate,
-                                verify_installed_identity, verify_qualification)
+from check_lean_release import (HISTORICAL_EDGES, HISTORICAL_PINS, QUALIFICATION_MARKER, QUALIFICATION_SUITES,
+                                qualification_identity, verify_candidate, verify_installed_identity,
+                                verify_qualification)
 import lean_installation as host
 
 TEMPO_REMOTE = "https://github.com/tempo-v2/tempo.git"
@@ -176,7 +177,6 @@ def build(source, target, *, release):
     return target / "release"
 
 
-
 def read_installed_receipt(installation):
     directory = os.open(installation.state, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
@@ -255,8 +255,6 @@ def rehearse_staged(installation, commit, tree, schema):
     return {"commit": commit, "reviewed_tree": tree, "schema": schema, "preservation": result}
 
 
-
-
 def merged_tree_run(commit):
     runs = json.loads(host.command(
         "gh", "run", "list", "--repo", "tempo-v2/tempo", "--workflow", "checks.yml",
@@ -276,8 +274,84 @@ def merged_tree_run(commit):
     raise ValueError(f"No successful merged-tree opening matrix for Tempo main {commit}")
 
 
-def qualify_staged(installation, source, commit, tree, schema, stockfish, workspace):
+def historical_binary(installation, source, pin):
+    saved = installation.release(pin)
+    expected_tree = host.command("git", "-C", source, "rev-parse", f"{pin}^{{tree}}").stdout.strip()
+    hashes = json.loads(regular_file(saved, "artifact-hashes.json").read_bytes())
+    require(regular_file(saved, "staged-source-tree").read_text().strip() == expected_tree,
+            f"Missing verified historical source for {pin}")
+    require(set(hashes) == artifact_inventory(saved), f"Historical package inventory changed for {pin}")
+    for name, expected in hashes.items():
+        require(host.sha256(regular_file(saved, name)) == expected, f"Historical artifact changed for {pin}: {name}")
+    return regular_file(saved, "bin/tempo")
+
+
+def run_qualification(args, output, env, cwd, timeout):
+    with subprocess.Popen(args, cwd=cwd, env=env, stdout=output, stderr=subprocess.STDOUT,
+                          start_new_session=True) as checks:
+        try:
+            status = checks.wait(timeout=timeout)
+        except BaseException:
+            try:
+                os.killpg(checks.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            checks.wait(timeout=5)
+            raise
+    require(status == 0, f"Qualification failed with exit {status}. See {output.name}")
+
+
+def historical_checks(review, installation, source, staged, output, env):
+    candidate = staged / "bin/tempo"
+    evidence = {}
+    for edge, decision in sorted(review.items()):
+        reason = decision["reason"]
+        if decision["status"] == "not_applicable":
+            evidence[edge] = {"status": "not_applicable", "reason": reason}
+            continue
+        pin = decision["predecessor"]
+        predecessor = historical_binary(installation, source, pin)
+        binary_hash = host.sha256(predecessor)
+        entry = {"status": "passed", "reason": reason, "predecessor": pin, "binary_sha256": binary_hash}
+        if edge == "opening-editor":
+            args = ["node", "tools/qualify_opening_line.cjs", candidate, "--predecessor", predecessor]
+            markers = (b"PASS desktop: predecessor edit accepted with lost delivery",
+                       b"PASS desktop: predecessor edit not delivered")
+        else:
+            snapshot = Path(decision["snapshot"]).resolve(strict=True)
+            require(snapshot.is_file() and not any(Path(str(snapshot) + sidecar).exists()
+                    for sidecar in ("-wal", "-shm")), f"Use a stopped snapshot for {edge}")
+            entry["snapshot_sha256"] = host.sha256(snapshot)
+            if edge == "intake-schema28":
+                args = [sys.executable, "tools/qualify_study_intake.py", candidate, predecessor, snapshot]
+                markers = (b"Schema-28 migration, rollover and exact request replay passed.",)
+            elif edge == "games-retained":
+                args = ["node", "tools/qualify_game_feedback.cjs", candidate, predecessor, snapshot]
+                markers = (b"Retained imported game compared in Chromium.",)
+            else:
+                args = ["node", "tools/qualify_gap_resolution.cjs", "--predecessor-only", candidate, predecessor, snapshot]
+                markers = (b"Both previous-release Gaps Save, Replace, and Apply delivery states passed",)
+        with open(output.name, "rb") as log:
+            log.seek(0, os.SEEK_END)
+            run_qualification(args, output, env, staged, timeout=600)
+            result = log.read()
+        require(all(marker in result for marker in markers), f"Missing {edge} completion in {output.name}")
+        require(host.sha256(predecessor) == binary_hash, f"Historical binary changed for {edge}")
+        if edge != "opening-editor":
+            require(host.sha256(snapshot) == entry["snapshot_sha256"], f"Snapshot changed for {edge}")
+        evidence[edge] = entry
+    return evidence
+
+
+def qualify_staged(installation, source, commit, tree, schema, stockfish, workspace, review_file):
     """Run the mandatory broad suites on the exact staged package."""
+    review = json.loads(review_file.read_bytes())
+    require(set(review) == HISTORICAL_EDGES, "Review the applicability of each historical edge")
+    for edge, decision in review.items():
+        require(decision.get("status") in ("run", "not_applicable")
+                and isinstance(decision.get("reason"), str) and decision["reason"].strip(),
+                f"Historical applicability is unresolved for {edge}")
+    installed = json.loads(read_installed_receipt(installation))
     hosted = merged_tree_run(commit)
     rehearsal = rehearse_staged(installation, commit, tree, schema)
     path = installation.release(commit)
@@ -300,7 +374,6 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
                           input="\n".join(paths) + "\n").stdout.splitlines()
     require(actual == expected, "Staged qualification source differs from the published candidate")
 
-    installed = json.loads(read_installed_receipt(installation))
     record = {"commit": commit, "reviewed_tree": tree, "sqlite_schema": schema,
               "predecessor": installed["commit"]}
     record["artifacts"] = json.loads(regular_file(path, "artifact-hashes.json").read_bytes())
@@ -310,39 +383,37 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
         "Cargo.lock", "ui/package-lock.json", f"ui/vendor/tempo-v2-core-components-{core}.tgz")}
     release = Release.candidate({**record, "core_version": core})
     release.verify(installation)
-    predecessors = []
-    for pin in ("b1151743d6079c637b731621a20d564414af8236", "e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e"):
-        saved = installation.release(pin)
-        expected_tree = host.command("git", "-C", source, "rev-parse", f"{pin}^{{tree}}").stdout.strip()
-        require(regular_file(saved, "staged-source-tree").read_text().strip() == expected_tree,
-                f"Missing verified historical source for {pin}")
-        binary = regular_file(saved, "bin/tempo")
-        hashes = json.loads(regular_file(saved, "artifact-hashes.json").read_bytes())
-        require(host.sha256(binary) == hashes["bin/tempo"], f"Historical binary changed for {pin}")
-        predecessors.append(binary)
+    predecessors = [historical_binary(installation, source, pin) for pin in HISTORICAL_PINS]
+    predecessor_hashes = {pin: host.sha256(binary) for pin, binary in zip(HISTORICAL_PINS, predecessors)}
+    predecessor_inventories = {pin: host.sha256(regular_file(installation.release(pin), "artifact-hashes.json"))
+                               for pin in HISTORICAL_PINS}
+    stockfish_hash = host.sha256(stockfish)
 
     env = {**os.environ, "CARGO_TARGET_DIR": str(workspace / "target/lean-managed-release"),
            "CARGO_INCREMENTAL": "0", "PYTHONOPTIMIZE": ""}
     with NamedTemporaryFile(prefix="qualification-", suffix=".log", dir=path, delete=False) as output:
-        print(f"Staged qualification log {output.name}", flush=True)
+        print(f"Staged qualification log {output.name}", file=sys.stderr, flush=True)
         planning = Path(__file__).resolve().parent
-        for suite in ("test_check_lean_release.py", "test_manage_lean.py", "test_lean_schema37.py"):
-            result = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", planning, "-p", suite],
-                                    stdout=output, stderr=subprocess.STDOUT, timeout=120, env=env)
-            require(result.returncode == 0, f"Planning qualification failed. See {output.name}")
-        with subprocess.Popen(["bash", path / "tools/qualify_release.sh", *predecessors, stockfish],
-                              cwd=path, env=env, stdout=output, stderr=subprocess.STDOUT,
-                              start_new_session=True) as checks:
-            try:
-                status = checks.wait(timeout=2400)
-            except BaseException:
-                os.killpg(checks.pid, signal.SIGKILL)
-                checks.wait(timeout=5)
-                raise
-        require(status == 0, f"Staged qualification failed with exit {status}. See {output.name}")
+        for suite in QUALIFICATION_SUITES:
+            with open(output.name, "rb") as log:
+                log.seek(0, os.SEEK_END)
+                run_qualification([sys.executable, "-m", "unittest", "discover", "-s", planning, "-p", suite],
+                                  output, env, path, timeout=120)
+                require(re.search(rb"^Ran [1-9][0-9]* tests?", log.read(), re.MULTILINE),
+                        f"Planning suite ran no tests: {suite}")
+        run_qualification(["bash", path / "tools/qualify_release.sh", *predecessors, stockfish],
+                          output, env, path, timeout=2400)
+        marker = b"Lean staged qualification passed.\n"
         with open(output.name, "rb") as log:
-            log.seek(-len(QUALIFICATION_MARKER) - 1, os.SEEK_END)
-            require(log.read() == QUALIFICATION_MARKER + b"\n", f"Missing completion in {output.name}")
+            require(log.seek(0, os.SEEK_END) >= len(marker), f"Missing completion in {output.name}")
+            log.seek(-len(marker), os.SEEK_END)
+            require(log.read() == marker, f"Missing completion in {output.name}")
+        historical = historical_checks(review, installation, source, path, output, env)
+        require({pin: host.sha256(binary) for pin, binary in zip(HISTORICAL_PINS, predecessors)}
+                == predecessor_hashes and host.sha256(stockfish) == stockfish_hash,
+                "A qualification dependency changed during execution")
+        output.write(QUALIFICATION_MARKER + b"\n")
+        output.flush()
         release.verify(installation)
         verify_published_candidate(release)
         require(json.loads(read_installed_receipt(installation)) == installed,
@@ -350,9 +421,10 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
         proof = {"identity": qualification_identity(record),
                  "merged_tree_run": hosted,
                  "log_sha256": host.sha256(Path(output.name)),
-                 "historical_binary_sha256": {binary.parent.parent.name: host.sha256(binary)
-                                              for binary in predecessors},
-                 "stockfish_sha256": host.sha256(stockfish),
+                 "historical_binary_sha256": predecessor_hashes,
+                 "historical_inventory_sha256": predecessor_inventories,
+                 "historical_review": historical,
+                 "stockfish_sha256": stockfish_hash,
                  "preservation": rehearsal["preservation"]}
         os.replace(output.name, path / "qualification.log")
         host.write_json(path / "qualification.json", proof)
@@ -674,6 +746,7 @@ def main():
     qualification.add_argument("tree")
     qualification.add_argument("schema", type=int)
     qualification.add_argument("stockfish", type=Path)
+    qualification.add_argument("--historical-review", type=Path, required=True)
     repair = commands.add_parser("repair-captured-puzzles")
     repair.add_argument("manifest", type=Path)
     options = parser.parse_args()
@@ -693,7 +766,8 @@ def main():
                 print(json.dumps(rehearse_staged(installation, options.commit, options.tree, options.schema), indent=2))
             elif options.operation == "qualify":
                 print(json.dumps(qualify_staged(installation, options.source, options.commit, options.tree,
-                                                options.schema, options.stockfish.resolve(strict=True), workspace),
+                                                options.schema, options.stockfish.resolve(strict=True), workspace,
+                                                options.historical_review),
                                  indent=2))
             elif options.operation == "repair-captured-puzzles":
                 repair_captured_puzzles(installation, options.manifest)
