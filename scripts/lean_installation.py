@@ -11,6 +11,7 @@ from pathlib import Path
 import plistlib
 import re
 import shutil
+import signal
 import socket
 import sqlite3
 from stat import S_ISREG
@@ -544,6 +545,36 @@ def expected_capture_fens(binary, before, schema):
             return recovered_capture_fens(db)
 
 
+def stop_rehearsal_server(server, output, diagnostics):
+    running = server.poll() is None
+    forced = False
+    if running:
+        try:
+            os.kill(server.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            running = False
+        try:
+            server.wait(timeout=8)
+        except subprocess.TimeoutExpired:
+            forced = True
+            server.kill()
+            server.wait(timeout=5)
+
+    status = server.returncode
+    require(not forced, f"Disposable server failed to stop within eight seconds (exit status {status})")
+    diagnostics.seek(0)
+    panic = re.compile(rb"^thread '.*'(?: \([0-9]+\))? panicked at ")
+    for line in diagnostics:
+        if panic.match(line):
+            location = line.decode(errors="replace").rstrip()
+            raise ValueError(f"Disposable server thread panicked (exit status {status}): {location}")
+    require(running, f"Disposable server exited before the rehearsal stop (exit status {status})")
+    require(status == 0, f"Disposable server stopped with exit status {status}")
+    output.seek(0)
+    require(any(line.rstrip(b"\r\n") == b"Tempo stopped cleanly" for line in output),
+            "Disposable server exited without acknowledging a clean stop")
+
+
 def rehearse(installation, binary, schema, directory):
     before = directory / "before.sqlite3"
     trial = directory / "trial.sqlite3"
@@ -559,14 +590,15 @@ def rehearse(installation, binary, schema, directory):
     expected = identity(trial)
     local_env = {key: value for key, value in os.environ.items()
                  if key not in ("TEMPO_LEAN_WEB_ORIGIN", "TEMPO_LEAN_WEB_TAILSCALE_LOGIN")}
-    with TemporaryFile(mode="w+") as output, TemporaryFile() as diagnostics:
+    with TemporaryFile() as output, TemporaryFile() as diagnostics:
         with subprocess.Popen([binary, "serve", trial, "0", "--no-worker"],
                               env=local_env, stdout=output, stderr=diagnostics) as server:
             try:
                 def serving():
-                    require(server.poll() is None, "Candidate failed to start on the disposable database")
-                    output.seek(0)
-                    listener = re.search(r"Tempo at http://127\.0\.0\.1:(\d+)", output.read())
+                    if (status := server.poll()) is not None:
+                        raise RuntimeError(f"Candidate exited before readiness (exit status {status})")
+                    startup = os.pread(output.fileno(), 4096, 0)
+                    listener = re.search(rb"^Tempo at http://127\.0\.0\.1:(\d+)$", startup, re.MULTILINE)
                     if listener is None:
                         return None
                     port = int(listener[1])
@@ -577,23 +609,13 @@ def rehearse(installation, binary, schema, directory):
                     return None
 
                 wait_for(serving, "Disposable startup did not verify health and retained Study", seconds=15)
-            finally:
-                running = server.poll() is None
-                forced = False
-                if running:
-                    server.terminate()
-                    try:
-                        server.wait(timeout=8)
-                    except subprocess.TimeoutExpired:
-                        forced = True
-                        server.kill()
-                        server.wait(timeout=5)
-            require(running, "Disposable server exited before the rehearsal stop")
-            require(not forced, "Disposable server failed to stop within eight seconds")
-            require(server.returncode == 0, f"Disposable server stopped with exit status {server.returncode}")
-            diagnostics.seek(0)
-            panic = re.compile(rb"^thread '.*'(?: \([0-9]+\))? panicked at ")
-            require(not any(panic.match(line) for line in diagnostics), "Disposable server thread panicked")
+            except BaseException as error:
+                try:
+                    stop_rehearsal_server(server, output, diagnostics)
+                except (OSError, ValueError, subprocess.SubprocessError) as cleanup:
+                    error.add_note(str(cleanup))
+                raise
+            stop_rehearsal_server(server, output, diagnostics)
     return result
 
 

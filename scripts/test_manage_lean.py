@@ -66,6 +66,7 @@ def stop(signum, frame):
         return
     if {case!r} == "panic":
         print("thread 'tempo-prepare-study' (123) panicked at src/main.rs:2:2:", file=sys.stderr)
+    print("Tempo stopped cleanly", flush=True)
     sys.exit(7 if {case!r} in ("error", "startup_failure") else 0)
 
 signal.signal(signal.SIGTERM, stop)
