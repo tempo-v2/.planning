@@ -1,5 +1,25 @@
 # Tempo V2 usable release
 
+## Installed Study after a missed game move
+
+Tempo Lean runs commit `1fedb7ec46f9fdf780ec43c35a270c5a45f8e2e1` on schema 44
+with Core Components 0.2.7. Its tree `e96a328c21609561f188be794316de4bac785435`
+matches the candidate cleared by a fresh GPT-6.2 Astra review at
+`acbaa4a754408a80436d766563d5678eacd08c9c`. Astra independently passed nine mounted Chromium
+journeys. Both hosted Lean checks passed. [Tempo #193](https://github.com/tempo-v2/tempo/pull/193)
+and [the qualification run](https://github.com/tempo-v2/tempo/actions/runs/46778000380).
+
+Managed rehearsal and stopped cutover preserved 414,118
+rows across 90 predecessor tables. The backup
+is `20261202T002824.813850Z-before-managed-cutover/tempo.sqlite3`.
+The registered dataset `0162a514fa332c8f7e0489c524244d77` matched the backup. All 25
+artifacts, the server, both workers and the private listener verified.
+[Planning release pin](https://github.com/tempo-v2/.planning/pull/229).
+
+The installed Study page opened and closed the game miss help on retained
+opening run 105 at revision 4. The browser made 5 API reads and zero
+writes. Move acceptance was qualified in disposable profiles.
+
 ## Installed Games opening review
 
 Tempo Lean runs `ed436b6be07bec87bc50750c7d69ebc3ac03add5` on schema 44
