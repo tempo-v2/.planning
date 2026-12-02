@@ -1,6 +1,24 @@
 # Tempo V2 usable release
 
 
+## Installed repertoire names and move browsing
+
+Tempo Lean runs `db199bc2b33581faa1d341242d6ee9cb125f41c2` on schema 48 with Core Components
+0.2.8. Tree `46df84bec35ee1c3df8d4f9a622072c1cf18a4fe` matches reviewed head
+`5cfca1cf8fc0e09d093bf8fd41029184dc69ca3f`. Fresh GPT-6.2 Astra cleared the final candidate after fixes for
+late list responses, journal read and cleanup failures, pending-rename browse
+independence, Unicode name validation and isolation of parked draft and replay.
+[Tempo #203](https://github.com/tempo-v2/tempo/pull/203), [hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46884413143), and [release pin](https://github.com/tempo-v2/.planning/pull/252).
+
+Managed cutover preserved 486,150 rows across
+95 predecessor tables and retained opening run 336 at revision 16 in `prompt`.
+The stopped backup is `20261202T125453.779767Z-before-managed-cutover/tempo.sqlite3`.
+Independent readback matched the dataset, schema, server, both workers, private
+profile and all 25 artifact hashes. Installed Chromium opened an
+addressed repertoire, stepped through its saved moves and opened and canceled
+the prefilled Rename form with zero write requests. Mounted rename and retry
+checks used disposable data.
+
 ## Installed shared Tempo notifications
 
 Tempo Lean runs `12f7ec215e77f2d02445c0949b9972a46223c2a1` on schema 47
