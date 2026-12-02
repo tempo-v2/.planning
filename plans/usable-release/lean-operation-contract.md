@@ -362,6 +362,37 @@ Live qualification work discovery uses the finding and dataset identity.
 Only capture-owned cards can be retired or narrowed by capture qualification.
 The migration preserves retained verdicts, issued answers, and receipts.
 
+### Qualified fork review and better captures
+
+Games Forks lists and counts only detector roots with the qualification
+owner's committed verified move. A fork can qualify when another legal move
+takes free material if the fork is the unique best under the all-move rule.
+A verified fork already played appears in Games without creating an exercise.
+Piece, import source, website, learner rating and time class remain review
+filters. The read uses one snapshot and admits one physical read at a time,
+with a 250 ms deadline, 2 million SQLite steps, a 2 MiB reply and 25 rows per
+page. Exact totals can return view unavailable within those limits.
+
+For a fork finding whose unique best legal move lies outside the proposed
+forks, Tactics may publish a review fact when Chess identifies the best move
+as a capture and it differs from the played move. The existing writer commits
+that fact with the verdict at the exact game and ply. The accepted fact has
+its own lifetime and has no Study effect. The stopped schema 51 migration
+derives the same facts from completed retained evidence with the live
+position and played-move validation. Invalid
+evidence contributes no fact. Migration preserves all predecessor rows and
+pending work. No additional engine search is required for the migration.
+
+Games reads the explicit facts for one dataset and one archived game, in ply
+order, up to 512 learner turns under an independent single-reader lane and the
+same deadline, SQL and reply limits. The read has no writes, analysis calls,
+mainline decoding or Study reads. The Better captures section reads only while
+open and visible and refreshes every five seconds. The client matches the
+application context, replay snapshot and result dataset, discarding obsolete
+deliveries. A hypothetical branch suppresses archived-position feedback and
+authoring until the recorded line is restored. Ordinary replay remains
+available independently of the optional read.
+
 ## Schema-15 worker and coverage reads
 
 The Store projects the seven exact tactic worker counters from durable
