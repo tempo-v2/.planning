@@ -376,9 +376,10 @@ page. Exact totals can return view unavailable within those limits.
 For a fork finding whose unique best legal move lies outside the proposed
 forks, Tactics may publish a review fact when Chess identifies the best move
 as a capture and it differs from the played move. The existing writer commits
-that fact with the verdict at the exact game and ply. The fact has no Study
-effect. The stopped schema 51 migration derives the same facts from completed
-retained evidence with the live position and played-move validation. Invalid
+that fact with the verdict at the exact game and ply. The accepted fact has
+its own lifetime and has no Study effect. The stopped schema 51 migration
+derives the same facts from completed retained evidence with the live
+position and played-move validation. Invalid
 evidence contributes no fact. Migration preserves all predecessor rows and
 pending work. No additional engine search is required for the migration.
 
