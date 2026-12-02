@@ -1,6 +1,6 @@
 # Tempo V2 usable release
 
-## Installed qualified fork review and better captures
+## Schema 51 installation of qualified fork review and better captures
 
 Tempo Lean runs `470e3dc8a403d31712f6458884af8f8a8d509a68` on schema 51
 with Core Components 0.2.8. Tree `d35f046a3c42facbcbc760d8223bb6d440447682`
@@ -29,7 +29,7 @@ Games Forks and Study.
 
 ## December 2 stabilization inventory
 
-The verified Lean baseline is Tempo `8f59b79a21321d45ef4735c02c59f0528e6d9598`,
+The verified Lean baseline at intake was Tempo `8f59b79a21321d45ef4735c02c59f0528e6d9598`,
 tree `2dd63a5a1703385079a5d37acd4e551f65dbcde7`, schema 50. Planning main
 at intake was `216e95c1c459714c4993ce07c1ca2cb89db7825f`. Its canonical
 guidance matched the workspace copy at SHA-256
@@ -50,7 +50,7 @@ references at intake. All eleven were authored by `aaweaver-actuary`.
 | [Store #65](https://github.com/tempo-v2/tempo-store/pull/65) · address Settings and prepared writes | `b4be88d` → `aad3bd6` | Predecessor draft with issuer and Skip holds. Lean uses its addressed application writer and versioned prepared issuance. Closed as superseded. |
 | [Learning #12](https://github.com/tempo-v2/tempo-learning/pull/12) · ordinary scheduling eligibility | `2617a09` → `840802e` | Predecessor draft with a legacy transition hold. Lean reads FSRS facts and exact opening obligation versions through `queue_store` and commits accepted schedules through `review` and Learning. Closed with the archived legacy composition preserved. |
 | [Planning #113](https://github.com/tempo-v2/.planning/pull/113) · record Coverage gap release | `db995c6` → `2de5219` | The schema-17 installation is already recorded below. The archived receipt and artifacts agree. Closed as superseded. |
-| [Planning #116](https://github.com/tempo-v2/.planning/pull/116) · record Tactics accordion installation | `c867540` → `a7499f9` | Missing historical entry. The archived receipt and artifacts substantiate it. The historical entry below carries the useful delta without changing the schema-50 assembly. |
+| [Planning #116](https://github.com/tempo-v2/.planning/pull/116) · record Tactics accordion installation | `c867540` → `a7499f9` | Missing historical entry. The archived receipt and artifacts substantiate it. The historical entry below carries the useful delta. The predecessor documentation PR was closed. |
 | [Planning #203](https://github.com/tempo-v2/.planning/pull/203) · usability review and visual evidence | `6a4e2c4` → `dc92e72` | Historical schema-39 evidence retained in the PR. [Planning #209](https://github.com/tempo-v2/.planning/pull/209), [Tempo #188](https://github.com/tempo-v2/tempo/pull/188), [Tempo #192](https://github.com/tempo-v2/tempo/pull/192) and [Tempo #195](https://github.com/tempo-v2/tempo/pull/195) track delivery and device limits. Closed the documentation draft with its source intact. |
 
 [Tempo #208](https://github.com/tempo-v2/tempo/pull/208) and
@@ -75,7 +75,7 @@ assembly, then verified the served bytes.
 The supported Capture repair dry run reports all four incident entries
 complete at schema 50. A read-only audit counted 59 authored rows across four
 pages with ten verified solver-first, four confirmed retired originals,
-one suspicious unresolved and 44 unavailable or inconclusive. The managed four-entry repair required no action. A later offline comparison obtained all requested legal-root evidence and confirmed one distinct mate-reversal incident. It requires its own exact schema-51 repair manifest and rehearsal before any live apply.
+one suspicious unresolved and 44 unavailable or inconclusive. The managed four-entry repair required no action. A later offline comparison obtained all requested legal-root evidence and confirmed one distinct mate-reversal incident. The exact schema-52 repair must be rehearsed on a disposable copy before any live apply.
 
 Current Tempo CI emits `ordinary`. The old `study_feedback` required name
 and release checks removed by `63b8a6f` need separate dispositions. The exact
@@ -83,8 +83,7 @@ packaged schema-37 repair recovery and schema-44 prepared-order recovery passed.
 Under handshake saturation, the real tactic companion sometimes delivered
 generic unavailable to Capture where its contract calls for typed Busy.
 The repair is reserved to the worker listener, the client transport and the
-real-consumer regression. The assembly remains pinned to the verified
-schema-50 installation while qualification continues.
+real-consumer regression. The assembly records the subsequent verified schema-51 installation.
 
 Local inventory found 496 worktree registrations across eleven Git common
 stores, of which 257 were present and 239 were prunable. No interrupted Git
@@ -116,18 +115,27 @@ schema-38 historical update temporarily combined a retained attempt of 1934
 with a later null readback. The incident entry below records the cutover and
 subsequent ungraded repair as separate observations.
 
-The current work reservations cover shutdown, architecture enforcement,
-CI and qualification, repertoire rehearsal, authored puzzles, the prepared
-Queue trigger, and independent qualification. A retained 1,354-route job
-reproduced a shutdown deadlock while a claimed writer held a watch borrow
-across its reply await. The shutdown owner also identified incomplete Games
-and private listener teardown. The authored-puzzle owner has the Busy
-transport and physical engine admission fixes. An exact worker and HTTP
-probe showed held work discovery could return Busy with zero engine starts.
-Schema 51 is reserved for the bounded prepared-Queue trigger lookup. The Core
-owner has 0.2.9 for the mounted legacy media-listener failure. These findings
-hold the next cutover until the combined package passes independent review
-and rehearsal.
+The combined Tempo source merged as
+`3070a82bb3c673b36913d8c7120fc44ba919e70e` in
+[Tempo #216](https://github.com/tempo-v2/tempo/pull/216) and managed release
+authority in [Planning #265](https://github.com/tempo-v2/.planning/pull/265).
+The combined release uses schema 52 because the qualified-fork migration
+in #210 shipped schema 51 during this work. It includes the comparison and
+data-table change already merged in [Tempo #218](https://github.com/tempo-v2/tempo/pull/218).
+[Planning #266](https://github.com/tempo-v2/.planning/pull/266) published a
+standalone schema-51 staging pin for that feature. Its source is a direct
+ancestor of the combined schema-52 release.
+
+| Workstream | Disposition and evidence |
+| --- | --- |
+| Shutdown | #212 integrated into #216. A retained 1,354-route job reproduced the writer wait deadlock. The physical writer now joins and reports a claimed SQLite failure even when the requester drops the reply. Local exact-head probes exercised held and failed commits, staging cleanup, provider cancellation and restart. |
+| Architecture enforcement | Trusted main workflows passed hosted evidence probes. Repository workflow-source rule requests returned 422. Organization rule requests returned 404 with the available token, which lacks organization administration. The organization reports the Free plan. Each integration merge used the exact trusted check and ordinary CI. |
+| CI and qualification | #209 and Planning #259 restore exact current post-merge and staged checks. [Merged-tree](https://github.com/tempo-v2/tempo/actions/runs/46907021821) passed. Planning #265 requires authentic historical packages, source and first-built artifact verification, and a clean managed rehearsal. The schema-18 to 19 Games comparator applies to the retired migration. Current Games restart and checkpoint coverage are separate. |
+| Repertoire | #214 is an ancestor. All four unique patches from #217 have stable patch-ID matches in #216, and the standalone PR is closed. The staged binary preserved 527,699 predecessor rows across 106 tables and resumed a 1,354-route replacement, with one exact receipt and zero stale Queue rows. Catalog publication and Queue effects compose in the application transaction. |
+| Queue | #211 migrated to schema 52. Fresh, 50→52 and shipped-51→52 checks verified receipt replay, pending Answer and exact retirement scope. The foreground Answer probe used 936 SQLite VM steps at both 0 and 10,000 irrelevant staged slots. |
+| Authored puzzles and Busy | #213 is included in #216. The audit classified 59 authored puzzles. One wrong-side mate reversal is supported by a separate finite native and managed command. Applying it requires exact rehearsal and its own recovery receipt. |
+| Core Components | [Core #13](https://github.com/tempo-v2/tempo-core-components/pull/13) published 0.2.9. The rebuilt vendored archive SHA-256 is `b4f6a26a8971b5248258f05ac783fa571448168197487d4c54d6a353249d55ce`. #216 consumes it through its UI lock. |
+| Independent qualification | The exact source review and merged-tree run passed. Independent checking of the staged package found that the shared-position Black exercise can enable input before its correct repertoire name appears. Cutover is held for a run-addressed presentation fix and renewed package qualification. The observed installation remains schema 51. |
 
 ## Installed shared repertoire replies
 
