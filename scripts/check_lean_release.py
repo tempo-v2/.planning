@@ -108,9 +108,11 @@ def verify_candidate(manifest, receipt, release, commit, tree):
                      candidate["core_version"], candidate["inputs"])
     return candidate
 
+QUALIFICATION_MARKER = b"Managed Lean qualification passed."
+HISTORICAL_PINS = ("b1151743d6079c637b731621a20d564414af8236", "e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e")
+HISTORICAL_EDGES = {"intake-schema28", "games-retained", "gaps-retained", "opening-editor"}
 
-
-QUALIFICATION_MARKER = b"Lean staged qualification passed."
+QUALIFICATION_SUITES = ("test_check_lean_release.py", "test_manage_lean.py", "test_lean*.py")
 QUALIFICATION_SCRIPTS = ("check_lean_release.py", "lean_installation.py", "manage_lean.py")
 
 
@@ -118,11 +120,41 @@ def qualification_identity(candidate):
     identity = {key: candidate[key] for key in (
         "commit", "reviewed_tree", "sqlite_schema", "predecessor", "artifacts", "inputs")}
     scripts = Path(__file__).resolve().parent
+    sources = [scripts / name for name in QUALIFICATION_SCRIPTS]
+    sources.extend(file for pattern in QUALIFICATION_SUITES for file in scripts.glob(pattern))
     identity["planning_scripts"] = {
-        name: hashlib.sha256((scripts / name).read_bytes()).hexdigest()
-        for name in QUALIFICATION_SCRIPTS
+        source.name: hashlib.sha256(source.read_bytes()).hexdigest() for source in sources
     }
     return identity
+
+
+
+def validate_qualification_proof(proof):
+    require(re.fullmatch(r"https://github\.com/tempo-v2/tempo/actions/runs/[0-9]+",
+                         proof.get("merged_tree_run", "")), "Qualification requires the merged-tree run")
+    for key in ("historical_binary_sha256", "historical_inventory_sha256"):
+        historical = proof.get(key, {})
+        require(set(historical) == set(HISTORICAL_PINS)
+                and all(re.fullmatch(r"[0-9a-f]{64}", digest) for digest in historical.values()),
+                f"Qualification requires {key}")
+    require(re.fullmatch(r"[0-9a-f]{64}", proof.get("stockfish_sha256", "")),
+            "Qualification requires the Stockfish digest")
+    preservation = proof.get("preservation", {})
+    require(all(type(preservation.get(key)) is int and preservation[key] >= 0
+                for key in ("predecessor_tables", "predecessor_rows")),
+            "Qualification requires installed predecessor preservation")
+    reviewed = proof.get("historical_review", {})
+    require(set(reviewed) == HISTORICAL_EDGES, "Qualification requires review of each historical edge")
+    for edge, result in reviewed.items():
+        require(isinstance(result.get("reason"), str) and result["reason"].strip(),
+                f"Historical applicability requires a reason for {edge}")
+        if result.get("status") == "not_applicable":
+            continue
+        require(result.get("status") == "passed"
+                and re.fullmatch(r"[0-9a-f]{40}", result.get("predecessor", ""))
+                and re.fullmatch(r"[0-9a-f]{64}", result.get("binary_sha256", ""))
+                and (edge == "opening-editor" or re.fullmatch(r"[0-9a-f]{64}", result.get("snapshot_sha256", ""))),
+                f"Historical qualification is unresolved for {edge}")
 
 
 def verify_qualification(candidate, release):
@@ -133,6 +165,7 @@ def verify_qualification(candidate, release):
     local = json.loads(regular_file(release, "qualification.json").read_bytes())
     require(proof == local and proof["identity"] == qualification_identity(candidate),
             "Qualification evidence differs from the exact candidate or current gate")
+    validate_qualification_proof(proof)
     log = regular_file(release, "qualification.log")
     with log.open("rb") as output:
         require(hashlib.file_digest(output, "sha256").hexdigest() == proof["log_sha256"],

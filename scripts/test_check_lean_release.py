@@ -6,7 +6,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from check_lean_release import (BINARIES, ENTRY_ASSETS, MANIFEST, QUALIFICATION_MARKER,
+from check_lean_release import (BINARIES, ENTRY_ASSETS, HISTORICAL_EDGES, HISTORICAL_PINS,
+                                MANIFEST, QUALIFICATION_MARKER,
                                 qualification_identity, verify_candidate, verify_qualification)
 
 
@@ -59,7 +60,14 @@ class LeanReleaseTest(unittest.TestCase):
             for output in (b"", b"Stopped before completion\n", QUALIFICATION_MARKER + b"\n"):
                 log.write_bytes(output)
                 proof = {"identity": qualification_identity(candidate),
-                         "log_sha256": hashlib.sha256(output).hexdigest()}
+                         "log_sha256": hashlib.sha256(output).hexdigest(),
+                         "merged_tree_run": "https://github.com/tempo-v2/tempo/actions/runs/123",
+                         "stockfish_sha256": "c" * 64,
+                         "historical_binary_sha256": dict.fromkeys(HISTORICAL_PINS, "d" * 64),
+                         "historical_inventory_sha256": dict.fromkeys(HISTORICAL_PINS, "e" * 64),
+                         "historical_review": {edge: {"status": "not_applicable", "reason": "No changed edge"}
+                                               for edge in HISTORICAL_EDGES},
+                         "preservation": {"predecessor_tables": 1, "predecessor_rows": 2}}
                 candidate["qualification"] = proof
                 report.write_text(json.dumps(proof))
                 if output.startswith(QUALIFICATION_MARKER):
@@ -70,6 +78,13 @@ class LeanReleaseTest(unittest.TestCase):
             for field, replacement in (("commit", "d" * 40), ("artifacts", {}), ("predecessor", "e" * 40)):
                 with self.subTest(field=field), self.assertRaisesRegex(ValueError, "exact candidate"):
                     verify_qualification({**candidate, field: replacement}, release)
+            for field in ("historical_review", "merged_tree_run", "historical_inventory_sha256", "preservation"):
+                incomplete = dict(proof)
+                del incomplete[field]
+                report.write_text(json.dumps(incomplete))
+                with self.subTest(missing=field), self.assertRaisesRegex(ValueError, "Qualification requires"):
+                    verify_qualification({**candidate, "qualification": incomplete}, release)
+            report.write_text(json.dumps(proof))
             log.write_bytes(b"Changed transcript\n")
             with self.assertRaisesRegex(ValueError, "log differs"):
                 verify_qualification(candidate, release)
