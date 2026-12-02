@@ -22,11 +22,28 @@ The [daily Study queue contract](lean-daily-queue.md) supersedes the prior selec
 | Answer | Study validates dataset, issued identity and immutable submission. Chess grades the issued moves. Learning computes FSRS. Queue saves a failed target's pending obligation and spacing draw through the application transaction. | Store atomically accepts the assessment, Learning effect, exact receipt and applicable Queue effect. Again selects and charges no unrelated cards. An issued answer remains acceptable while daily preparation is stale; a later Next may return Preparing. Exact replay has zero new effects and precedes current-state checks. |
 | Prepared membership | Store captures the revision and owns publication. Queue owns ordering. Use card identity, kind, active status, due or unseen state, saved rank and reservations. | Apply addressed deltas in the original mutation. Initial seeding and its cursor commit together in turns of at most 128 affected rows. While seeding, every authoritative mutation updates its addressed entry in the same transaction, including inserts behind the cursor. Only an exhausted cursor may mark the queue ready. Any future builder that computes from an independent snapshot must fence publication against that snapshot’s original revision. Never use stale membership to issue new work. Use exact Lean due times, with no new calendar or review policy. |
 | Games | Provider adapters supply normalized games. Runner owns checkpoints and retries. Scanner returns versioned observations, and Tactics publishes puzzles through its existing intake. | Archive acceptance, scanning and publication have separate durable progress and retry. Status reads never advance jobs. No provider, scan or optional enrichment gates Study acceptance or issuance. |
-| Content and settings | Chess validates submitted content. Openings owns the repertoire destination, position and one-active-reply rule. Settings saves one authoritative value per preference. | Ordinary online content saves that would change more than 128 rows reject atomically. Authoring occurs in Openings; Study has no edit or engine-review path. Settings and catalog mutations update only their addressed facts and affected projection. Large Games uploads retain the 64 MiB limit and run in bounded, resumable batches. |
+| Content and settings | Chess validates submitted content. Openings owns the repertoire destination, position and one-active-reply rule. Settings saves one authoritative value per preference. | Ordinary online content saves that would change more than 128 rows reject atomically. Openings owns authoring, including the explicit desktop Study shortcut to the same bounded editor. Study has no engine-review path. Settings and catalog mutations update only their addressed facts and affected projection. Large Games uploads retain the 64 MiB limit and run in bounded, resumable batches. |
 
 The runtime has one write connection, at most eight waiting proposals, two seconds to enter execution, and at most four foreground turns ahead of a waiting background apply. A claimed proposal can finish after a disconnect. Parse, network, ranking, and scanning run outside write transactions. Offline writers acquire the same exclusive database lock as the service. Ordinary JSON uses the 16 KiB budget. Deliberate PGN inputs have a separate bounded path. Online applies count all affected rows, including projection changes.
 
 Display titles, provenance, optional game metadata and equivalent representation do not change acceptance or queue policy. A changed authoritative due time, card availability, saved rank or committed repeat position may change selection. Qualification uses the real HTTP and browser consumers, read-only SQL access checks and row budgets, writer contention, restarted imports, and original pending Answer envelopes from the preceding installed build on disposable data.
+
+## Transient confirmations
+
+Lean's browser shell owns one transient notification. The accepting page
+supplies display text after its existing completion check. Core displays a
+polite, fixed bottom-right toast for four seconds, or five seconds for an
+accepted Study opening completion, followed by a 200 ms fade. Reduced motion
+skips the fade. A replacement starts a fresh hold and an old timer cannot
+dismiss it. Capture renders through the same slot inside the active dialog.
+
+Notification state lives in memory and has zero reads, writes, dispatch or
+polling. Notification identity has no authority over command handling. Pending
+operations, errors, navigation and recovery actions remain available in the
+owning view. Study announces accepted Leave from validated result data through
+its Next handoff and clears that notice on exit or dataset invalidation.
+Gaps observes newly settled acknowledgements through its existing journal and
+keeps coverage figures and scan recovery in the report.
 
 ## Study recovery and tactical Answer replay
 
@@ -48,9 +65,9 @@ clients use the same point query through a separate read slot. Queue counts are 
 ## Retired Study authoring and analysis
 
 Schema 37 removes in-Study repertoire editing, engine review, optional Games
-context and opponent-move lookups, including their routes and workers. Opening
-authoring remains in Openings. Study presentation does not launch these retired
-paths after an answer or as a fallback.
+context and opponent-move lookups, including their routes and workers. Openings
+owns the separately authorized desktop edit shortcut and its addressed save.
+None of the retired paths participate in an answer or fallback.
 
 Historical cutover: pending Study edit publications are closed as failed, and
 their complete accepted payloads are retained in `retired_study_edits`.
