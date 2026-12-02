@@ -39,8 +39,11 @@ uncommitted provider fetches on its own network and timer runtime. Games resumes
 each interrupted job from its committed checkpoint. The service drains complete
 HTTP commands and allows at most five seconds after the stop signal to receive
 an incomplete request body. It stops its
-private worker listeners and joins their active work and the forecast, Games
-and Openings workers before closing the writer and releasing the database lock.
+private worker listeners and joins their active work and the forecast, Games,
+staged-file cleanup, and Openings workers before closing the writer and
+releasing the database lock. A timed-out Games upload keeps its physical
+staging slot until the file operation finishes. A failed claimed database
+write during shutdown surfaces as a failed stop.
 
 Planning rehearses the staged binary with `--no-worker` on a disposable copy
 of the retained dataset. After verifying readiness and retained Study, it sends SIGTERM to
@@ -52,7 +55,7 @@ rehearsal. Cleanup reaps the child before the rehearsal directory is removed.
 Only a successful rehearsal qualifies the candidate for managed cutover.
 Across schema 47, compare every original capture finding unchanged and verify
 the exact archived FEN keys and values against the disposable canonical replay.
-When upgrading schema 50, remove only active opening Queue projections absent
+When upgrading schema 50 or 51 to schema 52, remove only active opening Queue projections absent
 from the current catalog in a repertoire and color with a saved replacement
 generation. Preserve every projection with outstanding pending or issued work.
 
@@ -374,6 +377,37 @@ Predecessor finding rows retain their original values.
 Live qualification work discovery uses the finding and dataset identity.
 Only capture-owned cards can be retired or narrowed by capture qualification.
 The migration preserves retained verdicts, issued answers, and receipts.
+
+### Qualified fork review and better captures
+
+Games Forks lists and counts only detector roots with the qualification
+owner's committed verified move. A fork can qualify when another legal move
+takes free material if the fork is the unique best under the all-move rule.
+A verified fork already played appears in Games without creating an exercise.
+Piece, import source, website, learner rating and time class remain review
+filters. The read uses one snapshot and admits one physical read at a time,
+with a 250 ms deadline, 2 million SQLite steps, a 2 MiB reply and 25 rows per
+page. Exact totals can return view unavailable within those limits.
+
+For a fork finding whose unique best legal move lies outside the proposed
+forks, Tactics may publish a review fact when Chess identifies the best move
+as a capture and it differs from the played move. The existing writer commits
+that fact with the verdict at the exact game and ply. The accepted fact has
+its own lifetime and has no Study effect. The stopped schema 51 migration
+derives the same facts from completed retained evidence with the live
+position and played-move validation. Invalid
+evidence contributes no fact. Migration preserves all predecessor rows and
+pending work. No additional engine search is required for the migration.
+
+Games reads the explicit facts for one dataset and one archived game, in ply
+order, up to 512 learner turns under an independent single-reader lane and the
+same deadline, SQL and reply limits. The read has no writes, analysis calls,
+mainline decoding or Study reads. The Better captures section reads only while
+open and visible and refreshes every five seconds. The client matches the
+application context, replay snapshot and result dataset, discarding obsolete
+deliveries. A hypothetical branch suppresses archived-position feedback and
+authoring until the recorded line is restored. Ordinary replay remains
+available independently of the optional read.
 
 ## Schema-15 worker and coverage reads
 

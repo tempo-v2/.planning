@@ -427,7 +427,7 @@ def compare_database(before, after, schema, *, capture_fens=None):
                     "ELSE a.issued_answers END"
                 )
                 retained = f"SELECT {', '.join(selectors)} FROM predecessor.attempts a"
-            if name == "prepared_queue" and predecessor["schema"] == 50 < schema:
+            if name == "prepared_queue" and predecessor["schema"] in (50, 51) and schema >= 52:
                 retained = retained_queue_after_reply_cleanup(quoted)
             if name == "opening_playback" and predecessor["schema"] < 39 <= schema:
                 retained = ("SELECT singleton, CASE speed WHEN 'normal' THEN 100 WHEN 'slow' THEN 500 "

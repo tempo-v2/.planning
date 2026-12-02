@@ -73,9 +73,10 @@ while True:
                 with self.assertRaises(ProcessLookupError):
                     os.kill(int(pidfile.read_text()), 0)
 
-    def test_schema51_removes_only_addressed_withdrawn_queue_projections(self):
+    def test_schema52_removes_only_addressed_withdrawn_queue_projections(self):
         before = self.workspace / "schema50.sqlite3"
-        after = self.workspace / "schema51.sqlite3"
+        published_51 = self.workspace / "schema51.sqlite3"
+        after = self.workspace / "schema52.sqlite3"
         with closing(sqlite3.connect(before)) as db, db:
             db.executescript("""
                 PRAGMA application_id=1414352946;
@@ -111,14 +112,24 @@ while True:
                 CREATE TABLE prepared_queue(card_id TEXT PRIMARY KEY,kind TEXT,active INTEGER,rank INTEGER);
                 INSERT INTO prepared_queue SELECT id,kind,id<>'inactive',100 FROM cards;
             """)
-        host.sqlite_backup(before, after)
+        host.sqlite_backup(before, published_51)
+        with closing(sqlite3.connect(published_51)) as db, db:
+            db.executescript("""
+                PRAGMA user_version=51;
+                CREATE TABLE game_better_captures(game_id TEXT,ply INTEGER,movement TEXT);
+                INSERT INTO game_better_captures VALUES ('retained_game',5,'e2e4');
+            """)
+        self.assertGreater(host.compare_database(before, published_51, 51)["predecessor_rows"], 0)
+        host.sqlite_backup(published_51, after)
         with closing(sqlite3.connect(after)) as db, db:
-            db.execute("PRAGMA user_version=51")
-        with self.assertRaisesRegex(ValueError, "Retained rows differ in prepared_queue"):
-            host.compare_database(before, after, 51)
+            db.execute("PRAGMA user_version=52")
+        for predecessor in (before, published_51):
+            with self.assertRaisesRegex(ValueError, "Retained rows differ in prepared_queue"):
+                host.compare_database(predecessor, after, 52)
         with closing(sqlite3.connect(after)) as db, db:
             db.execute("DELETE FROM prepared_queue WHERE card_id='withdrawn'")
-        self.assertGreater(host.compare_database(before, after, 51)["predecessor_rows"], 0)
+        for predecessor in (before, published_51):
+            self.assertGreater(host.compare_database(predecessor, after, 52)["predecessor_rows"], 0)
 
         for retained in ("pending", "issued", "current", "inactive", "other", "black",
                          "no_generation", "pending_job", "tactic"):
@@ -128,4 +139,9 @@ while True:
                 with closing(sqlite3.connect(broken)) as db, db:
                     db.execute("DELETE FROM prepared_queue WHERE card_id=?", (retained,))
                 with self.assertRaisesRegex(ValueError, "Retained rows differ in prepared_queue"):
-                    host.compare_database(before, broken, 51)
+                    host.compare_database(published_51, broken, 52)
+
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("UPDATE game_better_captures SET movement='a2a4'")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in game_better_captures"):
+            host.compare_database(published_51, after, 52)
