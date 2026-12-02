@@ -15,6 +15,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import quote
 
 
 EVIDENCE_START = "<!-- tempo-architecture-evidence -->"
@@ -85,7 +86,7 @@ def unique(values, name):
 
 def sha(value):
     require(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40}", value),
-            "base_sha/head_sha must be complete lowercase 40-character commit IDs")
+            "commit/tree identity must be complete lowercase 40-character commit IDs")
 
 
 def load_json(text):
@@ -135,17 +136,20 @@ def guard_path(filename):
     lower = filename.casefold()
     base = lower.rsplit("/", 1)[-1]
     return (lower.startswith((".github/", "agent-guidance/", "contracts/"))
-            or base == "agents.md" or base.startswith(("check_", "test_check_"))
+            or base in {"agents.md", "check.sh"} or base.startswith(("check_", "test_", "qualify_"))
+            or any(part in {"tests", "__tests__"} for part in lower.split("/"))
+            or base.startswith("tests.") or base.endswith(("_tests.rs", ".test.js", ".test.jsx"))
             or any(word in base for word in ("architecture", "policy", "contract", "template")))
 
 
 def structure(record):
-    fields(record, {"schema_version", "base_sha", "head_sha", "mode", "scope", "files", "nodes",
+    fields(record, {"schema_version", "base_sha", "head_sha", "integration_tree", "mode", "scope", "files", "nodes",
                     "dependencies", "flows", "forbidden_edges", "guard_changes", "checks",
                     "source_review", "unknowns"}, {"no_dependency_change_reason"})
     require(type(record["schema_version"]) is int and record["schema_version"] == 1, "unsupported schema_version")
     sha(record["base_sha"])
     sha(record["head_sha"])
+    sha(record["integration_tree"])
     require(record["mode"] in {"changed", "no_dependency_change"}, "invalid mode")
     if record["mode"] == "no_dependency_change":
         words(record.get("no_dependency_change_reason"), "no_dependency_change_reason")
@@ -178,12 +182,12 @@ def structure(record):
         for side in ("before", "after"):
             seen = []
             for edge in items(record[family][side], family + "." + side, maximum=2000):
-                required = {"from", "to", "kind", "source", "contract"} if family == "dependencies" else {"from", "to", "payload"}
+                required = {"from", "to", "kind", "source", "contract"} if family == "dependencies" else {"from", "to", "payload", "source"}
                 fields(edge, required)
                 require(edge["from"] in nodes[side] and edge["to"] in nodes[side], "edge names an unknown node")
+                source(edge["source"])
                 if family == "dependencies":
                     require(edge["kind"] in KINDS, "invalid dependency kind")
-                    source(edge["source"])
                     words(edge["contract"], "edge contract")
                     seen.append((edge["from"], edge["to"], edge["kind"]))
                 else:
@@ -297,19 +301,19 @@ def delta(before, after, key):
 def diagram_text(record):
     structure(record)
     def label(value):
-        return (value.replace("&", "#amp;").replace('"', "#quot;").replace("<", "#lt;")
+        return (value.replace("#", "#35;").replace("&", "#amp;").replace('"', "#quot;").replace("<", "#lt;")
                 .replace(">", "#gt;").replace("|", "#124;").replace("\n", " ").replace("\r", " "))
     parts = []
     for family, heading in (("dependencies", "Dependency direction"), ("flows", "Data flow")):
         for side, revision in (("before", record["base_sha"]), ("after", record["head_sha"])):
             lines = [f"### {heading}: {side} ({revision[:12]})", "", "```mermaid", "flowchart TD"]
             for node in sorted(record["nodes"][side], key=lambda value: value["id"]):
-                lines.append(f'  {node["id"]}["{label(node["label"])} / {label(owner(node["owner"]))}"]')
+                lines.append(f'  node_{node["id"]}["{label(node["label"])} / {label(owner(node["owner"]))}"]')
             if not record["nodes"][side]:
                 lines.append('  empty_scope["No nodes declared in this scope"]')
             for edge in sorted(record[family][side], key=lambda value: json.dumps(value, sort_keys=True)):
                 name = edge["kind"] if family == "dependencies" else edge["payload"]
-                lines.append(f'  {edge["from"]} -->|"{label(name)}"| {edge["to"]}')
+                lines.append(f'  node_{edge["from"]} -->|"{label(name)}"| node_{edge["to"]}')
             lines.append("```")
             parts.append("\n".join(lines))
     return DIAGRAM_START + "\n\n" + "\n\n".join(parts) + "\n\n" + DIAGRAM_END
@@ -321,6 +325,16 @@ def validate(snapshot, body):
     nodes, declared_files = structure(record)
     require(record["base_sha"] == snapshot.get("base_sha") and record["head_sha"] == snapshot.get("head_sha"),
             "stale evidence: base/head do not match the live PR")
+    require(record["integration_tree"] == snapshot.get("integration_tree"),
+            "stale evidence: integration_tree does not match the proposed merge")
+    for side in nodes:
+        paths = verified_source_paths(snapshot["source_paths"][side])
+        references = {reference for node in nodes[side].values() for reference in node["sources"]}
+        for family in ("dependencies", "flows"):
+            references.update(edge["source"] for edge in record[family][side])
+        for reference in sorted(references):
+            require(reference.partition("::")[0] in paths,
+                    f"{side} source path does not exist in the verified tree: {reference}")
     actual_files = [file_identity(value, True) for value in items(snapshot.get("files"), "snapshot files")]
     unique([item[0] for item in actual_files], "snapshot file paths")
     require(type(snapshot.get("changed_files")) is int and len(actual_files) == snapshot["changed_files"],
@@ -341,9 +355,12 @@ def validate(snapshot, body):
     node_changes["modified"] = [value for value in node_changes["modified"]
                                 if value["before"]["owner"] != value["after"]["owner"]
                                 or value["before"]["sources"] != value["after"]["sources"]]
+    flows = delta(record["flows"]["before"], record["flows"]["after"],
+                  lambda value: (value["from"], value["to"], value["payload"]))
     if record["mode"] == "no_dependency_change":
         require(not any(dependencies.values()) and not any(node_changes.values()),
                 "no_dependency_change contradicts the computed dependency/owner/source delta")
+        require(not any(flows.values()), "no_dependency_change contradicts the computed flow delta")
     edges = record["dependencies"]["after"]
     adjacency = graph(nodes["after"], [(edge["from"], edge["to"]) for edge in edges])
     order, cycle = topology(adjacency)
@@ -366,13 +383,13 @@ def validate(snapshot, body):
     before_pairs = {(before_owners[edge["from"]], before_owners[edge["to"]]) for edge in before_edges}
     _, before_owner_cycle = topology(graph(set(before_owners.values()), [(a, b) for a, b in before_pairs if a != b]))
     return {"base_sha": record["base_sha"], "head_sha": record["head_sha"],
+            "integration_tree": record["integration_tree"],
             "scope": record["scope"], "dependencies": dependencies, "nodes": node_changes,
             "label_changes": label_changes,
-            "flows": delta(record["flows"]["before"], record["flows"]["after"],
-                           lambda value: (value["from"], value["to"], value["payload"])),
+            "flows": flows,
             "before_cycle": before_cycle, "before_owner_cycle": before_owner_cycle,
             "node_topological_order": order, "owner_topological_order": owner_order,
-            "limits": "Declared topology and evidence structure only; source completeness, test execution and review authority are not independently proven."}
+            "limits": "Declared topology, file existence and evidence structure only; source symbols and completeness, test execution and review authority are not independently proven."}
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -399,17 +416,59 @@ class GitHub:
         return load_json(raw.decode("utf-8"))
 
 
+def verified_source_paths(entries):
+    require(isinstance(entries, list) and len(entries) <= 20000, "too many source paths")
+    names = [path(entry) for entry in entries]
+    unique(names, "source tree paths")
+    return set(names)
+
+
+def tree_paths(client, repository_endpoint, tree):
+    sha(tree)
+    result = client.get(f"{repository_endpoint}/git/trees/{tree}?recursive=1")
+    require(result.get("sha") == tree and result.get("truncated") is False,
+            "GitHub did not return the complete requested source tree")
+    entries = items(result.get("tree"), "GitHub source tree", maximum=20000)
+    return [entry["path"] for entry in entries if entry.get("type") == "blob"
+            and entry.get("mode") in {"100644", "100755"}]
+
+
 def from_github(event, client):
     repository = event.get("repository", {}).get("full_name", "")
     require(re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository), "invalid event repository")
     request = event.get("pull_request", {})
     number = request.get("number", event.get("number"))
     require(type(number) is int and number > 0, "event must identify a pull request")
-    endpoint = f"/repos/{repository}/pulls/{number}"
+    repository_endpoint = f"/repos/{repository}"
+    endpoint = f"{repository_endpoint}/pulls/{number}"
     first = client.get(endpoint)
     require(first.get("state") == "open", "PR must be open")
-    require(first["head"]["sha"] == request.get("head", {}).get("sha")
-            and first["base"]["sha"] == request.get("base", {}).get("sha"), "event base/head are stale")
+    branch = words(request["base"].get("ref"), "event base ref")
+    require(first["base"]["repo"]["full_name"] == repository
+            and first["base"]["ref"] == branch, "event base repository/ref does not match the PR")
+    head = first["head"]["sha"]
+    sha(head)
+    require(head == request["head"]["sha"], "event head is stale")
+    require(first.get("body") == request.get("body"), "event PR body is stale")
+
+    base_endpoint = f"{repository_endpoint}/git/ref/heads/{quote(branch, safe='/')}"
+    base = client.get(base_endpoint)["object"]["sha"]
+    sha(base)
+    # The PR API can retain an older base SHA while the target branch moves.
+    require(first["base"]["sha"] == request["base"]["sha"] == base, "event/PR base is stale")
+    merge = first.get("merge_commit_sha")
+    sha(merge)
+    integration = client.get(f"{repository_endpoint}/git/commits/{merge}")
+    require(integration.get("sha") == merge
+            and [parent["sha"] for parent in integration.get("parents", [])] == [base, head],
+            "proposed merge does not have the live base and head as parents")
+    base_commit = client.get(f"{repository_endpoint}/git/commits/{base}")
+    require(base_commit.get("sha") == base, "GitHub returned the wrong base commit")
+    integration_tree = integration["tree"]["sha"]
+    source_paths = {
+        "before": tree_paths(client, repository_endpoint, base_commit["tree"]["sha"]),
+        "after": tree_paths(client, repository_endpoint, integration_tree),
+    }
     count = first.get("changed_files")
     require(type(count) is int and 0 <= count <= MAX_FILES, "PR file count exceeds the API's complete-inventory limit")
     changed = []
@@ -421,10 +480,16 @@ def from_github(event, client):
             break
     require(len(changed) == count, "GitHub changed-file listing is incomplete or truncated")
     last = client.get(endpoint)
-    signature = lambda value: (value.get("state"), value["base"]["sha"], value["head"]["sha"], value.get("body"), value.get("changed_files"))
+
+    def signature(value):
+        return (value.get("state"), value["base"]["ref"], value["base"]["repo"]["full_name"],
+                value["base"]["sha"], value["head"]["sha"], value.get("body"),
+                value.get("merge_commit_sha"), value.get("changed_files"))
+
     require(signature(first) == signature(last), "PR moved during validation; rerun against current base/head/body")
-    return {"base_sha": first["base"]["sha"], "head_sha": first["head"]["sha"],
-            "changed_files": count, "files": changed, "body": first.get("body")}
+    require(client.get(base_endpoint)["object"]["sha"] == base, "base moved during validation")
+    return {"base_sha": base, "head_sha": head, "integration_tree": integration_tree,
+            "changed_files": count, "files": changed, "body": first.get("body"), "source_paths": source_paths}
 
 
 def read(filename):
@@ -453,7 +518,9 @@ def main(argv=None):
         print("PASS: declared PR architecture evidence\n" + json.dumps(result, indent=2))
         return 0
     except (Invalid, OSError, UnicodeError, KeyError, TypeError, urllib.error.URLError) as error:
-        print("FAIL: " + str(error), file=sys.stderr)
+        # Keep body-derived diagnostics on one line so Actions sees only log data.
+        message = " ".join(str(error).splitlines())
+        print("FAIL: " + message, file=sys.stderr)
         return 1
 
 

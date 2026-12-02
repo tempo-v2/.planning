@@ -16,9 +16,9 @@ negative probe and the passing result after restoring the corrected source.
 
 Follow the [required evidence contract](https://github.com/tempo-v2/.planning/blob/main/agent-guidance/pr-architecture-evidence.md).
 Every PR must account for the complete changed-file inventory and exact current
-base/head revisions. Include the before/after data-flow and dependency graphs,
-their computed edge delta, source/owner mappings, and authority for every changed
-edge. Identify workflow, checker, policy, template, capability/allowed-edge and
+base/head revisions and the tested proposed merge tree. Include the before/after data-flow and dependency graphs,
+their computed edge delta, source/owner mappings for dependency and data-flow edges, and authority for
+every changed dependency. Identify workflow, checker, policy, template, capability/allowed-edge and
 boundary-test changes in `guard_changes`, including tests embedded in source.
 
 Put the structured JSON record between `tempo-architecture-evidence` HTML-comment

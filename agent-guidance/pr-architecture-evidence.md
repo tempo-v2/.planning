@@ -89,9 +89,11 @@ and any dependency path crossing the fixed Study/Queue boundary. The before
 graph may show the violation a repair removes. An edge that remains acyclic
 still needs authority in its contract.
 
-The checker does **not** extract every runtime dependency or prove that source
-matches the declaration. File accounting, nonempty source references and a named
-reviewer validate the evidence's structure, not the truth of those statements.
+The checker validates declared paths against the exact source trees. It does
+**not** resolve symbols, extract every runtime dependency, or establish that an
+existing file implements the declared relationship. File accounting, nonempty source references and a named
+reviewer validate the evidence's structure. The reviewer verifies the symbols,
+traces and test receipts.
 Use reliable import/capability checks and actual-consumer tests to supplement
 source review. A blacklist of former table names is insufficient when new
 private state can be added. A matching diagram is not evidence that SQL joins,
@@ -99,16 +101,19 @@ callbacks or fallback paths were inspected.
 
 ## Current integration, not an old branch
 
-The evidence record names the current PR base and head SHAs. Update it after
-either changes. The checker obtains current GitHub metadata and the complete
-changed-file inventory and rejects a stale or incomplete record.
+The evidence record names the live base-branch tip, PR head and proposed
+merge tree. Update it after the base, head or tested tree changes. The checker
+reads the branch ref separately because the PR API and event can agree on an
+older base. It checks both parents of GitHub's proposed merge, obtains the
+source trees and complete changed-file inventory, then rechecks the PR and base
+ref. An unavailable merge or inconsistent metadata blocks validation until
+GitHub can provide a coherent snapshot.
 
-The author and reviewer must also identify the tested proposed merge commit or
-tree in check evidence. Analyze the graph after composing the PR with the
-current target. Two PRs can separately add A → B and B → A without either
-showing a cycle against their old baseline. Checking their actual integration
-prevents that composition error. A metadata check alone does not perform the
-merge or prove this integration was tested.
+Analyze the graph after composing the PR with its current target. Record the
+integration tests that ran against the verified tree. Two PRs can separately
+add A → B and B → A without either showing a cycle against an older baseline.
+The checker verifies the tree identity; the independent reviewer checks the
+tested tree and evidence against that identity.
 
 Record commit identities in the PR body or CI evidence. Do not require a tracked
 file to contain its own final commit SHA. Regenerate the record's diagrams after
@@ -126,13 +131,14 @@ The v1 record contains:
 
 | Field | Content |
 | --- | --- |
-| `schema_version`, `base_sha`, `head_sha` | Version 1 and the exact current GitHub identities. |
-| `mode` | `changed` or `no_dependency_change`; the latter also requires `no_dependency_change_reason` and unchanged declared dependencies. |
+| `schema_version`, `base_sha`, `head_sha` | Version 1 and the exact current GitHub commit identities. |
+| `integration_tree` | Exact tree SHA from GitHub’s proposed merge of the live tip and PR head. |
+| `mode` | `changed` or `no_dependency_change`; the latter also requires `no_dependency_change_reason` and unchanged declared dependencies, source mappings and flows. |
 | `scope` | Operations, coverage explanation and explicit exclusions. |
 | `files` | Every changed path, GitHub status, owner and impact; `previous_path` for a rename. |
 | `nodes.before`, `nodes.after` | Stable node ID, label, semantic owner ID and source references in `path::symbol` form. Preserve node identity across sides; record changed ownership and source mappings. |
 | `dependencies.before`, `dependencies.after` | Edges with `from`, `to`, `kind`, `source` and `contract`. Kinds: `import`, `call`, `read`, `write`, `policy`, `freshness`, `recovery`. |
-| `flows.before`, `flows.after` | Data/control edges with `from`, `to` and the actual `payload`. |
+| `flows.before`, `flows.after` | Data/control edges with `from`, `to` the actual `payload`, and the producer or binding site in `source` as `path::symbol`. |
 | `forbidden_edges` | Forbidden direct node pairs and reasons. The fixed Study/Queue rule additionally rejects indirect dependency paths between those owners. |
 | `checks` | Name, exact command, passed result and inspectable evidence, including integration identity and applicable negative probes. |
 | `source_review` | Actual independent reviewer and evidence of their source review. |
@@ -153,9 +159,10 @@ PR. A source, owner or edge-authority change invalidates `no_dependency_change`
 even when the topology is unchanged; cosmetic label changes are reported
 separately.
 
-The offline snapshot contains `base_sha`, `head_sha`, `changed_files` as a count,
-and `files` with GitHub's `filename`, `status` and, for renames,
-`previous_filename`. The workflow uses `--github-event` with its event JSON and
+The offline snapshot contains `base_sha`, `head_sha`, `integration_tree`,
+`source_paths.before` and `source_paths.after` listing regular files in the
+respective trees, `changed_files` as a count, and `files` with GitHub's
+`filename`, `status` and, for renames, `previous_filename`. The workflow uses `--github-event` with its event JSON and
 a read-only `GITHUB_TOKEN` to obtain live PR metadata rather than trusting a
 snapshot supplied by the author.
 
@@ -172,6 +179,7 @@ application creates no reverse dependency in this example.
   "schema_version": 1,
   "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "integration_tree": "cccccccccccccccccccccccccccccccccccccccc",
   "mode": "no_dependency_change",
   "no_dependency_change_reason": "The example changes only the dispatch comment; calls, payloads, ownership and effects are unchanged.",
   "scope": {
@@ -206,14 +214,14 @@ application creates no reverse dependency in this example.
   },
   "flows": {
     "before": [
-      {"from": "queue", "to": "app", "payload": "Selected target and opaque ticket"},
-      {"from": "app", "to": "study", "payload": "Versioned target and authorized exercise facts"},
-      {"from": "study", "to": "app", "payload": "Constructed exercise"}
+      {"from": "queue", "to": "app", "payload": "Selected target and opaque ticket", "source": "example/queue.rs::select"},
+      {"from": "app", "to": "study", "payload": "Versioned target and authorized exercise facts", "source": "example/application.rs::next"},
+      {"from": "study", "to": "app", "payload": "Constructed exercise", "source": "example/study.rs::build"}
     ],
     "after": [
-      {"from": "queue", "to": "app", "payload": "Selected target and opaque ticket"},
-      {"from": "app", "to": "study", "payload": "Versioned target and authorized exercise facts"},
-      {"from": "study", "to": "app", "payload": "Constructed exercise"}
+      {"from": "queue", "to": "app", "payload": "Selected target and opaque ticket", "source": "example/queue.rs::select"},
+      {"from": "app", "to": "study", "payload": "Versioned target and authorized exercise facts", "source": "example/application.rs::next"},
+      {"from": "study", "to": "app", "payload": "Constructed exercise", "source": "example/study.rs::build"}
     ]
   },
   "forbidden_edges": [
@@ -238,12 +246,12 @@ or replacing it with success. A required status name alone does not establish
 which workflow produced that result. See GitHub's
 [event and workflow trust model](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
 
-Use a metadata-only `pull_request_target` workflow from the trusted default
+Use a metadata-only `pull_request_target` workflow targeting only the trusted default
 branch, or a platform-enforced required workflow with equivalent source
 protection. The target workflow must load the reviewed checker and actions at
 fixed full commit SHAs, explicitly limit its token to read-only contents and
 pull-request access, and use no other secrets. It must never check out, import,
-build or execute candidate code, actions or configuration. Read the PR body and
+build or execute candidate code, actions or configuration. Read the PR body, commit and tree metadata, and
 changed-file inventory only as data; never interpolate PR text into shell
 commands. The record's `checks[].command` strings are evidence, not commands for
 this workflow to execute. GitHub documents the default-branch execution and
@@ -287,11 +295,17 @@ Do not fabricate a successful status or describe local validation as a trusted
 hosted run. This initial installation process does not waive a configured
 failed check or give later PRs permission to bypass or weaken the guard.
 
-Before calling the guard operational, verify the saved event policy and merge
-protection, then observe the trusted hosted workflow on current PR evidence.
+Read back any existing scoped event allowance. If GitHub blocks the target
+event by default, the scoped allowance must be effective before the hosted
+probe can run. Observe the trusted hosted workflow on current PR evidence
+before enabling required checks.
 Verify both a valid record's acceptance and rejection of missing, stale or
 cyclic evidence, including a candidate attempt to weaken or replace the
-workflow. Confirm that the required result still comes from the trusted
-definition. If administrative access, applicable policy, approval or hosted
+workflow. Check whether an identically named candidate check can satisfy the
+merge requirement. The required result must be bound to the trusted workflow
+and the current PR. GitHub App binding identifies the app; GitHub Actions
+workflows share that identity. If the platform cannot enforce exact workflow
+provenance, leave required-status activation pending. Read back any saved
+enforcement and verify its effect through a subsequent PR. If administrative access, applicable policy, approval or hosted
 verification is blocked, keep activation pending and report the exact gap;
 agents remain bound by the review and merge requirements in AGENTS.

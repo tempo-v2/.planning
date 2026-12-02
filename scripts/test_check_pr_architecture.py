@@ -11,7 +11,7 @@ import unittest
 import check_pr_architecture as gate
 
 
-BASE, HEAD = "a" * 40, "b" * 40
+BASE, HEAD, MERGE, BEFORE_TREE, AFTER_TREE = [digit * 40 for digit in "abcde"]
 
 
 def node(identity, semantic_owner):
@@ -27,10 +27,12 @@ def edge(first, second, kind="call"):
 def record():
     nodes = [node("application", "application"), node("study", "study"), node("queue", "queue")]
     dependencies = [edge("application", "study"), edge("application", "queue")]
-    flows = [{"from": "queue", "to": "application", "payload": "selected target and opaque ticket"},
-             {"from": "application", "to": "study", "payload": "versioned exercise"}]
+    flows = [{"from": "queue", "to": "application", "payload": "selected target and opaque ticket",
+              "source": "src/queue.rs::select"},
+             {"from": "application", "to": "study", "payload": "versioned exercise",
+              "source": "src/application.rs::issue"}]
     return {
-        "schema_version": 1, "base_sha": BASE, "head_sha": HEAD,
+        "schema_version": 1, "base_sha": BASE, "head_sha": HEAD, "integration_tree": AFTER_TREE,
         "mode": "no_dependency_change", "no_dependency_change_reason": "Only explanatory wording changes",
         "scope": {"operations": ["select and issue"], "coverage": "Complete declared operation boundary", "exclusions": []},
         "files": [{"path": "src/application.rs", "status": "modified", "owner": "application",
@@ -59,7 +61,13 @@ def snapshot(value):
         if "previous_path" in entry:
             item["previous_filename"] = entry["previous_path"]
         files.append(item)
-    return {"base_sha": BASE, "head_sha": HEAD, "changed_files": len(files), "files": files}
+    paths = sorted({reference.partition("::")[0]
+                    for side in ("before", "after")
+                    for node in value["nodes"][side] for reference in node["sources"]}
+                   | {"src/other.rs", "src/changed.rs"})
+    return {"base_sha": BASE, "head_sha": HEAD, "integration_tree": AFTER_TREE,
+            "source_paths": {"before": paths, "after": paths},
+            "changed_files": len(files), "files": files}
 
 
 class EvidenceTests(unittest.TestCase):
@@ -126,7 +134,9 @@ class EvidenceTests(unittest.TestCase):
 
     def test_data_return_cycles_are_not_dependency_cycles(self):
         value = record()
-        value["flows"]["after"].append({"from": "study", "to": "application", "payload": "accepted result"})
+        value["flows"]["after"].append({"from": "study", "to": "application", "payload": "accepted result",
+                                          "source": "src/study.rs::answer"})
+        value["mode"] = "changed"
         self.assertEqual(len(self.validate(value)["flows"]["added"]), 1)
 
     def test_semantic_edge_changes_are_reported_and_no_change_cannot_hide_them(self):
@@ -204,6 +214,24 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(gate.Invalid, "exactly one"):
             gate.validate(snapshot(value), body(value) + gate.EVIDENCE_START)
 
+    def test_stale_integration_tree_and_missing_flow_source_fail(self):
+        value = record()
+        live = snapshot(value)
+        live["integration_tree"] = BEFORE_TREE
+        with self.assertRaisesRegex(gate.Invalid, "integration_tree does not match"):
+            gate.validate(live, body(value))
+        value["flows"]["after"][0]["source"] = "src/absent.rs::select"
+        with self.assertRaisesRegex(gate.Invalid, "after source path does not exist"):
+            self.validate(value)
+
+    def test_no_dependency_change_cannot_hide_modified_flow_mapping(self):
+        value = record()
+        value["flows"]["after"][0]["source"] = "src/other.rs::read"
+        with self.assertRaisesRegex(gate.Invalid, "computed flow delta"):
+            self.validate(value)
+        value["mode"] = "changed"
+        self.assertEqual(len(self.validate(value)["flows"]["modified"]), 1)
+
     def test_missing_evidence_material_unknown_and_failed_checks_fail(self):
         value = record()
         value["unknowns"] = [{"material": True, "description": "Recovery edge has not been traced"}]
@@ -260,41 +288,82 @@ class FakeGitHub:
 
 class GitHubReadTests(unittest.TestCase):
     def fixtures(self, count=1):
-        metadata = {"state": "open", "base": {"sha": BASE}, "head": {"sha": HEAD},
-                    "body": "Evidence body", "changed_files": count}
+        ref = {"sha": BASE, "ref": "main", "repo": {"full_name": "tempo-v2/tempo"}}
+        metadata = {"state": "open", "base": ref, "head": {"sha": HEAD},
+                    "body": "Evidence body", "changed_files": count, "merge_commit_sha": MERGE}
         event = {"repository": {"full_name": "tempo-v2/tempo"}, "number": 7,
-                 "pull_request": {"number": 7, "base": {"sha": BASE}, "head": {"sha": HEAD}}}
+                 "pull_request": dict(metadata, number=7)}
         files = [{"filename": f"src/file{index}.rs", "status": "modified"} for index in range(count)]
         return event, metadata, files
 
+    def git_metadata(self):
+        live_ref = {"object": {"sha": BASE}}
+        merge = {"sha": MERGE, "parents": [{"sha": BASE}, {"sha": HEAD}], "tree": {"sha": AFTER_TREE}}
+        base = {"sha": BASE, "tree": {"sha": BEFORE_TREE}}
+        entries = [{"type": "blob", "mode": "100644", "path": "src/file0.rs"},
+                   {"type": "blob", "mode": "120000", "path": "src/symlink.rs"}]
+        before = {"sha": BEFORE_TREE, "truncated": False, "tree": entries}
+        after = {"sha": AFTER_TREE, "truncated": False, "tree": entries}
+        return [live_ref, merge, base, before, after]
+
     def test_complete_paginated_read_rechecks_live_identity(self):
         event, metadata, files = self.fixtures(101)
-        client = FakeGitHub([metadata, files[:100], files[100:], metadata])
+        git = self.git_metadata()
+        client = FakeGitHub([metadata, *git, files[:100], files[100:], metadata, git[0]])
         result = gate.from_github(event, client)
         self.assertEqual(len(result["files"]), 101)
-        self.assertEqual(client.calls[-1], "/repos/tempo-v2/tempo/pulls/7")
+        self.assertEqual(result["source_paths"]["after"], ["src/file0.rs"])
+        self.assertEqual(client.calls[-2:], ["/repos/tempo-v2/tempo/pulls/7",
+                                             "/repos/tempo-v2/tempo/git/ref/heads/main"])
         self.assertTrue(any("page=2" in endpoint for endpoint in client.calls))
 
     def test_api_truncation_and_api_ceiling_fail(self):
         event, metadata, files = self.fixtures(101)
+        git = self.git_metadata()
         with self.assertRaisesRegex(gate.Invalid, "incomplete or truncated"):
-            gate.from_github(event, FakeGitHub([metadata, files[:100], []]))
+            gate.from_github(event, FakeGitHub([metadata, *git, files[:100], []]))
         metadata["changed_files"] = 3001
         with self.assertRaisesRegex(gate.Invalid, "complete-inventory limit"):
-            gate.from_github(event, FakeGitHub([metadata]))
+            gate.from_github(event, FakeGitHub([metadata, *git]))
+        git[-1]["truncated"] = True
+        with self.assertRaisesRegex(gate.Invalid, "complete requested source tree"):
+            gate.from_github(event, FakeGitHub([metadata, *git]))
 
     def test_stale_event_or_concurrent_body_head_base_change_fails(self):
         event, metadata, files = self.fixtures()
+        git = self.git_metadata()
         for field in ("head", "base"):
             moved = deepcopy(metadata)
-            moved[field]["sha"] = "c" * 40
-            with self.assertRaisesRegex(gate.Invalid, "event base/head are stale"):
-                gate.from_github(event, FakeGitHub([moved]))
-        for field in ("body", "head", "base", "state"):
+            moved[field]["sha"] = "f" * 40
+            with self.assertRaisesRegex(gate.Invalid, f"(event head|event/PR base) is stale"):
+                gate.from_github(event, FakeGitHub([moved, git[0]]))
+        for field in ("body", "head", "base", "state", "merge_commit_sha"):
             moved = deepcopy(metadata)
-            moved[field] = {"sha": "c" * 40} if field in {"head", "base"} else "changed"
+            if field in {"head", "base"}:
+                moved[field]["sha"] = "f" * 40
+            else:
+                moved[field] = "changed"
             with self.assertRaisesRegex(gate.Invalid, "PR moved during validation"):
-                gate.from_github(event, FakeGitHub([metadata, files, moved]))
+                gate.from_github(event, FakeGitHub([metadata, *git, files, moved]))
+
+    def test_matching_pr_and_event_base_can_both_be_stale(self):
+        event, metadata, _ = self.fixtures()
+        with self.assertRaisesRegex(gate.Invalid, "event/PR base is stale"):
+            gate.from_github(event, FakeGitHub([metadata, {"object": {"sha": "f" * 40}}]))
+
+    def test_base_can_move_during_tree_and_inventory_reads(self):
+        event, metadata, files = self.fixtures()
+        git = self.git_metadata()
+        with self.assertRaisesRegex(gate.Invalid, "base moved during validation"):
+            gate.from_github(event, FakeGitHub([metadata, *git, files, metadata,
+                                              {"object": {"sha": "f" * 40}}]))
+
+    def test_outdated_synthetic_merge_fails(self):
+        event, metadata, _ = self.fixtures()
+        git = self.git_metadata()
+        git[1]["parents"][0]["sha"] = "f" * 40
+        with self.assertRaisesRegex(gate.Invalid, "proposed merge does not have the live base and head"):
+            gate.from_github(event, FakeGitHub([metadata, *git]))
 
     def test_credentials_cannot_redirect_and_expired_deadline_prevents_network(self):
         self.assertIsNone(gate.NoRedirect().redirect_request(None, None, 302, "redirect", {}, "https://elsewhere.test"))
