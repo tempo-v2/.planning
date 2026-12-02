@@ -1,5 +1,33 @@
 # Tempo V2 usable release
 
+
+## Installed shared Tempo notifications
+
+Tempo Lean runs `12f7ec215e77f2d02445c0949b9972a46223c2a1` on schema 47
+with Core Components 0.2.8. Tree `46ce33bf4d54a6f572a2e82e22e35753e6ac5adc`
+matches the candidate cleared by fresh GPT-6.2 Astra review at
+`701565e3fb173962583e7c5cb24ea97f16cee153`. Core merged as
+`a036f57cfef08ed50e057f5ef5eef9a31445f957`, and the vendored package SHA-256 is
+`d766351d92d1bf314ca5567684dbcea75a7949b7cd441d0eccaeefb8693387e1`.
+[Tempo #202](https://github.com/tempo-v2/tempo/pull/202),
+[Core #12](https://github.com/tempo-v2/tempo-core-components/pull/12),
+[hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46875289630)
+and [release pin](https://github.com/tempo-v2/.planning/pull/246).
+
+Desktop Chromium and phone-sized WebKit verified stable layout, focus,
+reduced motion and accepted Study Leave recovery. Packed Core covered
+default and custom holds, fade timing and replacement. Native Capture and
+Gaps checked receipt recovery. Controlled failures reproduced the old
+cross-tab confirmation, remount leak and duplicate addressed repertoire read.
+The corrected native cases passed in ordinary CI.
+
+Managed cutover preserved 436,352 rows across 95 predecessor tables and
+opening run 333 at revision 5 in correction. The stopped backup is
+`20261202T120120.211708Z-before-managed-cutover/tempo.sqlite3`. Independent
+readback verified the live dataset, server, both workers, private profile and
+all 25 artifacts. Installed Chromium observed the browser-local Settings
+toast appear and expire with zero server writes.
+
 ## Installed direct fork detection
 
 Tempo Lean runs `bac1bb84955511dba0e63c318f25ce549864bb18` on schema 47 with Core Components
