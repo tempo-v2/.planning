@@ -1,5 +1,32 @@
 # Tempo V2 usable release
 
+## Installed qualified fork review and better captures
+
+Tempo Lean runs `470e3dc8a403d31712f6458884af8f8a8d509a68` on schema 51
+with Core Components 0.2.8. Tree `d35f046a3c42facbcbc760d8223bb6d440447682`
+matches the exact candidate `193ff0f8a123f76f332bbfad8a3a63caa7628581`
+cleared by fresh GPT-6.2 Astra.
+[Tempo #210](https://github.com/tempo-v2/tempo/pull/210),
+[operation contract](https://github.com/tempo-v2/.planning/pull/258),
+[hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46898145658),
+and [release pin](https://github.com/tempo-v2/.planning/pull/263).
+
+The packaged native Stockfish probe excluded the pictured `Kb8` before and
+after qualification and exposed `gxf5` in replay. The position produced no
+Study card. Mounted Chromium checked verified filters, replay branches,
+repertoire-authoring isolation, optional failure and late reply handling.
+The predecessor reproduced raw fork exposure, an intermediate bundle
+reproduced replay rewinding, and the schema regression reproduced the
+detector-row lifetime dependency before its removal.
+
+Managed cutover preserved 525,208 rows across 105 predecessor tables and
+retained opening run 336 at revision 16 in prompt phase. The stopped backup
+is `20261202T141516.552135Z-before-managed-cutover/tempo.sqlite3`. Readback
+verified the registered service and workers, dataset, artifacts, a stored
+better-capture replay result and all 20 returned verified king forks. The
+pictured live finding was still pending when read, and was excluded from
+Games Forks and Study.
+
 ## December 2 stabilization inventory
 
 The verified Lean baseline is Tempo `8f59b79a21321d45ef4735c02c59f0528e6d9598`,
