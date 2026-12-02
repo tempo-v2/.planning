@@ -1,12 +1,25 @@
 # Tempo V2 usable release
 
+## Qualified schema-54 stabilization
+
+Tempo main `cc663b0ee861e79b1b95f44b2a0189803aae383f` and tree `db4f2b9dfc080ce38b2a832c97591624c8ba1ee7` are staged for the
+managed install with Core Components 0.2.9. The current
+installation remains `470e3dc8a403d31712f6458884af8f8a8d509a68`, schema 51.
+
+The local rehearsal verified the 25 sealed artifacts and both lockfiles,
+migrated a consistent copy of the installed database, compared
+535,834 rows across 106 predecessor
+tables and retained an empty active Study address. The disposable server started and stopped
+cleanly. The current [local verification change](https://github.com/tempo-v2/tempo/pull/227) removes
+automated browser and archived replay harnesses. Browser checks are manual.
+
 ## Local verification
 
 Hosted CI is retired by user decision. Release selection requires independently reviewed local evidence and exact staged package qualification through the managed installer. Historical hosted receipts below describe earlier releases.
 
-## Stabilization candidate held for issued-name isolation
+## Withdrawn schema-53 stabilization candidate
 
-Tempo Lean remains on the verified schema-51 installation below. The
+Tempo Lean stayed on the verified schema-51 installation during this hold. The
 sealed `8dd6631573882022a1042c880ac30b25688dd179` schema-53 package
 passed the full managed suite, including the selected historical migration
 and replay commands. Its release pin was withdrawn after independent review
@@ -14,8 +27,7 @@ identified an optional Catalog name read inside the Current deadline and
 inside Next's claimed writer after settlement. The controlled Current test
 returned `503 view_unavailable` twice by delaying only that read. The
 same issued run and revision were returned normally before and afterward.
-The schema-54 successor must remove both dependencies and requalify the
-exact packaged artifacts before cutover.
+Tempo #223 removed both dependencies before schema 54 was selected.
 
 [Tempo #219](https://github.com/tempo-v2/tempo/pull/219) corrected first-input
 labels for two Black repertoires sharing a position.
