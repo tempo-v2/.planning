@@ -1,5 +1,25 @@
 # Tempo V2 usable release
 
+## Installed direct fork detection
+
+Tempo Lean runs `bac1bb84955511dba0e63c318f25ce549864bb18` on schema 47 with Core Components
+0.2.7. The merged tree matches the reviewed runtime and passed the required
+hosted checks. [Fork detector](https://github.com/tempo-v2/tempo/pull/199),
+[preservation fix](https://github.com/tempo-v2/tempo/pull/201),
+[hosted qualification](https://github.com/tempo-v2/tempo/actions/runs/46873683897),
+and [release pin](https://github.com/tempo-v2/.planning/pull/244).
+
+Managed cutover preserved 420,163 rows across
+92 predecessor tables and the active Study state.
+The stopped backup is `20261202T115010.215819Z-before-managed-cutover/tempo.sqlite3`.
+The schema 47 rehearsal recovered 2,296 archived capture positions with exact
+agreement to the earlier FENs and preserved the original finding rows.
+
+Native Stockfish and mounted Study verified personal-game import, archive
+rescan, single publication and after-answer motif disclosure. The registered
+server and both workers passed readiness checks. Games accepted archive scan
+34134 after activation.
+
 ## Installed fixed desktop board
 
 Tempo Lean runs `6d496cbce75c8100d3028e43f111d80aeafc3d99` on schema 45 with
