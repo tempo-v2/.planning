@@ -157,8 +157,8 @@ python3 scripts/check_pr_architecture.py --snapshot pr-snapshot.json --evidence 
 
 Rendering emits the complete diagram marker section. Validation emits dependency,
 owner/source-mapping and flow deltas, baseline cycle diagnostics and the after
-graph's topological orders. Retain that report in the CI evidence linked from the
-PR. A source, owner or edge-authority change invalidates `no_dependency_change`
+graph's topological orders and the SHA-256 of the exact accepted PR body.
+Retain that report in the CI evidence linked from the PR. A source, owner or edge-authority change invalidates `no_dependency_change`
 even when the topology is unchanged; cosmetic label changes are reported
 separately.
 

@@ -6,6 +6,7 @@ extract a complete dependency graph or independently verify reported tests.
 """
 
 import argparse
+import hashlib
 import heapq
 import json
 import os
@@ -305,8 +306,9 @@ def diagram_text(record):
                 .replace(">", "#gt;").replace("|", "#124;").replace("\n", " ").replace("\r", " "))
     parts = []
     for family, heading in (("dependencies", "Dependency direction"), ("flows", "Data flow")):
-        for side, revision in (("before", record["base_sha"]), ("after", record["head_sha"])):
-            lines = [f"### {heading}: {side} ({revision[:12]})", "", "```mermaid", "flowchart TD"]
+        for side, source_tree in (("before", f"base {record['base_sha'][:12]}"),
+                                  ("after", f"proposed merge tree {record['integration_tree'][:12]}")):
+            lines = [f"### {heading}: {side} ({source_tree})", "", "```mermaid", "flowchart TD"]
             for node in sorted(record["nodes"][side], key=lambda value: value["id"]):
                 lines.append(f'  node_{node["id"]}["{label(node["label"])} / {label(owner(node["owner"]))}"]')
             if not record["nodes"][side]:
@@ -384,6 +386,7 @@ def validate(snapshot, body):
     _, before_owner_cycle = topology(graph(set(before_owners.values()), [(a, b) for a, b in before_pairs if a != b]))
     return {"base_sha": record["base_sha"], "head_sha": record["head_sha"],
             "integration_tree": record["integration_tree"],
+            "body_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest(),
             "scope": record["scope"], "dependencies": dependencies, "nodes": node_changes,
             "label_changes": label_changes,
             "flows": flows,

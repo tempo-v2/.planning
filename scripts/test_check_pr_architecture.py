@@ -84,6 +84,19 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(gate.diagram_text(value).count("```mermaid"), 4)
         self.assertIn("not independently proven", result["limits"])
 
+    def test_after_views_name_the_composed_tree_instead_of_the_head(self):
+        rendered = gate.diagram_text(record())
+        self.assertEqual(rendered.count(f"before (base {BASE[:12]})"), 2)
+        self.assertEqual(rendered.count(f"after (proposed merge tree {AFTER_TREE[:12]})"), 2)
+        self.assertNotIn(HEAD[:12], rendered)
+
+    def test_receipt_distinguishes_pr_body_edits_on_the_same_commits(self):
+        value = record()
+        current = self.validate(value)
+        edited = gate.validate(snapshot(value), body(value) + "\nEdited review notes")
+        self.assertNotEqual(edited["body_sha256"], current["body_sha256"])
+        self.assertEqual(edited["head_sha"], current["head_sha"])
+
     def test_cycles_fail_with_a_concrete_witness(self):
         value = record()
         value["mode"] = "changed"
