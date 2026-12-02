@@ -1,5 +1,37 @@
 # Tempo V2 usable release
 
+## Installed prepared Study order
+
+Tempo Lean runs `ffb8229c155e117c9acbc5b227ca7588e2d47ec2` on schema 45 with
+Core Components 0.2.7. Its tree `e5a2e52e04a8459a509682301b5661d4785b0c62`
+matches the independently reviewed integration head `0bcdd5f8`. Both hosted
+jobs passed, including private-browser Study, the integrated repertoire-edit
+journeys, and Answer recovery from the actual schema-44 predecessor.
+[Tempo #198](https://github.com/tempo-v2/tempo/pull/198),
+[Queue contract](https://github.com/tempo-v2/.planning/pull/235),
+[qualification](https://github.com/tempo-v2/tempo/actions/runs/46865981247),
+and [release pin](https://github.com/tempo-v2/.planning/pull/236).
+
+Managed cutover preserved 418,406 rows across 90 tables and retained opening
+run 179 at revision 6 in the prompt phase. The stopped backup is
+`20261202T110711.127322Z-before-managed-cutover/tempo.sqlite3`. Independent
+readback matched the dataset, registered server and both workers, all 25
+artifacts, and the served desktop and private assets. Study returned the same
+prompt and reported ready with a fresh 64-entry order.
+
+| Boundary | Grade | Evidence |
+| --- | --- | --- |
+| Queue preparation and Next | A | Next issued the published entry after the regression rejected injected aggregate, ordinal and trigger reads. Tests covered stale publication, bounded refill and reclamation, and independent optional staging. The installed order was fresh. |
+| Queue and Study exercise | A | Real consumer checks preserved contextual presentation across fresh, retained and retry targets. The cutover resumed the retained opening run. |
+| Answer, Chess, Learning and receipts | A | Real predecessor lost-delivery replay added zero effects. The original unaccepted envelope settled once. Completed schema-44 repair receipts remained readable. |
+| Optional reads and writer admission | A | Physical-slot and writer contention checks passed. The mounted stale cue could not delay correction or paint the next exercise. Stopped forecast and held or failed provider checks preserved required Study and Games progress. |
+| Settings and daily intake | A | The real HTTP settings path changed pause while the issued exercise remained acceptable. Rollover used the saved limits with fallback opening order. |
+| Games and repertoire authoring | A | The mounted opening review covered both departure sides, a saved branch change and worker independence. Integrated Study-to-repertoire edit and receipt recovery passed. |
+
+The grades cover these installed Lean boundaries. Mutation and failure probes
+used disposable data. Installed verification used read-only operations.
+
+
 ## Installed Study and repertoire usability
 
 Tempo Lean runs `b1151743d6079c637b731621a20d564414af8236` on schema 44 with
