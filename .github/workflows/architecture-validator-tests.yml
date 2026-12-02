@@ -1,0 +1,22 @@
+name: PR architecture validator tests
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  architecture_validator_tests:
+    name: Architecture validator tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Test candidate checker and guidance
+        run: |
+          python3 -B -m unittest discover -s scripts -p 'test_check_pr_architecture.py'
+          python3 -B -m unittest discover -s scripts -p 'test_check_guidance_identity.py'
