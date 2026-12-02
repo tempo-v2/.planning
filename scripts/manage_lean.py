@@ -16,6 +16,7 @@ from stat import S_ISREG
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory
+from time import monotonic
 
 from check_lean_release import (MANIFEST, artifact_inventory, regular_file, require, verify_artifact_bytes,
                                 verify_artifacts)
@@ -166,6 +167,7 @@ def locked_installation(installation):
 
 
 def build(source, target, *, release):
+    started = monotonic()
     target = target.resolve()
     for relative in ("ui", "ui/dist", "ui/node_modules"):
         output = source / relative
@@ -176,6 +178,7 @@ def build(source, target, *, release):
     env = {**os.environ, "CARGO_TARGET_DIR": str(target), "CARGO_INCREMENTAL": "0"}
     subprocess.run(["cargo", "build", "--locked", "--release", *bins],
                    cwd=source, env=env, check=True, timeout=600)
+    print(f"Build completed in {monotonic() - started:.1f}s (UI setup/build and Rust build; target {target})", file=sys.stderr)
     return target / "release"
 
 
@@ -288,6 +291,7 @@ def write_stage_seal(path, seal):
 
 
 def stage(installation, source, commit, tree, workspace):
+    started = monotonic()
     require(re.fullmatch(r"[0-9a-f]{40}", tree), "Expected a full reviewed tree")
     require(remote_main(TEMPO_REMOTE) == commit, "Stage the reviewed Tempo main commit")
     path = installation.release(commit)
@@ -301,7 +305,8 @@ def stage(installation, source, commit, tree, workspace):
     core, inputs = reviewed_build_inputs(source, commit)
     receipt = json.loads(read_installed_receipt(installation))
     require(commit != receipt["commit"], "The requested release is already installed")
-    if not os.path.lexists(path):
+    fresh = not os.path.lexists(path)
+    if fresh:
         require(not os.path.lexists(seal_path), "First-build seal exists without its staged release")
         path.mkdir(mode=0o700)
         try:
@@ -331,6 +336,8 @@ def stage(installation, source, commit, tree, workspace):
     verify_reviewed_source(source, commit, path, exact=False)
     require(seal["core_version"] == core and seal["inputs"] == inputs,
             "First-build inputs differ from the reviewed Git blobs")
+    mode = "new package" if fresh else "reused sealed package"
+    print(f"Staged {commit} in {monotonic() - started:.1f}s ({mode})", file=sys.stderr)
     print(json.dumps({**seal, "predecessor": receipt["commit"]}, indent=2))
 
 
@@ -341,10 +348,12 @@ def rehearse_staged(installation, commit, tree, schema):
     seal = read_stage_seal(installation, commit, tree)
     release = Release.candidate({**seal, "sqlite_schema": schema})
     verify_published_candidate(release)
+    started = monotonic()
     with TemporaryDirectory(prefix="tl-", dir="/tmp") as directory:
         result = host.rehearse(installation, path / "bin/tempo", schema, Path(directory).resolve())
     require(read_stage_seal(installation, commit, tree) == seal,
             "First-build seal changed during rehearsal")
+    print(f"Rehearsed {commit} on schema {schema} in {monotonic() - started:.1f}s", file=sys.stderr)
     return {"commit": commit, "reviewed_tree": tree, "schema": schema, "preservation": result}
 
 
@@ -407,9 +416,11 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     new_path = installation.release(candidate.commit)
     binary = new_path / "bin/tempo"
     new_specs = host.replacement_registrations(old_specs, new_path)
+    started = monotonic()
     with TemporaryDirectory(prefix="tl-", dir="/tmp") as directory:
         rehearsal = host.rehearse(installation, binary, candidate.schema, Path(directory).resolve())
-    print(f"Verified disposable rehearsal for {rehearsal['predecessor_rows']} predecessor rows", flush=True)
+    print(f"Rehearsed {candidate.commit} with {rehearsal['predecessor_rows']} predecessor rows "
+          f"in {monotonic() - started:.1f}s", file=sys.stderr)
     receipt_bytes, running, publication = context
     require(published_planning() == publication, "Published Planning changed during rehearsal")
     verify_published_candidate(candidate)
@@ -442,6 +453,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     inventory = None
     retained = None
     capture_fens = None
+    started = monotonic()
     record("stopping")
     try:
         host.stop(installation, old_specs, old_path)
@@ -492,6 +504,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
             host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
             record("restored")
         raise
+    print(f"Activated {candidate.commit} in {monotonic() - started:.1f}s", file=sys.stderr)
     print(f"Installed Tempo Lean {candidate.commit} on schema {candidate.schema}. Backup {backup}")
 
 

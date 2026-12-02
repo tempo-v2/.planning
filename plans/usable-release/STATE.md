@@ -16,9 +16,39 @@ The verified stopped recovery database is
 `65fa6d402533b46b70fd0023cda95b7d8306ba91fe0bafc9355e7523a9b10da3`. Both most recent recovery backups passed SQLite
 integrity and foreign-key checks.
 
+## Additional Capture mate reversal completed
+
+The registered schema-54 binary rehearsed and applied the finite repair for
+attempt 1903 and play 46. It retired the White-start card
+`0e07b4b7b456c4809945fb4a6ab2d3ffd5bb741a8de5d2dbcf1b8fdb411321a9`
+and published Black's solver-first `Qxb2#` (`f6b2`) as
+`9d30bb5dae7bb7f3b4dbbb00c08a58f0b6da6bdcb2a94c706fc07a2acfdd971c`.
+The addressed dry run reports completion. The stored receipt equals the
+managed reply in `20261202T234550.642650Z-before-capture-repair/repair-reply.json`
+with SHA-256 `bff56b40e46892e226ed5f5c76298ef09831f0050e0acf5494be3bdaa91f4679`.
+The stopped backup in that directory has SHA-256
+`1aca1126141c5bc62169476bcec4c2816619bd44dd50c79e7e60a8bc8733692b`.
+
+Direct readback verified corrected eligibility, original retirement and the
+unchanged original Learning row, two attempts, capture receipt, and play/move
+history. The corrected card had no Learning row. The disposable rehearsal
+verified stale-input refusal, atomic rollback, exact replay with zero commits,
+and integrity. Snapshot and rehearsal took 5.3s and 3.0s, respectively.
+Managed apply, stopped backup and restart took 11.0s. Both newest backups
+passed integrity and foreign-key checks. Health, artifact identity, registered
+processes and read-only Study, Games and Tactics returned successfully. Existing
+complete legal-root evidence covered the incident. No corpus rerun was needed.
+
 ## Local verification
 
 Hosted CI is retired by user decision. Release selection requires independently reviewed local evidence and exact staged package qualification through the managed installer. Historical hosted receipts below describe earlier releases.
+
+The bounded leftover review found no missing active Lean code. Planning #266
+was superseded by the schema-54 selection. The unpublished Queue SQL in
+`02f63c1` matches the two files on Tempo main. Recent equivalent branches
+remain recoverable through Git. Tempo #227 deleted the superseded qualification
+harness. Historical component work and the dirty predecessor release-record
+worktree were preserved.
 
 ## Withdrawn schema-53 stabilization candidate
 
