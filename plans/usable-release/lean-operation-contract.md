@@ -39,8 +39,11 @@ uncommitted provider fetches on its own network and timer runtime. Games resumes
 each interrupted job from its committed checkpoint. The service drains complete
 HTTP commands and allows at most five seconds after the stop signal to receive
 an incomplete request body. It stops its
-private worker listeners and joins their active work and the forecast, Games
-and Openings workers before closing the writer and releasing the database lock.
+private worker listeners and joins their active work and the forecast, Games,
+staged-file cleanup, and Openings workers before closing the writer and
+releasing the database lock. A timed-out Games upload keeps its physical
+staging slot until the file operation finishes. A failed claimed database
+write during shutdown surfaces as a failed stop.
 
 Planning rehearses the staged binary with `--no-worker` on a disposable copy
 of the retained dataset. After verifying readiness and retained Study, it sends SIGTERM to
@@ -52,7 +55,7 @@ rehearsal. Cleanup reaps the child before the rehearsal directory is removed.
 Only a successful rehearsal qualifies the candidate for managed cutover.
 Across schema 47, compare every original capture finding unchanged and verify
 the exact archived FEN keys and values against the disposable canonical replay.
-When upgrading schema 50, remove only active opening Queue projections absent
+When upgrading schema 50 or 51 to schema 52, remove only active opening Queue projections absent
 from the current catalog in a repertoire and color with a saved replacement
 generation. Preserve every projection with outstanding pending or issued work.
 
