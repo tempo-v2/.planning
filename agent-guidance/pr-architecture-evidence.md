@@ -57,8 +57,11 @@ owner identities require source justification and independent review.
    dependency can be forbidden even when the graph is acyclic. Study and Queue
    cannot depend on each other's internals. The checker reserves their stable
    owner identities and rejects a dependency path in either direction, including
-   one hidden through a helper or application callback. Other forbidden direct
-   relationships belong in the record and the owning contract.
+   one hidden through a helper or application callback. Application composition
+   can deliver authoritative values and opaque identities through stable types.
+   Represent that handoff with the actual application dependencies and data-flow
+   edges. It creates no Study dependency on Queue or Queue dependency on Study.
+   Other forbidden direct relationships belong in the record and owning contract.
 5. **Prove behavior through the real consumer.** For changed boundaries, vary an
    authoritative input that must matter and an irrelevant input that must not.
    Deny forbidden calls, reads and writes; cover retained work, retry, recovery,
@@ -254,7 +257,10 @@ pull-request access, and use no other secrets. It must never check out, import,
 build or execute candidate code, actions or configuration. Read the PR body, commit and tree metadata, and
 changed-file inventory only as data; never interpolate PR text into shell
 commands. The record's `checks[].command` strings are evidence, not commands for
-this workflow to execute. GitHub documents the default-branch execution and
+this workflow to execute. The trusted job also runs the checker regressions at
+the same immutable pin. Planning's separate read-only PR test workflow runs
+candidate regressions so checker changes can be evaluated before independent
+review and repinning. GitHub documents the default-branch execution and
 its security constraints in the
 [`pull_request_target` reference](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target).
 

@@ -413,7 +413,9 @@ class GitHub:
         with self.opener.open(request, timeout=min(10, remaining)) as response:
             raw = response.read(MAX_BYTES + 1)
         require(len(raw) <= MAX_BYTES, "GitHub response exceeds the byte limit")
-        return load_json(raw.decode("utf-8"))
+        result = load_json(raw.decode("utf-8"))
+        require(time.monotonic() < self.deadline, "GitHub read deadline exceeded")
+        return result
 
 
 def verified_source_paths(entries):

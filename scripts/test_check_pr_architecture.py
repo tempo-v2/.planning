@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import Mock, patch
 
 import check_pr_architecture as gate
 
@@ -364,6 +365,15 @@ class GitHubReadTests(unittest.TestCase):
         git[1]["parents"][0]["sha"] = "f" * 40
         with self.assertRaisesRegex(gate.Invalid, "proposed merge does not have the live base and head"):
             gate.from_github(event, FakeGitHub([metadata, *git]))
+
+    def test_request_that_finishes_after_deadline_cannot_succeed(self):
+        client = gate.GitHub("test-token")
+        client.deadline = 10
+        client.opener = Mock()
+        client.opener.open.return_value = io.BytesIO(b"{}")
+        with patch.object(gate.time, "monotonic", side_effect=[8, 10]):
+            with self.assertRaisesRegex(gate.Invalid, "deadline exceeded"):
+                client.get("/repos/tempo-v2/tempo/git/ref/heads/main")
 
     def test_credentials_cannot_redirect_and_expired_deadline_prevents_network(self):
         self.assertIsNone(gate.NoRedirect().redirect_request(None, None, 302, "redirect", {}, "https://elsewhere.test"))
