@@ -113,13 +113,13 @@ def verify_candidate(manifest, receipt, release, commit, tree):
                      candidate["core_version"], candidate["inputs"])
     return candidate
 
-QUALIFICATION_MARKER = b"Managed Lean qualification passed."
+QUALIFICATION_SCOPE = "installed-predecessor-rehearsal"
+QUALIFICATION_MARKER = b"Managed Lean package rehearsal passed."
 SCHEMA_44 = "b1151743d6079c637b731621a20d564414af8236"
 SCHEMA_37 = "e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e"
 SCHEMA_28 = "d19139d73ad0b6df439c67fa5db34e66b1bfbf18"
 SCHEMA_49 = "31380aea677e978a48979cfaf4da40f34a329321"
 SCHEMA_50 = "8f59b79a21321d45ef4735c02c59f0528e6d9598"
-HISTORICAL_PINS = (SCHEMA_44, SCHEMA_37)
 HISTORICAL_EDGES = {
     "intake-schema28": {SCHEMA_28},
     # The archived Games harness only supports the schema-18-to-19 transition.
@@ -187,17 +187,14 @@ def verify_historical_package(release, commit):
     verify_artifact_bytes(release, hashes)
     return regular_file(release, "bin/tempo")
 
-QUALIFICATION_SUITES = ("test_check_lean_release.py", "test_manage_lean.py", "test_lean_rehearsal.py",
-                        "test_check_pr_architecture.py", "test_check_guidance_identity.py")
-QUALIFICATION_SCRIPTS = ("check_lean_release.py", "lean_installation.py", "manage_lean.py",
-                         "check_pr_architecture.py", "check_guidance_identity.py")
+QUALIFICATION_SCRIPTS = ("check_lean_release.py", "lean_installation.py", "manage_lean.py")
 
 
 def qualification_identity(candidate):
     identity = {key: candidate[key] for key in (
         "commit", "reviewed_tree", "sqlite_schema", "predecessor", "artifacts", "inputs")}
     scripts = Path(__file__).resolve().parent
-    sources = [regular_file(scripts, name) for name in (*QUALIFICATION_SCRIPTS, *QUALIFICATION_SUITES)]
+    sources = [regular_file(scripts, name) for name in QUALIFICATION_SCRIPTS]
     identity["planning_scripts"] = {
         source.name: hashlib.sha256(source.read_bytes()).hexdigest() for source in sources
     }
@@ -207,20 +204,16 @@ def qualification_identity(candidate):
 
 def validate_qualification_proof(proof):
     require(proof.get("verification") == "local", "Qualification requires a local run")
-    for digest in ("binary_sha256", "inventory_sha256"):
-        require(proof.get(f"historical_{digest}") ==
-                {pin: getattr(HISTORICAL_PACKAGES[pin], digest) for pin in HISTORICAL_PINS},
-                f"Qualification requires published historical_{digest}")
-    require(re.fullmatch(r"[0-9a-f]{64}", proof.get("stockfish_sha256", "")),
-            "Qualification requires the Stockfish digest")
+    require(proof.get("scope") == QUALIFICATION_SCOPE, "Qualification requires the managed rehearsal scope")
     preservation = proof.get("preservation", {})
     require(all(type(preservation.get(key)) is int and preservation[key] >= 0
                 for key in ("predecessor_tables", "predecessor_rows")),
             "Qualification requires installed predecessor preservation")
-    reviewed = proof.get("historical_review", {})
-    require(set(reviewed) == set(HISTORICAL_EDGES), "Qualification requires review of each historical edge")
+    reviewed = proof.get("historical_review")
+    require(isinstance(reviewed, dict) and reviewed.keys() <= HISTORICAL_EDGES.keys(),
+            "Qualification requires valid selected historical edges")
     for edge, result in reviewed.items():
-        require(isinstance(result.get("reason"), str) and result["reason"].strip(),
+        require(isinstance(result, dict) and isinstance(result.get("reason"), str) and result["reason"].strip(),
                 f"Historical applicability requires a reason for {edge}")
         if result.get("status") == "not_applicable":
             continue
@@ -233,6 +226,11 @@ def validate_qualification_proof(proof):
                 and (edge == "opening-editor" or re.fullmatch(r"[0-9a-f]{64}", result.get("snapshot_sha256", ""))),
                 f"Historical evidence differs from the published identity for {edge}")
 
+
+
+def qualification_footer(historical):
+    summary = {"historical_review": historical}
+    return json.dumps(summary, sort_keys=True).encode() + b"\n" + QUALIFICATION_MARKER + b"\n"
 
 
 def verify_qualification(candidate, release):
@@ -251,6 +249,15 @@ def verify_qualification(candidate, release):
         require(output.tell() >= len(QUALIFICATION_MARKER) + 1, "Qualification output is missing")
         output.seek(-len(QUALIFICATION_MARKER) - 1, os.SEEK_END)
         require(output.read() == QUALIFICATION_MARKER + b"\n", "Qualification completion is missing")
+        footer = qualification_footer(proof["historical_review"])
+        require(output.tell() >= len(footer), "Qualification historical summary is missing")
+        output.seek(-len(footer), os.SEEK_END)
+        require(output.read() == footer, "Qualification historical summary differs from its receipt")
+        output.seek(0)
+        rehearsal = json.loads(output.readline())
+        require(rehearsal == {"commit": candidate["commit"], "reviewed_tree": candidate["reviewed_tree"],
+                              "schema": candidate["sqlite_schema"], "preservation": proof["preservation"]},
+                "Qualification rehearsal log differs from its receipt")
 
 
 def main():

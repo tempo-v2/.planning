@@ -748,9 +748,10 @@ Existing checks for this contract include:
 | `src/queue_store.rs`: `opening_daily_preparation_and_selection_cannot_read_study_state` and `again_saves_only_the_failed_target_and_selects_no_unrelated_work` | Deny Study reads through actual preparation/selection and prohibit speculative filler during Again. |
 | `tools/qualify_opening_line.cjs` | Exercise the browser against the application, including source-independent presentation and zero retired source/authoring reads. |
 
-The Rust checks run under `cargo test --locked --workspace` in `tools/check.sh`.
-Run the opening Study journeys locally against the reviewed checkout. Run the
-full private listener variant on a dedicated local fixture host with port 41824 free.
+Use `tools/check.sh` for routine type checking and `tools/check.sh boundary`
+before merging. Run affected Rust tests by name and
+select the relevant opening Study journeys against the reviewed checkout.
+Use a local fixture host with port 41824 free for real private-listener journeys.
 These checks cover the current Lean consumer; the historical seven-package
 scaffold dependency checker is not proof of this boundary.
 
@@ -939,8 +940,7 @@ tree and `schema` to its database schema.
 
 ```sh
 python3 .planning/scripts/manage_lean.py stage tempo "$commit" "$tree"
-python3 .planning/scripts/manage_lean.py qualify tempo "$commit" "$tree" "$schema" "$(command -v stockfish)" \
-  --historical-review /path/to/historical-review.json
+python3 .planning/scripts/manage_lean.py qualify tempo "$commit" "$tree" "$schema"
 ```
 
 Stage checks every extracted path, Git executable mode, and raw blob against
@@ -954,39 +954,36 @@ the exact sealed package before use. A pending release with no seal requires
 a clean first stage through the release procedure. Existing installed packages
 continue to use their published installation record.
 
-The historical review JSON has four keys. Use `intake-schema28`,
-`games-retained`, `gaps-retained`, and `opening-editor`. For each edge the
-reviewer supplies `{"status":"not_applicable","reason":"<verified reason>"}`
-or `{"status":"run","reason":"<changed operation>","predecessor":"<commit>","snapshot":"/path/to/stopped.sqlite3"}`.
-Omit the snapshot for `opening-editor`. The supported pairs use schema 28
-for intake, schema 49 or 50 for Gaps, and schema 49 for the opening editor.
-The archived Games harness only covers schema 18→19. Selecting
-`games-retained` for a current release blocks until a compatible two-binary
-harness exists. Successful historical tests record the predecessor's
-published binary and complete artifact inventory digests and the supplied
-snapshot digest where applicable. Qualification verifies the tree stamp,
-binary, and served assets against the immutable published Planning record
-before and after use. Unresolved applicability or missing evidence blocks
-qualification.
-`test_lean_schema37.py` exercises the older schema-36-to-37 comparator and
-requires the exact binaries in `TEMPO_SCHEMA36_BINARY` and
-`TEMPO_SCHEMA37_BINARY` when maintaining that historical edge. The current
-candidate's schema-37 mounted repair mode and installed-predecessor rehearsal
-are mandatory release checks.
+Qualification uses the sealed package to migrate a consistent copy of the
+installed database and its staged uploads. It verifies retained rows, startup
+and clean stop. The command records only the checks it runs. Run workspace,
+browser, Stockfish and archived replay checks separately when the change
+affects them. Ordinary qualification requires no historical packages or
+Stockfish binary.
 
-Use the retained schema-44 package `b1151743d6079c637b731621a20d564414af8236`
-and schema-37 package `e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e` in the
-managed releases directory. If missing, restore the corresponding verified
-package before qualification. The qualification command verifies the exact successful GitHub main run through
-`gh`. It runs only on disposable copies. It then rehearses the installed successor/predecessor relationship,
-then runs the Planning tests and the unconditional Tempo staged suites.
-Qualification bounds cleanup of the launcher's own process group. A
-supervisor that exits with live group members fails qualification. Detached
-browser groups are managed by Playwright. The manager publishes local
-`qualification.json` and `qualification.log` only on completion. The coordinator copies the emitted object to the candidate's
-`qualification` field in the published assembly and records the local test and rehearsal evidence. Missing, stale or incomplete staged evidence blocks activation.
-The ordinary `rehearse` command remains available for preservation and clean
-stop checks. It does not create the broader qualification receipt.
+Use `--historical-review FILE` to run specific historical cases with managed
+qualification. The JSON object contains only the edges being exercised.
+The supported keys are `intake-schema28`, `gaps-retained`, and
+`opening-editor`. Each selection uses the following shape.
+
+```json
+{"status":"run","reason":"Changed retained delivery","predecessor":"<commit>","snapshot":"/path/to/stopped.sqlite3"}
+```
+
+Omit the snapshot for `opening-editor`. Supported packages are schema 28
+for intake, schema 49 or 50 for Gaps, and schema 49 for the editor.
+The archived Games comparator covers schema 18→19 and has no current managed
+case. Selected checks verify the published package and supplied snapshot
+and record their digests. A failed selected check prevents a receipt.
+The schema-44 Answer and schema-37 repair checks are separate harnesses in the
+Tempo checkout. Run them when changing those transitions.
+
+Qualification bounds cleanup of the groups it starts for selected historical
+checks. Playwright manages the browser groups it creates. On success the
+manager writes `qualification.json` and `qualification.log`. Publish the
+emitted proof with the exact package and record any additional targeted
+evidence with the release. The ordinary `rehearse` command runs the database
+preservation and clean-stop checks without publishing a qualification receipt.
 
 The active manager compares published Planning, the local proof and log,
 current Planning script digests, and the exact candidate artifact and input
