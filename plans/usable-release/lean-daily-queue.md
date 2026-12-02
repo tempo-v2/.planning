@@ -91,6 +91,13 @@ SQL-authorized calls through the real consumer. Queue preparation and selection
 must perform zero Study-state reads. Record the reviewed artifact combination
 in the assembly ledger.
 
+Schema 45 preserves the issued lease and any pending retry identity that schema
+44 retained. Schema 44 had already removed the original pending row when it
+issued a retry. Such a retained lease resumes with its existing work ticket,
+and an unfinished release cannot reconstruct the old obligation from a later
+assessment. Schema 45 records the exact pending obligation on new retry leases
+and preserves it across unfinished release.
+
 Historical initial daily-queue cutover: before its first midnight, only due and
 committed work was allocated because the predecessor lacked reliable first-issue
 timestamps. That migration rule does not require retaining the old tables or
