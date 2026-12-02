@@ -637,7 +637,9 @@ Existing checks for this contract include:
 | `tools/qualify_opening_line.cjs` | Exercise the browser against the application, including source-independent presentation and zero retired source/authoring reads. |
 
 The Rust checks run under `cargo test --locked --workspace` in `tools/check.sh`.
-The browser check runs in the ordinary job of `.github/workflows/checks.yml`.
+The ordinary job in `.github/workflows/checks.yml` runs the focused opening
+Study journeys on ready PRs. The full browser matrix remains available for
+targeted qualification from the Tempo checkout.
 These checks cover the current Lean consumer; the historical seven-package
 scaffold dependency checker is not proof of this boundary.
 
