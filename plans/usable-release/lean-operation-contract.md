@@ -300,6 +300,11 @@ Status reads retained counters without advancing jobs.
 
 The stopped migration reconstructs missing capture FENs from archived
 mainlines and verifies the original position and played move before saving.
+The schema 46 destination fills the missing FEN in the existing finding.
+The schema 47 destination preserves the original finding and saves the
+reconstructed FEN in the capture archive keyed by game, ply and detector
+version. Capture qualification reads that archive for retained findings
+whose original FEN is missing.
 Live qualification work discovery uses the finding and dataset identity.
 Only capture-owned cards can be retired or narrowed by capture qualification.
 The migration preserves retained verdicts, issued answers, and receipts.

@@ -394,7 +394,7 @@ def compare_database(before, after, schema, *, capture_fens=None):
                 retained = ("SELECT singleton, CASE speed WHEN 'normal' THEN 100 WHEN 'slow' THEN 500 "
                             "WHEN 'very_slow' THEN 750 END FROM predecessor.opening_playback")
                 new = "SELECT singleton, delay_ms FROM main.opening_playback"
-            captures_recovered = name == "missed_captures" and predecessor["schema"] < 46 <= schema
+            captures_recovered = name == "missed_captures" and schema == 46 and predecessor["schema"] < 46
             if captures_recovered:
                 new = preserved_capture_rows(quoted)
             if 23 <= predecessor["schema"] < 30 <= schema:
@@ -548,7 +548,7 @@ def rehearse(installation, binary, schema, directory):
     before = directory / "before.sqlite3"
     trial = directory / "trial.sqlite3"
     rehearsal_backup(installation.database, before, trial.with_suffix(".uploads"))
-    capture_fens = expected_capture_fens(binary, before, schema) if identity(before)["schema"] < 46 <= schema else None
+    capture_fens = expected_capture_fens(binary, before, schema) if schema == 46 and identity(before)["schema"] < 46 else None
     sqlite_backup(before, trial)
     enable_wal(trial)
     migrate(binary, trial)
