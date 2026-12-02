@@ -1,5 +1,28 @@
 # Tempo V2 usable release
 
+## Installed Study and repertoire usability
+
+Tempo Lean runs `b1151743d6079c637b731621a20d564414af8236` on schema 44 with
+Core Components 0.2.7. Its tree `8a42f2fa45843665239e7cad88ef08bd2ae57e34` matches
+the integrated head `8b01908faf83045d2b4e721c2fab6a3f8e1482c3`, cleared by
+fresh GPT-6.2 Astra review. Both hosted jobs passed on the integrated head.
+[Tempo #195](https://github.com/tempo-v2/tempo/pull/195),
+[hosted qualification](https://github.com/tempo-v2/tempo/actions/runs/46826851935),
+and [Planning release pin](https://github.com/tempo-v2/.planning/pull/233).
+
+The managed rehearsal and cutover preserved 417,580 rows across
+90 tables and retained opening run
+118 at revision 4 in its prompt phase.
+Dataset `0162a514fa332c8f7e0489c524244d77` matches the stopped backup
+`20261202T070224.305145Z-before-managed-cutover/tempo.sqlite3`. An independent readback verified the registered server,
+both workers, the private web route and all 25 artifacts.
+
+Read-only Chromium opened a draft from an uncovered reply in the installed
+Games archive. Its board and destination matched the reviewed position and
+repertoire. The familiar-move control was available. The probe sent zero
+writes. The disposable mounted journeys covered saving, canonical duplicates,
+terminal replies and completed Study corrections.
+
 ## Installed mobile Study board fit
 
 Tempo Lean runs `04c407a542e708d2e610f9e0aabe9ec971c08a6f` on schema 44
