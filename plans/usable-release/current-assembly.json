@@ -138,11 +138,11 @@
     "pull_request": "https://github.com/tempo-v2/tempo/pull/196"
   },
   "candidate": {
-    "commit": "e4f335daeb57af4daab6c0196912b949d158d57b",
-    "reviewed_tree": "c71af1019e147f5fca00ccb2f9e7ce143499d35d",
+    "commit": "bac1bb84955511dba0e63c318f25ce549864bb18",
+    "reviewed_tree": "4289c3425b48e5c8802fe6996f22ede4389c4590",
     "predecessor": "6d496cbce75c8100d3028e43f111d80aeafc3d99",
     "artifacts": {
-      "bin/tempo": "44eb8ccf20309b5a0ed151dba3557d35c5ca1689bff5a5955581440c4c5f4ab8",
+      "bin/tempo": "ec2a9342b099c5af6f1b53e59c01afbb53c80439cd0accf7ea0bec9cea27140f",
       "bin/tempo-tactic-worker": "190e0c93e46442bea5fcc6df30adfb61a2bba0cd42210a2c5afb95c3459fcbcf",
       "ui/dist/assets/app.css": "54c57750cbdd8ab23106059d67670d6e30c1f4a3e4b9021ee8b45cef50beb829",
       "ui/dist/assets/app.js": "12b366cd3d1d1d0c8e3d34bbe7923758e8223fc900e095c846a7a987cda5aa4e",
@@ -174,7 +174,7 @@
       "ui/package-lock.json": "fb329f18b3ceb5f6b61bc861f326b4e0633506f95c8b3a66f3301433d51a417c",
       "ui/vendor/tempo-v2-core-components-0.2.7.tgz": "8c09911394fb07105d7a8b25b8c488522b256ed3db3274874dd22bcda2940362"
     },
-    "sqlite_schema": 46
+    "sqlite_schema": 47
   },
   "predecessor_assembly": {
     "role": "One source manifest for the current review assembly and the separate running baseline",
