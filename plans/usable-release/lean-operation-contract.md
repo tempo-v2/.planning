@@ -784,8 +784,10 @@ previous context was severed. The old routes and accepted Study history remain
 available as retained identities. A separate repertoire keeps its own response.
 
 Replacement plans come from one addressed authored snapshot. Use at most 2,000
-routes, 100,000 aggregate route plies, 4 MiB of routes and bounded context
-expansion. The editor uses the ordinary 16 KiB body limit. One durable job may
+routes, 100,000 aggregate route plies, 4 MiB of route payloads and
+8,000,000 sum-of-squared route plies. Capture at most 100,000 current replies
+and 32 MiB of addressed contexts with at most 32 KiB per context and 8,000,000
+parsed context plies. The editor uses the ordinary 16 KiB body limit. One durable job may
 be pending at a time, with a 120-second whole-operation deadline from admission
 and at most two prior generations awaiting reclamation. Stage immutable payloads
 and hidden current-membership indices through the existing writer in turns of
@@ -805,7 +807,8 @@ receipt or a typed failure. Browser recovery retains the original immutable
 command across uncertainty and polls its status only while visible. Exact replay
 returns the saved receipt with zero additional effects. A stale basis cannot
 publish and requires reopening the editor. Restart resumes the pending job's
-checkpoint within its original deadline.
+checkpoint within its original deadline when the original line revision, reply
+revision and generation still match.
 
 The tagged `edit_route` action still handles changes such as shortening a route,
 extending it with valid replies or choosing a different opponent continuation.
