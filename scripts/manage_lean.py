@@ -360,21 +360,40 @@ def rehearse_staged(installation, commit, tree, schema):
 
 
 def merged_tree_run(commit):
-    runs = json.loads(host.command(
-        "gh", "run", "list", "--repo", "tempo-v2/tempo", "--workflow", "checks.yml",
-        "--commit", commit, "--branch", "main", "--event", "push",
-        "--json", "databaseId,conclusion,headSha,url",
+    repository = "tempo-v2/tempo"
+    workflow = ".github/workflows/checks.yml"
+    checks = json.loads(host.command(
+        "gh", "api", f"repos/{repository}/commits/{commit}/check-runs"
+        "?check_name=merged-tree&filter=all&per_page=100",
     ).stdout)
-    for run in runs:
-        if run["headSha"] != commit or run["conclusion"] != "success":
+    for check in checks["check_runs"]:
+        if (check.get("head_sha") != commit or check.get("name") != "merged-tree"
+                or check.get("status") != "completed" or check.get("conclusion") != "success"
+                or (check.get("app") or {}).get("slug") != "github-actions"):
             continue
-        details = json.loads(host.command("gh", "run", "view", str(run["databaseId"]),
-                                          "--repo", "tempo-v2/tempo", "--json", "jobs").stdout)
-        if any(job["name"] == "merged-tree" and job["conclusion"] == "success"
+        match = re.fullmatch(
+            rf"https://github\.com/{repository}/actions/runs/([0-9]+)/job/([0-9]+)",
+            check.get("details_url") or "",
+        )
+        if not match:
+            continue
+        run_id, job_id = match.groups()
+        run = json.loads(host.command("gh", "api", f"repos/{repository}/actions/runs/{run_id}").stdout)
+        if (run.get("id") != int(run_id) or run.get("head_sha") != commit
+                or run.get("head_branch") != "main" or run.get("event") != "push"
+                or run.get("path") != workflow or run.get("status") != "completed"
+                or run.get("conclusion") != "success"
+                or (run.get("repository") or {}).get("full_name") != repository):
+            continue
+        details = json.loads(host.command(
+            "gh", "run", "view", run_id, "--repo", repository, "--json", "jobs",
+        ).stdout)
+        if any(job.get("databaseId") == int(job_id) and job["name"] == "merged-tree"
+               and job["conclusion"] == "success"
                and any(step["name"] == "Verify complete opening and private mobile matrix on a free listener"
                        and step["conclusion"] == "success" for step in job["steps"])
                for job in details["jobs"]):
-            return run["url"]
+            return f"https://github.com/{repository}/actions/runs/{run_id}"
     raise ValueError(f"No successful merged-tree opening matrix for Tempo main {commit}")
 
 
