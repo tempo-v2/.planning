@@ -1,5 +1,596 @@
 # Tempo V2 usable release
 
+## Installed shared repertoire replies
+
+Tempo Lean runs `8f59b79a21321d45ef4735c02c59f0528e6d9598` on schema 50
+with Core Components 0.2.8. Its tree `2dd63a5a1703385079a5d37acd4e551f65dbcde7`
+matches the integrated candidate `3b11be43588c2cc1fc1e07bc2d4978b2b5d10bc9`
+cleared by fresh GPT-6.2 Astra.
+[Shared reply editing](https://github.com/tempo-v2/tempo/pull/206),
+[shared reply contract](https://github.com/tempo-v2/.planning/pull/248),
+[shutdown prerequisite](https://github.com/tempo-v2/tempo/pull/208),
+[optional read ownership](https://github.com/tempo-v2/tempo/pull/205),
+[optional view contract](https://github.com/tempo-v2/.planning/pull/249),
+[managed stop contract](https://github.com/tempo-v2/.planning/pull/251),
+[hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46889582261),
+and [release pin](https://github.com/tempo-v2/.planning/pull/256).
+
+Mounted Study and Openings verified one Save at a shared reply, truncation,
+transposed routes, and independent downstream support. Browser recovery on
+schemas 47, 48, and 49 covered accepted edits whose response was lost and edits
+that had never been accepted. A disposable retained copy replaced a reply shared by 1,354
+published routes and observed only complete catalog generations. Controlled
+probes covered a retired and restored Study reply and a blocked claimed
+Study writer at shutdown.
+
+Managed cutover preserved 507,767 rows across 97 predecessor tables and retained
+opening run 336 at revision 16 in prompt phase. The stopped backup is
+`20261202T132450.598680Z-before-managed-cutover/tempo.sqlite3`. Readback verified
+the registered services and all 25 artifacts. The live read-only lookup opened
+the editor for a reply shared by 1,354 routes.
+
+## Installed imported-game fork review
+
+Tempo Lean runs `31380aea677e978a48979cfaf4da40f34a329321` on schema 49
+with Core Components 0.2.8. Tree `ca277c6c276efc86363a2fc9470acbc893c8c1bd`
+matches the exact integration head `b120c8e1fb7880ebe86a3c524a47ca76e2d8c922`
+cleared by fresh GPT-6.2 Astra review.
+[Tempo #204](https://github.com/tempo-v2/tempo/pull/204),
+[hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46886390778)
+and [release pin](https://github.com/tempo-v2/.planning/pull/254).
+
+Managed cutover preserved 487,728 rows across
+96 predecessor tables, the dataset, and
+opening run 336 at revision 16 in the
+prompt phase. The stopped schema 48 backup is
+`20261202T130515.859010Z-before-managed-cutover/tempo.sqlite3`. Independent readback verified the
+server, both workers, the private profile, and all 25 release artifacts.
+
+Installed Chromium opened Games Forks, applied Verified, and compared the
+recorded continuation with the verified fork without writes. The installed
+read returned 30,249 fork candidates across 7,569 games and 993 verified
+moves at verification time. Older imports lacking saved rating or clock
+tags stay in the Unknown category. A compatible reimport can enrich
+those entries through the existing Games intake.
+
+
+## Installed repertoire names and move browsing
+
+Tempo Lean runs `db199bc2b33581faa1d341242d6ee9cb125f41c2` on schema 48 with Core Components
+0.2.8. Tree `46df84bec35ee1c3df8d4f9a622072c1cf18a4fe` matches reviewed head
+`5cfca1cf8fc0e09d093bf8fd41029184dc69ca3f`. Fresh GPT-6.2 Astra cleared the final candidate after fixes for
+late list responses, journal read and cleanup failures, pending-rename browse
+independence, Unicode name validation and isolation of parked draft and replay.
+[Tempo #203](https://github.com/tempo-v2/tempo/pull/203), [hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46884413143), and [release pin](https://github.com/tempo-v2/.planning/pull/252).
+
+Managed cutover preserved 486,150 rows across
+95 predecessor tables and retained opening run 336 at revision 16 in `prompt`.
+The stopped backup is `20261202T125453.779767Z-before-managed-cutover/tempo.sqlite3`.
+Independent readback matched the dataset, schema, server, both workers, private
+profile and all 25 artifact hashes. Installed Chromium opened an
+addressed repertoire, stepped through its saved moves and opened and canceled
+the prefilled Rename form with zero write requests. Mounted rename and retry
+checks used disposable data.
+
+## Installed shared Tempo notifications
+
+Tempo Lean runs `12f7ec215e77f2d02445c0949b9972a46223c2a1` on schema 47
+with Core Components 0.2.8. Tree `46ce33bf4d54a6f572a2e82e22e35753e6ac5adc`
+matches the candidate cleared by fresh GPT-6.2 Astra review at
+`701565e3fb173962583e7c5cb24ea97f16cee153`. Core merged as
+`a036f57cfef08ed50e057f5ef5eef9a31445f957`, and the vendored package SHA-256 is
+`d766351d92d1bf314ca5567684dbcea75a7949b7cd441d0eccaeefb8693387e1`.
+[Tempo #202](https://github.com/tempo-v2/tempo/pull/202),
+[Core #12](https://github.com/tempo-v2/tempo-core-components/pull/12),
+[hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46875289630)
+and [release pin](https://github.com/tempo-v2/.planning/pull/246).
+
+Desktop Chromium and phone-sized WebKit verified stable layout, focus,
+reduced motion and accepted Study Leave recovery. Packed Core covered
+default and custom holds, fade timing and replacement. Native Capture and
+Gaps checked receipt recovery. Controlled failures reproduced the old
+cross-tab confirmation, remount leak and duplicate addressed repertoire read.
+The corrected native cases passed in ordinary CI.
+
+Managed cutover preserved 436,352 rows across 95 predecessor tables and
+opening run 333 at revision 5 in correction. The stopped backup is
+`20261202T120120.211708Z-before-managed-cutover/tempo.sqlite3`. Independent
+readback verified the live dataset, server, both workers, private profile and
+all 25 artifacts. Installed Chromium observed the browser-local Settings
+toast appear and expire with zero server writes.
+
+## Installed direct fork detection
+
+Tempo Lean runs `bac1bb84955511dba0e63c318f25ce549864bb18` on schema 47 with Core Components
+0.2.7. The merged tree matches the reviewed runtime and passed the required
+hosted checks. [Fork detector](https://github.com/tempo-v2/tempo/pull/199),
+[preservation fix](https://github.com/tempo-v2/tempo/pull/201),
+[hosted qualification](https://github.com/tempo-v2/tempo/actions/runs/46873683897),
+and [release pin](https://github.com/tempo-v2/.planning/pull/244).
+
+Managed cutover preserved 420,163 rows across
+92 predecessor tables and the active Study state.
+The stopped backup is `20261202T115010.215819Z-before-managed-cutover/tempo.sqlite3`.
+The schema 47 rehearsal recovered 2,296 archived capture positions with exact
+agreement to the earlier FENs and preserved the original finding rows.
+
+Native Stockfish and mounted Study verified personal-game import, archive
+rescan, single publication and after-answer motif disclosure. The registered
+server and both workers passed readiness checks. Games accepted archive scan
+34134 after activation.
+
+## Installed fixed desktop board
+
+Tempo Lean runs `6d496cbce75c8100d3028e43f111d80aeafc3d99` on schema 45 with
+Core Components 0.2.7. Tree `89a41a6b7d66bffb0dc6f3a515d99292cee02fe2`
+matches the integrated head `b6797525365012c1c2b146053d32f25e43ccba0b`
+cleared by independent Astra review. Both hosted jobs passed, including
+mounted Chromium and WebKit and schema-44 predecessor recovery.
+[Tempo #196](https://github.com/tempo-v2/tempo/pull/196),
+[hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46867948696),
+and [release pin](https://github.com/tempo-v2/.planning/pull/240).
+
+Managed cutover verified the stopped predecessor's 418,985 rows across
+92 tables and retained opening run 215 at revision 7. The stopped backup is
+`20261202T111802.938036Z-before-managed-cutover/tempo.sqlite3`.
+Independent readback verified the dataset, registered server and both workers,
+all 25 artifacts, and the private listener. A read-only WebKit probe at
+1000 × 500 observed an 87 px details scroll with unchanged board bounds,
+zero page scroll and zero write requests.
+
+## Installed prepared Study order
+
+Tempo Lean runs `ffb8229c155e117c9acbc5b227ca7588e2d47ec2` on schema 45 with
+Core Components 0.2.7. Its tree `e5a2e52e04a8459a509682301b5661d4785b0c62`
+matches the independently reviewed integration head `0bcdd5f8`. Both hosted
+jobs passed, including private-browser Study, the integrated repertoire-edit
+journeys, and Answer recovery from the actual schema-44 predecessor.
+[Tempo #198](https://github.com/tempo-v2/tempo/pull/198),
+[Queue contract](https://github.com/tempo-v2/.planning/pull/235),
+[qualification](https://github.com/tempo-v2/tempo/actions/runs/46865981247),
+and [release pin](https://github.com/tempo-v2/.planning/pull/236).
+
+Managed cutover preserved 418,406 rows across 90 tables and retained opening
+run 179 at revision 6 in the prompt phase. The stopped backup is
+`20261202T110711.127322Z-before-managed-cutover/tempo.sqlite3`. Independent
+readback matched the dataset, registered server and both workers, all 25
+artifacts, and the served desktop and private assets. Study returned the same
+prompt and reported ready with a fresh 64-entry order.
+
+| Boundary | Grade | Evidence |
+| --- | --- | --- |
+| Queue preparation and Next | A | Next issued the published entry after the regression rejected injected aggregate, ordinal and trigger reads. Tests covered stale publication, bounded refill and reclamation, and independent optional staging. The installed order was fresh. |
+| Queue and Study exercise | A | Real consumer checks preserved contextual presentation across fresh, retained and retry targets. The cutover resumed the retained opening run. |
+| Answer, Chess, Learning and receipts | A | Real predecessor lost-delivery replay added zero effects. The original unaccepted envelope settled once. Completed schema-44 repair receipts remained readable. |
+| Optional reads and writer admission | A | Physical-slot and writer contention checks passed. The mounted stale cue could not delay correction or paint the next exercise. Stopped forecast and held or failed provider checks preserved required Study and Games progress. |
+| Settings and daily intake | A | The real HTTP settings path changed pause while the issued exercise remained acceptable. Rollover used the saved limits with fallback opening order. |
+| Games and repertoire authoring | A | The mounted opening review covered both departure sides, a saved branch change and worker independence. Integrated Study-to-repertoire edit and receipt recovery passed. |
+
+The grades cover these installed Lean boundaries. Mutation and failure probes
+used disposable data. Installed verification used read-only operations.
+
+
+## Installed Study and repertoire usability
+
+Tempo Lean runs `b1151743d6079c637b731621a20d564414af8236` on schema 44 with
+Core Components 0.2.7. Its tree `8a42f2fa45843665239e7cad88ef08bd2ae57e34` matches
+the integrated head `8b01908faf83045d2b4e721c2fab6a3f8e1482c3`, cleared by
+fresh GPT-6.2 Astra review. Both hosted jobs passed on the integrated head.
+[Tempo #195](https://github.com/tempo-v2/tempo/pull/195),
+[hosted qualification](https://github.com/tempo-v2/tempo/actions/runs/46826851935),
+and [Planning release pin](https://github.com/tempo-v2/.planning/pull/233).
+
+The managed rehearsal and cutover preserved 417,580 rows across
+90 tables and retained opening run
+118 at revision 4 in its prompt phase.
+Dataset `0162a514fa332c8f7e0489c524244d77` matches the stopped backup
+`20261202T070224.305145Z-before-managed-cutover/tempo.sqlite3`. An independent readback verified the registered server,
+both workers, the private web route and all 25 artifacts.
+
+Read-only Chromium opened a draft from an uncovered reply in the installed
+Games archive. Its board and destination matched the reviewed position and
+repertoire. The familiar-move control was available. The probe sent zero
+writes. The disposable mounted journeys covered saving, canonical duplicates,
+terminal replies and completed Study corrections.
+
+## Installed mobile Study board fit
+
+Tempo Lean runs `04c407a542e708d2e610f9e0aabe9ec971c08a6f` on schema 44
+with Core Components 0.2.7. Its tree `ae4c13953b4c94907fe4cb68220988766fee18b5`
+matches the candidate `b8d4f45768ae59b1fc1fd8b44683d68e7a5b3d99` cleared by fresh
+GPT-6.2 Astra review. Both hosted jobs and 338 local mounted Chromium journeys
+passed. [Tempo #192](https://github.com/tempo-v2/tempo/pull/192),
+[hosted qualification](https://github.com/tempo-v2/tempo/actions/runs/46793137192),
+and [Planning release pin](https://github.com/tempo-v2/.planning/pull/231).
+
+Managed rehearsal and cutover preserved 414,147 rows across 90 tables,
+including opening run 107 at revision 6. The registered dataset matched the
+stopped backup `20261202T022232.084604Z-before-managed-cutover/tempo.sqlite3`.
+The installer verified all 25 release artifacts, the server, both workers, and
+the private listener.
+
+Read-only WebKit checked the installed private web profile at 393 × 640 and
+667 × 320, showing the full board and both coordinate strips. The board
+also fit with Add more open at 393 × 640. These checks sent zero writes.
+Physical iPhone Safari remains unverified.
+
+## Installed Study after a missed game move
+
+Tempo Lean runs commit `1fedb7ec46f9fdf780ec43c35a270c5a45f8e2e1` on schema 44
+with Core Components 0.2.7. Its tree `e96a328c21609561f188be794316de4bac785435`
+matches the candidate cleared by a fresh GPT-6.2 Astra review at
+`acbaa4a754408a80436d766563d5678eacd08c9c`. Astra independently passed nine mounted Chromium
+journeys. Both hosted Lean checks passed. [Tempo #193](https://github.com/tempo-v2/tempo/pull/193)
+and [the qualification run](https://github.com/tempo-v2/tempo/actions/runs/46778000380).
+
+Managed rehearsal and stopped cutover preserved 414,118
+rows across 90 predecessor tables. The backup
+is `20261202T002824.813850Z-before-managed-cutover/tempo.sqlite3`.
+The registered dataset `0162a514fa332c8f7e0489c524244d77` matched the backup. All 25
+artifacts, the server, both workers and the private listener verified.
+[Planning release pin](https://github.com/tempo-v2/.planning/pull/229).
+
+The installed Study page opened and closed the game miss help on retained
+opening run 105 at revision 4. The browser made 5 API reads and zero
+writes. Move acceptance was qualified in disposable profiles.
+
+## Installed Games opening review
+
+Tempo Lean runs `ed436b6be07bec87bc50750c7d69ebc3ac03add5` on schema 44
+with Core Components 0.2.7. The merge tree `0b59f5933efbf498ebd719a990b89d598fbe54c6`
+matches the head `797f22e18c4af40cad8dd68d407678ec8a4644c8` independently cleared
+by GPT-6.2 Astra with Planning contract head `332f9c717e458f821658628440c41c3051959ad2`.
+Both hosted checks and the packaged mounted Games suite passed.
+[Tempo #194](https://github.com/tempo-v2/tempo/pull/194),
+[Planning #226](https://github.com/tempo-v2/.planning/pull/226) and
+[hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46775505327).
+
+Managed rehearsal and cutover preserved 414,118 rows across 90 predecessor
+tables and retained opening run 105 at revision 4 in its prompt phase.
+The registered dataset `0162a514fa332c8f7e0489c524244d77` matched the stopped
+backup `20261202T002104.136227Z-before-managed-cutover/tempo.sqlite3`.
+The 25 staged artifacts, served assets, database integrity and foreign keys,
+server and both workers verified. [Managed pin](https://github.com/tempo-v2/.planning/pull/227).
+
+Read-only Chromium on the installed desktop opened both cases from the
+retained Games archive. The missed learner move opened the position before
+the move. The uncovered opponent reply opened the position after the reply.
+Conditional review reads returned unchanged for the same basis. The browser
+sent zero writes.
+
+## Installed repertoire line editing
+
+Tempo Lean installed commit `4a2cd49570ebcd231e276d963591b3eb273c5c43` on schema 44
+with Core Components 0.2.7. The merged tree `496c4e034f7ae398fa4e319f74bc14b6a0a4739c`
+matches the candidate that GPT-6.2 Astra reviewed at `858f068b9ec67fad0d9e76faef4005d7d98a5171`.
+The hosted checks passed. [Tempo #191](https://github.com/tempo-v2/tempo/pull/191)
+and [the qualification run](https://github.com/tempo-v2/tempo/actions/runs/46769200983).
+
+Managed rehearsal and stopped cutover preserved 391,556 rows across 88
+predecessor tables, including opening run 103 at revision 12 in its prompt
+phase. The stopped backup is `20261201T233127.328557Z-before-managed-cutover/tempo.sqlite3`.
+The registered dataset `0162a514fa332c8f7e0489c524244d77` matched that backup.
+All 25 staged artifact hashes and the server and both worker processes verified.
+[Planning #221](https://github.com/tempo-v2/.planning/pull/221) and
+[the release pin](https://github.com/tempo-v2/.planning/pull/224).
+
+In the installed desktop UI, a read-only browser opened Openings, selected
+Edit line on a saved line and cancelled. The editor displayed its move
+notation. The browser made seven reads and sent zero writes. Saves were
+qualified on disposable databases.
+
+## Installed private mobile Drill
+
+[Tempo #190](https://github.com/tempo-v2/tempo/pull/190) merged and installed as `cfb162a7f1ca8fa38bd62aea339636ce9b17898f`
+on schema 43 with Core Components 0.2.7. The merged tree `075f330b8a3d060c18e1550c9ee1d50b45cab069`
+matches the integrated head `493078becb5ed26209558da2b075893eb054e8a0` cleared by GPT-6.2 Astra.
+[Planning #220](https://github.com/tempo-v2/.planning/pull/220) records the
+contract. [Integrated Lean checks](https://github.com/tempo-v2/tempo/actions/runs/46767414976)
+qualified the complete candidate, including 18 real-server opening journeys.
+
+Drill owns the disposable session. The eligible introduced reply supplies the
+version for each Games lookup. A failed optional count discards the fork's
+Games weights. The controlled negative returned HTTP 500 for a valid move
+with the previous dependency. With the same unavailable projection, the
+corrected desktop and private touch journeys advanced and preserved Learning
+and Study state.
+
+Managed cutover verified the server, both workers, UI assets and private
+listener. It preserved 391,556 predecessor rows across
+88 tables, including the registered dataset and
+its retained Study state. Stopped backup: `20261201T232110.984361Z-before-managed-cutover/tempo.sqlite3`.
+
+An installed read-only chromium mobile viewport opened Drill
+over the configured Tailscale HTTPS origin, showed 4
+repertoire choices, and read the saved 125 ms opening
+pause. The browser sent zero writes. Touch play was exercised on disposable
+data. Physical iPhone acceptance was not run.
+
+The entries below record prior Lean installations.
+
+## Installed Tempo Lean usability release
+
+[Tempo #188](https://github.com/tempo-v2/tempo/pull/188) was installed as
+`715b07cf4d6074b70646ede5c55e17f3ba9e4020` on schema 43 with Core Components 0.2.7.
+Fresh GPT-6.2 Astra review cleared head `888884f871c7465ea8750036513857786d787225`.
+The merged tree `f48f6c167b2ca0639e2a3b00a1df7b0fb8469d50` matches the reviewed tree.
+Both [hosted Lean jobs](https://github.com/tempo-v2/tempo/actions/runs/46746151533)
+passed, along with 286 mounted Chromium journeys and the board audio checks.
+[Planning #209](https://github.com/tempo-v2/.planning/pull/209) records the
+operation contracts, review evidence and walkthroughs. [Planning #216](https://github.com/tempo-v2/.planning/pull/216)
+pinned 25 staged artifacts and three build inputs.
+
+The managed rehearsal and stopped backup preserved 391,556 rows across 88
+predecessor tables and the active opening run 103 at revision 12 in prompt.
+The backup is `20261201T212104.729355Z-before-managed-cutover/tempo.sqlite3`.
+The dataset matched the stopped backup. The server, both workers, the served
+desktop assets and the private HTML matched the release pin.
+
+Read-only installed Chromium at 1366 × 900 opened the retained Study board
+and the Capture dialog, then restored focus to Capture on Escape. The browser
+sent zero writes.
+
+## Installed Study navbar recovery
+
+[Tempo #187](https://github.com/tempo-v2/tempo/pull/187) was installed as
+`c9d03b8b2bd715c66607c640252821333fdfdfd5` on schema 43 with Core Components 0.2.6.
+Fresh Astra review cleared `6af8c2b4433850c52b08d4b9a37b1993448ea1a2`, and the merged tree
+`a6a7ebf9ad0f81b91e91ab008b7ca0c1ef6fc8ad` matches the reviewed tree.
+Both [hosted Lean checks](https://github.com/tempo-v2/tempo/actions/runs/46740253600)
+passed, along with 198 local mounted feedback journeys and the board audio checks.
+[Planning #208](https://github.com/tempo-v2/.planning/pull/208) records the
+operation contract. [Planning #214](https://github.com/tempo-v2/.planning/pull/214)
+pinned 25 artifacts and 3 build inputs after managed rehearsal.
+
+The managed installer preserved 391,387 rows across 88
+predecessor tables and confirmed retained Study attempt 1981 in the installed
+readback. The stopped backup is `20261201T205128.411735Z-before-managed-cutover/tempo.sqlite3`.
+Health, both workers, the installed artifact hashes, and the served asset hashes verified.
+
+Read-only Chromium completed 12 ordinary Games-to-Study returns. Two
+overlapping reads against the installed Study endpoint returned HTTP 200
+and 503. The browser received the real 503 and recovered to HTTP 200 on its
+automatic retry without showing the error banner. The browser sent no writes.
+
+## Installed background Study cue refresh and Study recovery
+
+[Tempo #185](https://github.com/tempo-v2/tempo/pull/185) is installed as
+`f33988c603d68846524a7329a5aac771541d58e7` with reviewed head `2049c24420f835341597a6b816205935be073204` and tree
+`adb67d1c7627935cb7cf21147512138dafaefc82`. Lean runs schema 43 with Core Components 0.2.6.
+The release includes [Tempo #183](https://github.com/tempo-v2/tempo/pull/183)
+and [Planning #199](https://github.com/tempo-v2/.planning/pull/199) for Study
+recovery, plus [Planning #204](https://github.com/tempo-v2/.planning/pull/204)
+for game-cue refresh. [Combined hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46730640293)
+and fresh Astra review passed. Controlled tests showed that unrelated archive
+metadata and an expired or locked write cannot stall or publish a cue batch.
+
+The managed installer checked 391,058
+predecessor rows across 86 tables and
+preserved the registered dataset and Study identity. The stopped backup is
+`20261201T195928.320453Z-before-managed-cutover/tempo.sqlite3`. The server and both workers were checked
+against the staged artifacts. The live refresh reached retained row 1,352
+against book revision 583, with 695 current observations across
+151 opening cards. Live checks were read-only.
+
+## Installed shared Study and Drill board playback
+
+[Tempo #186](https://github.com/tempo-v2/tempo/pull/186) merged as
+`db589aec4cff94fa9a3359fdf818820d0a4e98e2` after fresh Astra review of
+`88eef967f7f578f430a6708175df5091b797651a`. The merged tree
+`e6619fb76ffb3fee0495290a5f03f01273bec27c` matches the reviewed tree.
+Both [hosted Lean checks](https://github.com/tempo-v2/tempo/actions/runs/46711078559)
+passed. [Planning #206](https://github.com/tempo-v2/.planning/pull/206)
+recorded the operation contract. [Planning artifact pin](https://github.com/tempo-v2/.planning/pull/210) recorded
+25 artifacts and three build inputs after managed rehearsal.
+
+Managed activation preserved 391,058 rows across 86 predecessor
+tables on schema 41 and retained the dataset and verified Study against the stopped backup and durable receipts. The verified stopped
+backup is `20261201T195010.359654Z-before-managed-cutover/tempo.sqlite3`. The registered server and both workers run the
+released artifacts with Core 0.2.6. Desktop asset hashes,
+the private web profile, and the installed Study readback verified.
+
+The staged release passed the real-server Drill journey on disposable
+data and the mounted Study trajectory in desktop and private-mobile Chromium.
+The live Drill picker loaded 4 repertoire choices
+and read the existing 125 ms opening pause without write requests.
+
+## Installed review of similar repertoire positions
+
+[Tempo #184](https://github.com/tempo-v2/tempo/pull/184) merged as
+`47a6d993648280d23302fbe661bca3957773e125`. Fresh Astra review cleared
+`992350679f03fd97c6a4aaca0298d3854f91c1d9` against `791ce560c21602648f10c7fe8970c5b3f482620d`.
+The merged tree `066bdf80ee8b9675e55636d8f30726354d3739b2` matches the reviewed tree.
+Both [hosted Lean checks](https://github.com/tempo-v2/tempo/actions/runs/46708490431)
+passed. [Planning #205](https://github.com/tempo-v2/.planning/pull/205) pinned the
+25 artifacts and three build inputs after managed rehearsal. The operation
+contract is [Review similar positions](https://github.com/tempo-v2/tempo/blob/47a6d993648280d23302fbe661bca3957773e125/docs/repertoire-consistency.md).
+
+The managed schema-41 installation preserved 390,931 rows across 86
+predecessor tables and retained the dataset and opening run 84 at revision 6, phase `prompt`. The verified stopped
+backup is `20261201T180641.422678Z-before-managed-cutover/tempo.sqlite3`. The registered server and both workers use the released
+artifacts with Core 0.2.6, and health and Study readback
+passed.
+
+Mounted Chromium on disposable data verified native Stockfish comparison,
+continued browsing during engine work, exact replacement preview, and replay
+of a saved replacement after its response was lost. The installed desktop
+read-only check scanned 7,495 saved positions, showed a
+page of 24 pairs, and compared both boards through the
+registered Stockfish companion at depth 8.
+
+## Installed verified game departures in Study
+
+[Tempo #182](https://github.com/tempo-v2/tempo/pull/182) merged as
+`791ce560c21602648f10c7fe8970c5b3f482620d` after fresh Astra review of
+`26530ce555f9dc3c7da067b317415b745fea05ef`, tree
+`c8079a9ce81fb8d80336afc008956267114468e0`. Both
+[hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46705084586) passed.
+[Planning #196](https://github.com/tempo-v2/.planning/pull/196) preserves the
+managed upgrade and explicit Capture repair on schema 41. The guidance digest
+at Planning `c23a9a92ae03b846d06a77b8860622b56d157620` was
+`2e0022c9fb0e125b67546fee2ed92d6457e44983273e37d75ab709127a4bb699`.
+
+The verifier publishes the source-recorded game day. Study authorizes the
+visible step and excludes automatic Show and Replay. Controlled probes
+reproduced the prior midnight date, automatic replay disclosure, hidden
+underpromotion arrow and stale-book read. The release binary passed the
+import-to-Study HTTP qualification. The released UI passed the mounted
+promotion and correction cases in desktop and private-mobile Chromium layouts.
+
+[Planning #200](https://github.com/tempo-v2/.planning/pull/200) pinned the
+artifacts. The disposable preflight detected the incorrect schema number
+before activation. [Planning #201](https://github.com/tempo-v2/.planning/pull/201)
+corrected it to the rehearsed schema. Managed installation verified all 25
+artifact hashes and 390,921 predecessor rows across 86 tables. The verified
+backup is `20261201T174457.711648Z-before-managed-cutover/tempo.sqlite3`.
+The registered server and two workers run the reviewed release with Core 0.2.6.
+Live health was ready. The same dataset retained opening run 83 at revision 12.
+Its blind prompt returned no departure. At installation there were zero
+retained observations verified against the current book revision.
+
+## Installed repertoire Drill
+
+[Tempo PR 181](https://github.com/tempo-v2/tempo/pull/181) merged as `22fc5ae78f22003e9ebe230189773bccd30c0690`. Two Astra review passes
+covered runtime and [Planning PR 193](https://github.com/tempo-v2/.planning/pull/193).
+The final reviewed runtime was `de9a681a291a384aa4884fd649d7a154e13ea3ee`, tree `738d8dfe72aa695fc2f69f2762522af0f445f15e`.
+Both hosted Lean checks passed. The managed schema-40 cutover preserved
+389,776 rows across 83 predecessor tables.
+Backup: `/Users/andy/Library/Application Support/Tempo Lean/backups/20261201T173750.009347Z-before-managed-cutover/tempo.sqlite3`.
+
+The running desktop served the Drill repertoire picker, and the installed
+binary and UI passed the Drill board journey on a disposable database.
+Session revision and incarnation fence stale commands, including stop.
+The single reader admits before receiving a request body and checks the
+deadline before changing session state.
+
+## Installed opening board animation correction
+
+[Tempo #178](https://github.com/tempo-v2/tempo/pull/178) merged as
+`f19539bbd3ccf262f3ee405a3a713caa4bcd01d1` with independently reviewed tree
+`61d17a76bb91816ba6b474847b5cd93709a4ee03`. [Lean checks](https://github.com/tempo-v2/tempo/actions/runs/46698188586)
+passed the workspace and Python checks, the real-server opening and Study
+assessment journeys, Stockfish tactic import, Capture repair recovery, and
+91 mounted Chromium journeys with board audio qualification. The trajectory
+probe reproduced the destination flash and rewind in the prior PR #176
+bundle. The integrated build also held input when the glide preference
+changed during a move. The controlled live-preference variant advanced
+while the renderer still showed motion.
+
+[Planning pin](https://github.com/tempo-v2/.planning/pull/194) recorded the staged Core 0.2.6 artifacts.
+Managed activation rehearsed on a disposable database and retained the same
+schema 39, dataset, and 389,614 rows across
+83 predecessor tables. The verified stopped
+backup is `20261201T171019.975776Z-before-managed-cutover/tempo.sqlite3`. The Capture repair operation
+was outside this cutover and the four existing receipts were verified.
+
+The registered server and both workers ran the merged release. All 25
+staged hashes matched, the database passed integrity and foreign-key checks,
+and the Study queue was ready. Live desktop and authorized private web
+served matching HTML, JavaScript and CSS. Chromium and Playwright WebKit
+displayed the retained opening run 73 at revision 14 with its stored
+repertoire, White practice color and “Your move” with zero writes.
+
+The installed binary passed five desktop real-server opening journeys on
+disposable SQLite data. The installed UI passed normal, slow and automatic
+motion, the mid-glide setting change, and board-audio qualification in
+Chromium. The automatic trajectory also passed in Playwright WebKit on
+desktop and with a touch layout. Physical-iPhone acceptance is unverified.
+
+## Captured puzzle start incident
+
+The schema-37 managed release `e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e`
+retained four authored puzzles whose published routes began with the
+opponent's setup move. Study played the issued routes and recorded the
+resulting Good or Again normally. Original PGN, format choice, setup choice
+and source URL were unavailable for all four. The affected attempt IDs are
+1915, 1918, 1922 and 1928. The audit also found four game-generated sample
+puzzles with no evidence of this defect.
+
+| Attempt | Recorded result | Corrected solver start | Original card | Production-derived corrected card |
+| --- | --- | --- | --- | --- |
+| 1915 | Good | White `Bd4+` | `4ef8a44b3bcf0eb99a22e85c3f557b29b81caf901171fdcf39ce63efd3ee4f2c` | `84a118ef02da156ff698567a12c3b7e62b10cdef1bf5c108ddfa4f5e67596c57` |
+| 1918 | Again | White `Rd1+` | `785a973b9a4f9d5c4e032e7ef0af8730787a5cacbf8946a7b43e016aad0a9920` | `38f9f791fe8cf8b5c994e19d08b44a0b9d1d01afda2d4476529fdd6e8b0b5845` |
+| 1922 | Again | Black `c1=Q+` | `5ca9156c18579c54d8862edd522380d809f35f432acdd761499daa9a0350bc85` | `bb654d065232eef553d8e74cf581da65d81732b2c3d314b6b74a51edd974d1b4` |
+| 1928 | Good | White `Nc7+` | `d857423940ea0ceaba453ed99e0747893d1bfe38334bbae8ddf5aa817a6e9541` | `34686a8bbfedefaa6d83a9a0aa601088a4b1b72da44ba6eef2347d5553fc9c68` |
+
+Read-only live inspection matched the four original catalog routes and
+historical results on dataset `0162a514fa332c8f7e0489c524244d77`.
+A read-only snapshot of all 49 authored rows and their version bindings
+produced four confirmed malformed, six verified solver-first, one suspicious
+unresolved, and 38 unavailable or inconclusive. The additional finding
+`0e07b4b7b456c4809945fb4a6ab2d3ffd5bb741a8de5d2dbcf1b8fdb411321a9`
+starts with White `Nh4` and ends with Black's `Qxb2#`. It is outside the
+four-target manifest. The latest pre-upgrade dry-run found one active lease
+on the original from attempt 1918 and one pending obligation on the original
+from attempt 1922. The managed repair takes a new manifest after migration
+and checks current preconditions again inside each repair transaction.
+
+In the baseline, PGN Capture interpreted source hints and bound its
+normalized route. Legacy HTTP and CLI authored intake could publish from
+their default interpretation without any score evidence. Study consumed
+the resulting immutable exercise independently. The schema retirement
+projection accepted only game-sourced tactics. The proposed repair retains
+the same Study input contract, adds verification before authored publication,
+and extends Catalog retirement to captured tactics. Each successful import
+has its own durable verification decision without replacing evidence from
+another import of the same card. Catalog, Queue and Study accept addressed
+repair facts through their owned boundaries. The
+[operation contract](lean-operation-contract.md#captured-puzzle-assessment-in-lean)
+specifies budgets, retention and failure behavior.
+
+Capture has a read-only receipt lookup addressed by dataset and request.
+It can recover a previously accepted submission larger than the new write
+limit without resubmitting or interpreting the old payload. The browser
+retains a definitive verification rejection as an editable draft with its
+original choices and explanation. Uncertain delivery keeps the exact
+pending command for recovery.
+
+The source review also found that generated tactic qualification let Catalog
+read and update issued Study answers and cancel Queue work. Catalog now
+returns the addressed content effect to application composition. Study and
+Queue apply their own effects in the existing transaction. A regression denied
+Catalog access to Study state and passed on the candidate. Restoring the
+former query in an isolated copy made the regression fail with SQLite
+authorization error 23.
+
+The four corrected identities were derived through the production Catalog in a
+disposable schema-37 upgrade and repair. Mounted Chromium exercised a lost
+intermediate reply, exact replay after retirement, transient failure with
+journal retention, and permanent stale settlement of only the affected entry.
+The subsequent corrected issue used the same dataset and a new attempt.
+Managed replay of completed repairs verifies a healthy service read-only
+and restarts the exact registered release if an interruption left it stopped.
+[Tempo #179](https://github.com/tempo-v2/tempo/pull/179) merged as
+`4b7f3fce6f603aaf72dcc02ab2ef5c428fa4413e` with reviewed tree
+`717fd5264a44602da36b97b1be2546fe48c6ca64`. Hosted Lean checks, native
+Stockfish 19 qualification, both mounted browser journeys and independent
+source review passed. The controlled wrong-start probe failed on the isolated
+copy and passed on the corrected source. [Planning #189](https://github.com/tempo-v2/.planning/pull/189)
+pinned the staged release.
+
+Managed start installed schema 38 on the same dataset and verified 389,282
+retained rows across 81 predecessor tables. The cutover backup is
+`20261201T133804.378055Z-before-managed-cutover/tempo.sqlite3`. The
+activation read-back retained active Study attempt 1934.
+
+The explicit managed repair applied the four manifest entries. The separate
+stopped backup and four repair receipts are in
+`20261201T133855.007800Z-before-capture-repair`. All four originals are
+retired and each corrected Catalog identity has its solver-first version.
+Study closed attempt 1934 without rating it. Queue removed its issued lease
+and the addressed pending obligation for the original from attempt 1922.
+Learning, attempts, Capture replies and fingerprints, immutable original
+versions, plays, and move receipts matched the stopped backup. Each new
+destination was unlearned at commit. Replaying the same sealed manifest
+verified the running service without taking another backup.
+
+The installed audit examined 53 authored rows. Nine were verified
+solver-first, four were the retired confirmed originals, one remained
+suspicious unresolved, and 39 were unavailable or inconclusive. The
+suspicious finding remains outside the repair manifest. Managed read-back
+verified desktop and private web artifacts, the registered server and both
+workers, dataset identity, and a ready Study queue.
+
 ## Installed shared Study feedback
 
 [Tempo #175](https://github.com/tempo-v2/tempo/pull/175) demonstrates the
@@ -164,6 +755,43 @@ staged artifacts. Managed start rehearsed the replacement and preserved
 `20261130T101740.226561Z-before-managed-cutover`. Desktop and private assets, both workers,
 the retained dataset and Study read-back matched the installed release.
 Physical iPhone behavior was not exercised.
+
+## Installed board motion settings
+
+[Tempo #180](https://github.com/tempo-v2/tempo/pull/180) at
+`0fa021a4198086560716ec6003b979a0662284ef` uses schema 39 and vendors Core 0.2.6
+from [Core #10](https://github.com/tempo-v2/tempo-core-components/pull/10)
+at `15ce7e93ddf8ba5e79ff025e48cdcafabcd1daec`. The package SHA-256 is
+`fcdaa61872318a519bbc5761d6a14034d1c17c6dcd5aaf5a1eb9d3161490c685`.
+The baseline is installed Tempo `4b7f3fce6f603aaf72dcc02ab2ef5c428fa4413e`
+and Planning `16c9323a46cb947e5d54b19932810393d66e2c9b`. Verified guidance
+SHA-256 `2e0022c9fb0e125b67546fee2ed92d6457e44983273e37d75ab709127a4bb699`.
+
+The Lean check entry point passed. Mounted Chromium exercised a saved
+300 ms opening pause, 500 ms piece glide, retry after browser storage
+failure, and live reduced motion. Controlled probes disconnected the pause
+and glide in turn and failed their respective timing checks. The correct
+bundle passed again. SQLite checks preserved all three schema 38 presets
+and private readers observed the desktop-saved value. Thirty-four mounted
+Study feedback cases and ten real-server opening journeys passed. A disposable
+private listener on an alternate port confirmed browser glide persistence and
+shared opening pause through the mounted Settings and Study screens. The
+packed Core consumer passed against the exact vendored package. Core merged as `aac2f073469c8643d9f5b5fd866332502eef35ad`.
+Both hosted Lean jobs passed. Tempo merged as
+`0313b5fe538c173cdfdbd0efaa3d4579d7450189`, with reviewed tree
+`a70a83059b565adfbb09207586df74d67839c07f`. Astra cleared the
+revised managed preservation checks. The staged release rehearsed schema
+38 to 39, preserving 389,614 rows across 83 predecessor tables and
+opening run 73 at revision 14.
+
+[Planning #191](https://github.com/tempo-v2/.planning/pull/191) merged as
+`4c8b901ca0a728e0eb2d1c6c8ecc366b49250d0b` and pinned the managed
+cutover. The same 389,614 rows, 83 tables and opening run passed live
+preservation and read-back. Desktop and private settings both returned
+500 ms for the retained Slow preset. Verified all 25 artifacts, the
+registered service and its two workers, and retained Study identity.
+The stopped backup is
+`20261201T170048.808646Z-before-managed-cutover/tempo.sqlite3`.
 
 ## Installed opening Study playback speed
 

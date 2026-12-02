@@ -15,7 +15,7 @@ import socket
 import sqlite3
 from stat import S_ISREG
 import subprocess
-from tempfile import NamedTemporaryFile, TemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory, TemporaryFile
 import time
 
 from check_lean_release import regular_file, require
@@ -297,7 +297,50 @@ def study_37_preservation(db, predecessor_tables):
     return STUDY_37_RETIRED | {"study", "prepared_queue", "daily_clock", "opening_next_study_day"}
 
 
-def compare_database(before, after, schema):
+def check_initial_line_membership(db):
+    # The content adapter verifies exact chess identities. At cutover also
+    # check the new projection against the actual retained publication scope.
+    require(db.execute("SELECT 1 FROM main.opening_line_label LIMIT 1").fetchone() is None,
+            "Schema 44 introduced an opening line label during migration")
+    require(db.execute("SELECT 1 FROM main.gap_batch WHERE indexed <> 0 LIMIT 1").fetchone() is None,
+            "Schema 44 marked a predecessor gap import prefix as already indexed")
+    # All predecessors eligible for managed cutover to 44 already publish
+    # authored_openings. Keep that original relation as the independent basis.
+    fields = "id,repertoire_id,color,name,route,start_at"
+    equal_rows(db, f"SELECT {fields} FROM predecessor.authored_openings",
+               f"SELECT {fields} FROM main.authored_openings", "published line content")
+    equal_rows(db, "SELECT id FROM predecessor.authored_openings",
+               "SELECT DISTINCT line FROM main.opening_reply_line", "published line membership")
+    invalid = db.execute("""
+        SELECT 1 FROM main.opening_reply_line m
+        JOIN predecessor.authored_openings o ON o.id=m.line
+        LEFT JOIN predecessor.cards c ON c.id=m.card
+        WHERE c.kind IS NOT 'opening' OR c.repertoire_id IS NOT o.repertoire_id OR c.color IS NOT o.color
+        LIMIT 1
+    """).fetchone()
+    require(invalid is None, "Schema 44 indexed a reply outside the saved line's repertoire or color")
+
+
+def preserved_capture_rows(columns):
+    # Mask only the newly derived field on an existing detector row.
+    joined = ("FROM main.missed_captures m LEFT JOIN predecessor.missed_captures p "
+              "USING(game_id,ply,detector_version)")
+    recovered = "p.game_id IS NOT NULL AND p.fen IS NULL"
+    retained = [f"CASE WHEN {recovered} THEN NULL ELSE m.{column} END" if column == '"fen"'
+                else f"m.{column}" for column in columns]
+    return f"SELECT {', '.join(retained)} {joined}"
+
+
+def recovered_capture_fens(db):
+    return {(game, ply, version): fen for game, ply, version, fen in db.execute("""
+        SELECT p.game_id,p.ply,p.detector_version,m.fen
+        FROM predecessor.missed_captures p
+        LEFT JOIN main.missed_captures m USING(game_id,ply,detector_version)
+        WHERE p.fen IS NULL
+    """)}
+
+
+def compare_database(before, after, schema, *, capture_fens=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
     require(identity(after) == expected, "Migration changed dataset or active Study identity")
@@ -311,17 +354,49 @@ def compare_database(before, after, schema):
         ).fetchall()
         transformed = (study_37_preservation(db, {name for name, in tables})
                        if predecessor["schema"] < 37 <= schema else set())
+        if predecessor["schema"] == 37 and schema >= 38:
+            for table in ("tactic_import_provenance", "captured_tactic_repairs"):
+                require(not db.execute(f"SELECT 1 FROM main.{table} LIMIT 1").fetchone(),
+                        f"Schema 38 migration unexpectedly populated {table}")
+        if predecessor["schema"] < 42 <= schema:
+            equal_rows(db, "SELECT a.id,c.played_move FROM predecessor.attempts a "
+                       "JOIN predecessor.cards c ON c.id=a.card_id "
+                       "WHERE c.kind='tactic' AND c.played_move IS NOT NULL "
+                       "AND json_type(CASE WHEN json_valid(a.result) THEN a.result END,'$.v1')='object'",
+                       "SELECT attempt,played_in_game FROM main.study_answer_archive", "study_answer_archive")
+        if predecessor["schema"] < 44 <= schema:
+            check_initial_line_membership(db)
         count = 0
         for (name,) in tables:
             table = '"' + name.replace('"', '""') + '"'
-            columns = ", ".join('"' + col[1].replace('"', '""') + '"'
-                                for col in db.execute(f"PRAGMA predecessor.table_info({table})"))
+            column_names = [col[1] for col in db.execute(f"PRAGMA predecessor.table_info({table})")]
+            quoted = ['"' + name.replace('"', '""') + '"' for name in column_names]
+            columns = ", ".join(quoted)
             old = f"SELECT {columns} FROM predecessor.{table}"
             if name in transformed:
                 count += db.execute(f"SELECT count(*) FROM ({old})").fetchone()[0]
                 continue
             new = f"SELECT {columns} FROM main.{table}"
             retained = old
+            if name == "attempts" and predecessor["schema"] < 42 <= schema and "issued_answers" in column_names:
+                selectors = [f"a.{column}" for column in quoted]
+                review_only = "AND a.assessment_kind='review' " if "assessment_kind" in column_names else ""
+                selectors[column_names.index("issued_answers")] = (
+                    "CASE WHEN a.id=(SELECT active FROM predecessor.study WHERE singleton=1) "
+                    "AND a.result IS NULL AND a.issued_answers IS NULL "
+                    f"{review_only}"
+                    "AND NOT EXISTS(SELECT 1 FROM predecessor.lichess_plays WHERE review=a.id) "
+                    "THEN (SELECT c.answers FROM predecessor.cards c WHERE c.id=a.card_id AND c.kind='tactic') "
+                    "ELSE a.issued_answers END"
+                )
+                retained = f"SELECT {', '.join(selectors)} FROM predecessor.attempts a"
+            if name == "opening_playback" and predecessor["schema"] < 39 <= schema:
+                retained = ("SELECT singleton, CASE speed WHEN 'normal' THEN 100 WHEN 'slow' THEN 500 "
+                            "WHEN 'very_slow' THEN 750 END FROM predecessor.opening_playback")
+                new = "SELECT singleton, delay_ms FROM main.opening_playback"
+            captures_recovered = name == "missed_captures" and predecessor["schema"] < 46 == schema
+            if captures_recovered:
+                new = preserved_capture_rows(quoted)
             if 23 <= predecessor["schema"] < 30 <= schema:
                 # Schema 30 adds only the exact full-line bindings and routes
                 # addressable by accepted Capture receipts.
@@ -340,6 +415,10 @@ def compare_database(before, after, schema):
                 if name in capture_rows:
                     retained = f"{old} UNION {capture_rows[name]}"
             equal_rows(db, retained, new, name)
+            if captures_recovered:
+                require(capture_fens is not None and recovered_capture_fens(db) == capture_fens
+                        and all(isinstance(fen, str) and fen for fen in capture_fens.values()),
+                        "Canonical capture FENs differ from the disposable migration")
             rows, = db.execute(f"SELECT count(*) FROM ({old})").fetchone()
             require(db.execute(f"SELECT count(*) FROM ({new})").fetchone()
                     == db.execute(f"SELECT count(*) FROM ({retained})").fetchone(),
@@ -452,22 +531,37 @@ def migrate(binary, database):
     command(binary, "migrate-games", database, timeout=120)
 
 
+def expected_capture_fens(binary, before, schema):
+    expected = migration_identity(before, schema)
+    with TemporaryDirectory(prefix="tl-", dir="/tmp") as directory:
+        reference = Path(directory).resolve() / "reference.sqlite3"
+        sqlite_backup(before, reference)
+        enable_wal(reference)
+        migrate(binary, reference)
+        require(identity(reference) == expected, "Capture verification migration changed dataset or Study identity")
+        with closing(read_db(reference)) as db:
+            db.execute("ATTACH DATABASE ? AS predecessor", (before.as_uri() + "?mode=ro",))
+            return recovered_capture_fens(db)
+
+
 def rehearse(installation, binary, schema, directory):
     before = directory / "before.sqlite3"
     trial = directory / "trial.sqlite3"
     rehearsal_backup(installation.database, before, trial.with_suffix(".uploads"))
+    capture_fens = expected_capture_fens(binary, before, schema) if identity(before)["schema"] < 46 == schema else None
     sqlite_backup(before, trial)
     enable_wal(trial)
     migrate(binary, trial)
-    result = compare_database(before, trial, schema)
+    result = compare_database(before, trial, schema, capture_fens=capture_fens)
     migrate(binary, trial)
-    require(compare_database(before, trial, schema) == result, "Repeated migration did not preserve the snapshot")
+    require(compare_database(before, trial, schema, capture_fens=capture_fens) == result,
+            "Repeated migration did not preserve the snapshot")
     expected = identity(trial)
     local_env = {key: value for key, value in os.environ.items()
                  if key not in ("TEMPO_LEAN_WEB_ORIGIN", "TEMPO_LEAN_WEB_TAILSCALE_LOGIN")}
-    with TemporaryFile(mode="w+") as output:
+    with TemporaryFile(mode="w+") as output, TemporaryFile() as diagnostics:
         with subprocess.Popen([binary, "serve", trial, "0", "--no-worker"],
-                              env=local_env, stdout=output, stderr=output) as server:
+                              env=local_env, stdout=output, stderr=diagnostics) as server:
             try:
                 def serving():
                     require(server.poll() is None, "Candidate failed to start on the disposable database")
@@ -484,17 +578,26 @@ def rehearse(installation, binary, schema, directory):
 
                 wait_for(serving, "Disposable startup did not verify health and retained Study", seconds=15)
             finally:
-                if server.poll() is None:
+                running = server.poll() is None
+                forced = False
+                if running:
                     server.terminate()
                     try:
                         server.wait(timeout=8)
                     except subprocess.TimeoutExpired:
+                        forced = True
                         server.kill()
                         server.wait(timeout=5)
+            require(running, "Disposable server exited before the rehearsal stop")
+            require(not forced, "Disposable server failed to stop within eight seconds")
+            require(server.returncode == 0, f"Disposable server stopped with exit status {server.returncode}")
+            diagnostics.seek(0)
+            panic = re.compile(rb"^thread '.*'(?: \([0-9]+\))? panicked at ")
+            require(not any(panic.match(line) for line in diagnostics), "Disposable server thread panicked")
     return result
 
 
-def restore(installation, saved, evidence, expected_uploads, upgraded_schema):
+def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *, capture_fens=None):
     database = regular_file(installation.state, installation.database.name)
     fd = os.open(database.with_suffix(".worker.lock"), os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "w") as lock:
@@ -509,7 +612,7 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema):
             # A failed atomic migration left the predecessor in place.
             return
         require(current["schema"] == upgraded_schema, "The stopped Lean database has an unexpected schema")
-        compare_database(saved, database, upgraded_schema)
+        compare_database(saved, database, upgraded_schema, capture_fens=capture_fens)
 
         uploads = database.with_suffix(".uploads")
         saved_uploads = saved.with_suffix(".uploads")
