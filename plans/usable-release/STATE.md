@@ -1,5 +1,29 @@
 # Tempo V2 usable release
 
+## Installed imported-game fork review
+
+Tempo Lean runs `31380aea677e978a48979cfaf4da40f34a329321` on schema 49
+with Core Components 0.2.8. Tree `ca277c6c276efc86363a2fc9470acbc893c8c1bd`
+matches the exact integration head `b120c8e1fb7880ebe86a3c524a47ca76e2d8c922`
+cleared by fresh GPT-6.2 Astra review.
+[Tempo #204](https://github.com/tempo-v2/tempo/pull/204),
+[hosted checks](https://github.com/tempo-v2/tempo/actions/runs/46886390778)
+and [release pin](https://github.com/tempo-v2/.planning/pull/254).
+
+Managed cutover preserved 487,728 rows across
+96 predecessor tables, the dataset, and
+opening run 336 at revision 16 in the
+prompt phase. The stopped schema 48 backup is
+`20261202T130515.859010Z-before-managed-cutover/tempo.sqlite3`. Independent readback verified the
+server, both workers, the private profile, and all 25 release artifacts.
+
+Installed Chromium opened Games Forks, applied Verified, and compared the
+recorded continuation with the verified fork without writes. The installed
+read returned 30,249 fork candidates across 7,569 games and 993 verified
+moves at verification time. Older imports lacking saved rating or clock
+tags stay in the Unknown category. A compatible reimport can enrich
+those entries through the existing Games intake.
+
 
 ## Installed repertoire names and move browsing
 
