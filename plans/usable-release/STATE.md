@@ -82,8 +82,8 @@ and release checks removed by `63b8a6f` need separate dispositions. The exact
 packaged schema-37 repair recovery and schema-44 prepared-order recovery passed.
 Under handshake saturation, the real tactic companion sometimes delivered
 generic unavailable to Capture where its contract calls for typed Busy.
-The repair is reserved to the worker listener, the client transport and the
-real-consumer regression. The assembly records the subsequent verified schema-51 installation.
+The worker listener, client transport and real-consumer regression were
+reserved during intake. #213 subsequently delivered the correction in #216. The assembly records the subsequent verified schema-51 installation.
 
 Local inventory found 496 worktree registrations across eleven Git common
 stores, of which 257 were present and 239 were prunable. No interrupted Git
