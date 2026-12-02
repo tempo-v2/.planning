@@ -1,17 +1,20 @@
 # Tempo V2 usable release
 
-## Qualified schema-54 stabilization
+## Installed schema-54 stabilization
 
-Tempo main `cc663b0ee861e79b1b95f44b2a0189803aae383f` and tree `db4f2b9dfc080ce38b2a832c97591624c8ba1ee7` are staged for the
-managed install with Core Components 0.2.9. The current
-installation remains `470e3dc8a403d31712f6458884af8f8a8d509a68`, schema 51.
+Tempo Lean runs `cc663b0ee861e79b1b95f44b2a0189803aae383f` on schema 54, tree
+`db4f2b9dfc080ce38b2a832c97591624c8ba1ee7`, with Core Components 0.2.9. The [current assembly](current-assembly.json)
+records the installed server, workers, both lockfiles, Core archive and served assets.
 
-The local rehearsal verified the 25 sealed artifacts and both lockfiles,
-migrated a consistent copy of the installed database, compared
-535,834 rows across 106 predecessor
-tables and retained an empty active Study address. The disposable server started and stopped
-cleanly. The current [local verification change](https://github.com/tempo-v2/tempo/pull/227) removes
-automated browser and archived replay harnesses. Browser checks are manual.
+Managed cutover preserved 535,834 rows across
+106 predecessor tables and retained an empty active Study address.
+Live readback confirmed health, the registered server and workers, served
+assets, the original dataset, and the read-only Study, Games and Tactics routes.
+
+The verified stopped recovery database is
+`20261202T215148.087797Z-before-managed-cutover/tempo.sqlite3` with SHA-256
+`65fa6d402533b46b70fd0023cda95b7d8306ba91fe0bafc9355e7523a9b10da3`. Both most recent recovery backups passed SQLite
+integrity and foreign-key checks.
 
 ## Local verification
 
