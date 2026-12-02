@@ -1,6 +1,7 @@
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, closing, redirect_stdout
 from dataclasses import replace
 import fcntl
+import io
 import json
 import os
 from pathlib import Path
@@ -40,6 +41,151 @@ class ManagedLeanTest(unittest.TestCase):
         self.identity = {"schema": 28, "dataset": "retained", "active": 12}
         self.publication = ("b" * 40, b'{"candidate": null}')
         self.study_readback = {"retained_attempt": 12, "observed_active_attempt": 12}
+
+    def reviewed_source(self):
+        source = self.workspace / "source"
+        (source / "ui/vendor").mkdir(parents=True)
+        (source / "Cargo.lock").write_bytes(b"reviewed Rust lock")
+        (source / "ui/package-lock.json").write_text(json.dumps({
+            "packages": {"node_modules/@tempo-v2/core-components": {"version": "0.2.9"}}
+        }))
+        (source / "ui/vendor/tempo-v2-core-components-0.2.9.tgz").write_bytes(b"reviewed Core bytes")
+        manifest = source / "plans/usable-release/current-assembly.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text('{"published":true}\n')
+
+        def git(*args):
+            return subprocess.check_output(["git", "-C", source, *args], text=True, timeout=10).strip()
+
+        git("init", "--quiet", "--template=")
+        git("add", ".")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+            "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Reviewed stage inputs")
+        (self.installation.state / "releases").mkdir()
+        return source, git("rev-parse", "HEAD"), git("rev-parse", "HEAD^{tree}")
+
+    def fixture_build(self, source, target, *, release):
+        output = target / "release"
+        output.mkdir(parents=True)
+        self.assertTrue(release)
+        for name in ("tempo", "tempo-tactic-worker"):
+            binary = output / name
+            binary.write_bytes(b"first build")
+            binary.chmod(0o700)
+        for name in ("index.html", "private.html", "assets/app.js", "assets/app.css"):
+            asset = source / "ui/dist" / name
+            asset.parent.mkdir(parents=True, exist_ok=True)
+            asset.write_bytes(b"first build asset")
+        return output
+
+    def test_stage_rejects_inputs_that_differ_from_reviewed_git_before_build(self):
+        source, commit, tree = self.reviewed_source()
+        release = self.installation.release(commit)
+        command = host.command
+
+        def alter_archive(*args, **kwargs):
+            result = command(*args, **kwargs)
+            if args[0] == "tar":
+                (release / changed).write_bytes(b"unreviewed input")
+            return result
+
+        for changed in ("Cargo.lock", "ui/package-lock.json", "ui/vendor/tempo-v2-core-components-0.2.9.tgz"):
+            with self.subTest(input=changed), patch.object(manage, "remote_main", return_value=commit), \
+                 patch.object(host, "command", side_effect=alter_archive), \
+                 patch.object(manage, "build", side_effect=self.fixture_build) as build, redirect_stdout(io.StringIO()):
+                with self.assertRaisesRegex(ValueError, "Staged file differs"):
+                    manage.stage(self.installation, source, commit, tree, self.workspace)
+                build.assert_not_called()
+                self.assertFalse(release.exists())
+                self.assertFalse((self.installation.state / f"staged-{commit}.json").exists())
+
+    def test_stage_uses_reviewed_commit_instead_of_local_replacement(self):
+        source, commit, tree = self.reviewed_source()
+        (source / "Cargo.lock").write_bytes(b"replacement Git object")
+        manifest = source / "plans/usable-release/current-assembly.json"
+        manifest.write_text('{"published":false}\n')
+
+        def git(*args):
+            return subprocess.check_output(["git", "-C", source, *args], text=True, timeout=10).strip()
+
+        git("add", ".")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+            "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Unreviewed replacement")
+        git("replace", commit, git("rev-parse", "HEAD"))
+        with patch.object(manage, "remote_main", return_value=commit), \
+             patch.object(manage, "build", side_effect=self.fixture_build) as build, redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(ValueError, "Source differs from the reviewed tree"):
+                manage.stage(self.installation, source, commit, git("rev-parse", "HEAD^{tree}"), self.workspace)
+            build.assert_not_called()
+            manage.stage(self.installation, source, commit, tree, self.workspace)
+            self.assertEqual((self.installation.release(commit) / "Cargo.lock").read_bytes(), b"reviewed Rust lock")
+
+        git("remote", "add", "origin", manage.PLANNING_REMOTE)
+        git("checkout", "--quiet", "--detach", commit)
+        with patch.object(manage, "remote_main", return_value=commit), patch.object(manage, "MANIFEST", manifest):
+            with self.assertRaisesRegex(ValueError, "Use a clean published Planning checkout"):
+                manage.published_planning()
+            git("--no-replace-objects", "reset", "--quiet", "--hard", commit)
+            self.assertEqual(manage.published_planning(), (commit, b'{"published":true}\n'))
+
+    def test_stage_rehearse_and_qualify_reject_substitute_for_first_build(self):
+        source, commit, tree = self.reviewed_source()
+        release = self.installation.release(commit)
+        seal = self.installation.state / f"staged-{commit}.json"
+        review = self.workspace / "review.json"
+        review.write_text(json.dumps({edge: {"status": "not_applicable", "reason": "Independent edge"}
+                                      for edge in manage.HISTORICAL_EDGES}))
+        with patch.object(manage, "remote_main", return_value=commit), \
+             patch.object(manage, "build", side_effect=self.fixture_build) as build, \
+             patch.object(host, "rehearse", return_value={"predecessor_rows": 2}) as rehearse, \
+             patch.object(manage, "merged_tree_run") as hosted, redirect_stdout(io.StringIO()):
+            manage.stage(self.installation, source, commit, tree, self.workspace)
+            manage.stage(self.installation, source, commit, tree, self.workspace)
+            manage.rehearse_staged(self.installation, commit, tree, 51)
+            build.assert_called_once()
+            rehearse.assert_called_once()
+            original_seal = seal.read_bytes()
+            seal.unlink()
+            with self.assertRaisesRegex(ValueError, "Missing first-build seal"):
+                manage.stage(self.installation, source, commit, tree, self.workspace)
+            self.assertFalse(seal.exists())
+            seal.write_bytes(original_seal)
+
+            binary = release / "bin/tempo"
+            binary.write_bytes(b"self-consistent substitute")
+            artifact_file = release / "artifact-hashes.json"
+            artifacts = json.loads(artifact_file.read_bytes())
+            artifacts["bin/tempo"] = host.sha256(binary)
+            host.write_json(artifact_file, artifacts)
+            for operation, args in (
+                (manage.stage, (self.installation, source, commit, tree, self.workspace)),
+                (manage.rehearse_staged, (self.installation, commit, tree, 51)),
+                (manage.qualify_staged, (self.installation, source, commit, tree, 51,
+                                         self.workspace / "stockfish", self.workspace, review)),
+            ):
+                with self.subTest(operation=operation.__name__), self.assertRaisesRegex(ValueError, "Staged artifact manifest differs"):
+                    operation(*args)
+            build.assert_called_once()
+            rehearse.assert_called_once()
+            hosted.assert_not_called()
+            self.assertEqual(seal.read_bytes(), original_seal)
+
+    def test_pending_activation_requires_manifest_and_first_build_seal_to_agree(self):
+        source, commit, tree = self.reviewed_source()
+        with patch.object(manage, "remote_main", return_value=commit), \
+             patch.object(manage, "build", side_effect=self.fixture_build), redirect_stdout(io.StringIO()):
+            manage.stage(self.installation, source, commit, tree, self.workspace)
+        seal = manage.read_stage_seal(self.installation, commit, tree)
+        candidate = {**seal, "sqlite_schema": 51, "artifacts": {**seal["artifacts"], "bin/tempo": "f" * 64}}
+        manifest = {"profile": "lean", "installed": {}, "candidate": candidate}
+        receipt = {**self.receipt, "service": host.SERVER, "database": str(self.installation.database)}
+        with patch.object(manage, "verify_installed_identity"), \
+             patch.object(manage.Release, "installed", return_value=Mock()), \
+             patch.object(manage, "verify_candidate", return_value=candidate), \
+             patch.object(manage, "verify_qualification") as proof:
+            with self.assertRaisesRegex(ValueError, "Published candidate differs from its first-build seal"):
+                manage.read_selection(self.installation, manifest, receipt)
+            proof.assert_not_called()
 
     def test_qualification_rejects_games_edge_without_current_consumer(self):
         review = self.workspace / "review.json"
