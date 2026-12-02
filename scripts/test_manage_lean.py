@@ -184,6 +184,53 @@ while True:
         self.assertEqual((status["phase"], status["schema"]), ("verified", 42))
         self.assertEqual(json.loads((backup / "repair-reply.json").read_bytes())[0]["corrected"], "target")
 
+    def test_managed_mate_reversal_uses_its_exact_manifest_and_stopped_backup(self):
+        with ExitStack() as stack:
+            manifest, mocked, workflow = self.repair_mocks(stack, schema=51)
+            expected = dict(dataset=self.identity["dataset"], source_schema=50,
+                            apply_schema=51, complete=False, entries=[{"incident_attempt": 1903}])
+            host.write_json(manifest, expected)
+
+            def command(*args, **kwargs):
+                nonlocal applied
+                if args[3] == "dry-run-mate-reversal":
+                    return SimpleNamespace(stdout=json.dumps({**expected, "complete": applied}))
+                self.assertEqual(args[:4], (self.old / "bin/tempo", "repair-captured-puzzles",
+                                            self.installation.database, "apply"))
+                self.assertEqual(json.loads(args[4].read_bytes()), expected)
+                applied = True
+                return SimpleNamespace(returncode=0, stdout="[]", stderr="")
+
+            applied = False
+            mocked["command"].side_effect = command
+            manage.repair_captured_puzzles(self.installation, manifest, mate_reversal=True)
+            self.assertEqual([entry[0] for entry in workflow.mock_calls],
+                             ["command", "stop", "sqlite_backup", "compare_database", "backup_uploads",
+                              "command", "command", "boot", "readiness"])
+            manage.repair_captured_puzzles(self.installation, manifest, mate_reversal=True)
+            mocked["stop"].assert_called_once()
+            mocked["sqlite_backup"].assert_called_once()
+        backup, = (self.installation.state / "backups").iterdir()
+        self.assertEqual(json.loads((backup / "repair-manifest.json").read_bytes()), expected)
+        self.assertEqual(json.loads((backup / "repair-status.json").read_bytes())["phase"], "verified")
+
+    def test_managed_mate_reversal_rejects_other_schema_or_manifest_before_stop(self):
+        with ExitStack() as stack:
+            manifest, mocked, _ = self.repair_mocks(stack, schema=50)
+            with self.assertRaisesRegex(ValueError, "Activate the qualified Capture repair release"):
+                manage.repair_captured_puzzles(self.installation, manifest, mate_reversal=True)
+            mocked["command"].assert_not_called()
+            mocked["stop"].assert_not_called()
+
+        with ExitStack() as stack:
+            manifest, mocked, _ = self.repair_mocks(stack, schema=51)
+            mocked["command"].return_value = SimpleNamespace(
+                stdout='{"complete":false,"apply_schema":51,"entries":[{"incident_attempt":1903}]}')
+            with self.assertRaisesRegex(ValueError, "Capture repair state changed"):
+                manage.repair_captured_puzzles(self.installation, manifest, mate_reversal=True)
+            mocked["stop"].assert_not_called()
+            mocked["sqlite_backup"].assert_not_called()
+
     def test_failed_capture_repair_delivery_preserves_possible_commits_and_restarts(self):
         with ExitStack() as stack:
             manifest, mocked, workflow = self.repair_mocks(stack)

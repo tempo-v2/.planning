@@ -583,7 +583,7 @@ def start(installation):
     print(f"Restarted verified Tempo Lean {installed.commit} on schema {installed.schema}")
 
 
-def repair_captured_puzzles(installation, manifest):
+def repair_captured_puzzles(installation, manifest, *, mate_reversal=False):
     """Apply an explicitly selected repair using the registered writer and a stopped backup."""
     require(not any(os.environ.get(key) for key in ("TEMPO_DB", "TEMPO_PORT", "TEMPO_SOURCE")),
             "Managed Capture repair accepts only the registered database")
@@ -600,8 +600,10 @@ def repair_captured_puzzles(installation, manifest):
     receipt_bytes = read_installed_receipt(installation)
     receipt = json.loads(receipt_bytes)
     installed, candidate = read_selection(installation, json.loads(publication[1]), receipt)
-    require(candidate is None and installed.schema in (38, 39, 40, 41, 42, 43),
+    repair_schemas = (51,) if mate_reversal else (38, 39, 40, 41, 42, 43)
+    require(candidate is None and installed.schema in repair_schemas,
             "Activate the qualified Capture repair release with make start first")
+    dry_run_mode = "dry-run-mate-reversal" if mate_reversal else "dry-run"
     release = installation.release(installed.commit)
     records = host.registrations(installation, release)
     host.verify_registered_profile(records, receipt)
@@ -611,7 +613,8 @@ def repair_captured_puzzles(installation, manifest):
     binary = release / "bin/tempo"
 
     def dry_run():
-        current = json.loads(host.command(binary, "repair-captured-puzzles", database, "dry-run", timeout=10).stdout)
+        current = json.loads(host.command(binary, "repair-captured-puzzles", database, dry_run_mode,
+                                          timeout=10).stdout)
         require(isinstance(current, dict) and type(current.get("complete")) is bool,
                 "The installed Capture repair command did not return a valid dry-run status")
         return current
@@ -747,8 +750,8 @@ def main():
     qualification.add_argument("schema", type=int)
     qualification.add_argument("stockfish", type=Path)
     qualification.add_argument("--historical-review", type=Path, required=True)
-    repair = commands.add_parser("repair-captured-puzzles")
-    repair.add_argument("manifest", type=Path)
+    for operation in ("repair-captured-puzzles", "repair-capture-mate-reversal"):
+        commands.add_parser(operation).add_argument("manifest", type=Path)
     options = parser.parse_args()
     workspace = Path.cwd().resolve()
     installation = host.Installation(Path.home() / "Library/Application Support/Tempo Lean",
@@ -769,8 +772,9 @@ def main():
                                                 options.schema, options.stockfish.resolve(strict=True), workspace,
                                                 options.historical_review),
                                  indent=2))
-            elif options.operation == "repair-captured-puzzles":
-                repair_captured_puzzles(installation, options.manifest)
+            elif options.operation in ("repair-captured-puzzles", "repair-capture-mate-reversal"):
+                repair_captured_puzzles(installation, options.manifest,
+                                        mate_reversal=options.operation == "repair-capture-mate-reversal")
             else:
                 stage(installation, options.source, options.commit, options.tree, workspace)
 
