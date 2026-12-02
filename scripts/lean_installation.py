@@ -321,6 +321,21 @@ def check_initial_line_membership(db):
     require(invalid is None, "Schema 44 indexed a reply outside the saved line's repertoire or color")
 
 
+def preserved_capture_rows(db, columns):
+    # Chess verifies the canonical archived position and played move in the
+    # migration. Verify that the migration only filled missing FENs in the
+    # original detector rows. Compare every other predecessor value exactly.
+    joined = ("FROM main.missed_captures m LEFT JOIN predecessor.missed_captures p "
+              "USING(game_id,ply,detector_version)")
+    recovered = "p.game_id IS NOT NULL AND p.fen IS NULL"
+    for (fen,) in db.execute(f"SELECT m.fen {joined} WHERE {recovered}"):
+        require(isinstance(fen, str) and re.fullmatch(r"\S+ [wb] \S+ \S+ (?:0|[1-9][0-9]*) [1-9][0-9]*", fen),
+                "Schema 46 did not fill a missing capture FEN with a complete position")
+    retained = [f"CASE WHEN {recovered} THEN NULL ELSE m.{column} END" if column == '"fen"'
+                else f"m.{column}" for column in columns]
+    return f"SELECT {', '.join(retained)} {joined}"
+
+
 def compare_database(before, after, schema):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
@@ -375,6 +390,8 @@ def compare_database(before, after, schema):
                 retained = ("SELECT singleton, CASE speed WHEN 'normal' THEN 100 WHEN 'slow' THEN 500 "
                             "WHEN 'very_slow' THEN 750 END FROM predecessor.opening_playback")
                 new = "SELECT singleton, delay_ms FROM main.opening_playback"
+            if name == "missed_captures" and predecessor["schema"] < 46 <= schema:
+                new = preserved_capture_rows(db, quoted)
             if 23 <= predecessor["schema"] < 30 <= schema:
                 # Schema 30 adds only the exact full-line bindings and routes
                 # addressable by accepted Capture receipts.
