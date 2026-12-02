@@ -791,6 +791,10 @@ still be played legally. A reply supported by an unaffected route stays active
 with its existing Learning schedule and obtains a surviving context if its
 previous context was severed. The old routes and accepted Study history remain
 available as retained identities. A separate repertoire keeps its own response.
+When the chosen move was held by an earlier migration, explicit replacement
+can publish that exact version under the current repertoire generation. The
+historical hold stays with the archived payload. Ordinary add, route edit and
+import continue to enforce the current reply and their existing conflict rules.
 
 Replacement plans come from one addressed authored snapshot. Use at most 2,000
 routes, 100,000 aggregate route plies, 4 MiB of route payloads and
