@@ -900,6 +900,11 @@ Omit the snapshot for `opening-editor`. The predecessor must be a verified
 managed package with the affected protocol. For a selected edge the command
 runs the original harness and records its passing output and input digests.
 Unresolved applicability and missing evidence block qualification.
+`test_lean_schema37.py` exercises the older schema-36-to-37 comparator and
+requires the exact binaries in `TEMPO_SCHEMA36_BINARY` and
+`TEMPO_SCHEMA37_BINARY` when maintaining that historical edge. The current
+candidate's schema-37 mounted repair mode and installed-predecessor rehearsal
+are mandatory release checks.
 
 Use the retained schema-44 package `b1151743d6079c637b731621a20d564414af8236`
 and schema-37 package `e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e` in the

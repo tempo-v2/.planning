@@ -18,8 +18,8 @@ import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from check_lean_release import MANIFEST, artifact_inventory, regular_file, require, verify_artifacts
-from check_lean_release import (HISTORICAL_EDGES, HISTORICAL_PINS, QUALIFICATION_MARKER, QUALIFICATION_SUITES,
-                                qualification_identity, verify_candidate, verify_installed_identity,
+from check_lean_release import (HISTORICAL_EDGES, HISTORICAL_PINS, QUALIFICATION_MARKER,
+                                qualification_identity, qualification_suites, verify_candidate, verify_installed_identity,
                                 verify_qualification)
 import lean_installation as host
 
@@ -394,7 +394,7 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
     with NamedTemporaryFile(prefix="qualification-", suffix=".log", dir=path, delete=False) as output:
         print(f"Staged qualification log {output.name}", file=sys.stderr, flush=True)
         planning = Path(__file__).resolve().parent
-        for suite in QUALIFICATION_SUITES:
+        for suite in qualification_suites():
             with open(output.name, "rb") as log:
                 log.seek(0, os.SEEK_END)
                 run_qualification([sys.executable, "-m", "unittest", "discover", "-s", planning, "-p", suite],

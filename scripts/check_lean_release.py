@@ -112,8 +112,16 @@ QUALIFICATION_MARKER = b"Managed Lean qualification passed."
 HISTORICAL_PINS = ("b1151743d6079c637b731621a20d564414af8236", "e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e")
 HISTORICAL_EDGES = {"intake-schema28", "games-retained", "gaps-retained", "opening-editor"}
 
-QUALIFICATION_SUITES = ("test_check_lean_release.py", "test_manage_lean.py", "test_lean*.py")
+QUALIFICATION_SUITES = ("test_check_lean_release.py", "test_manage_lean.py")
 QUALIFICATION_SCRIPTS = ("check_lean_release.py", "lean_installation.py", "manage_lean.py")
+
+
+def qualification_suites():
+    scripts = Path(__file__).resolve().parent
+    # The separate rehearsal module is part of the gate when the shutdown
+    # change has been integrated. test_lean_schema37 is a historical pair.
+    rehearsal = "test_lean_rehearsal.py"
+    return (*QUALIFICATION_SUITES, rehearsal) if (scripts / rehearsal).is_file() else QUALIFICATION_SUITES
 
 
 def qualification_identity(candidate):
@@ -121,7 +129,7 @@ def qualification_identity(candidate):
         "commit", "reviewed_tree", "sqlite_schema", "predecessor", "artifacts", "inputs")}
     scripts = Path(__file__).resolve().parent
     sources = [scripts / name for name in QUALIFICATION_SCRIPTS]
-    sources.extend(file for pattern in QUALIFICATION_SUITES for file in scripts.glob(pattern))
+    sources.extend(scripts / name for name in qualification_suites())
     identity["planning_scripts"] = {
         source.name: hashlib.sha256(source.read_bytes()).hexdigest() for source in sources
     }
