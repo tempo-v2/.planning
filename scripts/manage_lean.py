@@ -22,7 +22,7 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 from check_lean_release import (MANIFEST, artifact_inventory, regular_file, require, verify_artifact_bytes,
                                 verify_artifacts)
 from check_lean_release import (HISTORICAL_EDGES, HISTORICAL_PACKAGES,
-                                QUALIFICATION_MARKER, QUALIFICATION_SCOPE, qualification_identity,
+                                QUALIFICATION_SCOPE, qualification_footer, qualification_identity,
                                 verify_candidate, verify_historical_package, verify_installed_identity,
                                 verify_qualification)
 import lean_installation as host
@@ -418,6 +418,10 @@ def run_qualification(args, output, env, cwd, timeout):
 def historical_checks(review, installation, staged, output, env):
     candidate = staged / "bin/tempo"
     evidence = {}
+    if any(review.get(edge, {}).get("status") == "run" for edge in ("opening-editor", "gaps-retained")):
+        run_qualification(["npm", "--prefix", "tools", "ci"], output, env, staged, timeout=240)
+        run_qualification(["node", "tools/node_modules/playwright-core/cli.js", "install",
+                           "--only-shell", "chromium"], output, env, staged, timeout=240)
     for edge, decision in sorted(review.items()):
         reason = decision["reason"]
         if decision["status"] == "not_applicable":
@@ -456,7 +460,7 @@ def historical_checks(review, installation, staged, output, env):
     return evidence
 
 
-def qualify_staged(installation, source, commit, tree, schema, stockfish=None, review_file=None):
+def qualify_staged(installation, source, commit, tree, schema, review_file=None):
     """Rehearse the sealed package and any explicitly selected historical cases."""
     review = {} if review_file is None else json.loads(review_file.read_bytes())
     require(isinstance(review, dict) and review.keys() <= HISTORICAL_EDGES.keys(),
@@ -483,19 +487,13 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish=None, r
     rehearsal = rehearse_staged(installation, commit, tree, schema)
     record = {**seal, "sqlite_schema": schema, "predecessor": installed["commit"]}
     release = Release.candidate(record)
-    stockfish_hash = host.sha256(stockfish) if stockfish is not None else None
     env = {**os.environ, "PYTHONOPTIMIZE": "", "PYTHONDONTWRITEBYTECODE": "1"}
-    env.pop("TEMPO_QUALIFY_STOCKFISH", None)
-    if stockfish is not None:
-        env["TEMPO_QUALIFY_STOCKFISH"] = str(stockfish)
     with NamedTemporaryFile(prefix="qualification-", suffix=".log", dir=path, delete=False) as output:
         print(f"Staged qualification log {output.name}", file=sys.stderr, flush=True)
         output.write((json.dumps(rehearsal, sort_keys=True) + "\n").encode())
         output.flush()
         historical = historical_checks(review, installation, path, output, env)
-        if stockfish is not None:
-            require(host.sha256(stockfish) == stockfish_hash, "Stockfish changed during qualification")
-        output.write(QUALIFICATION_MARKER + b"\n")
+        output.write(qualification_footer(historical))
         output.flush()
         require(read_stage_seal(installation, commit, tree) == seal,
                 "First-build seal changed during qualification")
@@ -508,8 +506,6 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish=None, r
                  "scope": QUALIFICATION_SCOPE,
                  "historical_review": historical,
                  "preservation": rehearsal["preservation"]}
-        if stockfish_hash is not None:
-            proof["stockfish_sha256"] = stockfish_hash
         os.replace(output.name, path / "qualification.log")
         host.write_json(path / "qualification.json", proof)
     verify_qualification({**record, "qualification": proof}, path)
@@ -831,7 +827,6 @@ def main():
     qualification.add_argument("commit")
     qualification.add_argument("tree")
     qualification.add_argument("schema", type=int)
-    qualification.add_argument("stockfish", type=Path, nargs="?", help="Engine for a selected historical case")
     qualification.add_argument("--historical-review", type=Path, help="Only the historical edges to exercise")
     for operation in ("repair-captured-puzzles", "repair-capture-mate-reversal"):
         commands.add_parser(operation).add_argument("manifest", type=Path)
@@ -852,9 +847,7 @@ def main():
                 print(json.dumps(rehearse_staged(installation, options.commit, options.tree, options.schema), indent=2))
             elif options.operation == "qualify":
                 print(json.dumps(qualify_staged(installation, options.source, options.commit, options.tree,
-                                                options.schema,
-                                                options.stockfish.resolve(strict=True) if options.stockfish else None,
-                                                options.historical_review),
+                                                options.schema, options.historical_review),
                                  indent=2))
             elif options.operation in ("repair-captured-puzzles", "repair-capture-mate-reversal"):
                 repair_captured_puzzles(installation, options.manifest,

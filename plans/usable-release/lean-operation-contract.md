@@ -748,9 +748,10 @@ Existing checks for this contract include:
 | `src/queue_store.rs`: `opening_daily_preparation_and_selection_cannot_read_study_state` and `again_saves_only_the_failed_target_and_selects_no_unrelated_work` | Deny Study reads through actual preparation/selection and prohibit speculative filler during Again. |
 | `tools/qualify_opening_line.cjs` | Exercise the browser against the application, including source-independent presentation and zero retired source/authoring reads. |
 
-The Rust checks run under `cargo test --locked --workspace` in `tools/check.sh`.
-Run the opening Study journeys locally against the reviewed checkout. Run the
-full private listener variant on a dedicated local fixture host with port 41824 free.
+Use `tools/check.sh` for routine type checking and `tools/check.sh boundary`
+before merging. Run affected Rust tests by name and
+select the relevant opening Study journeys against the reviewed checkout.
+Use a local fixture host with port 41824 free for real private-listener journeys.
 These checks cover the current Lean consumer; the historical seven-package
 scaffold dependency checker is not proof of this boundary.
 

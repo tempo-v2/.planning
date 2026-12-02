@@ -15,6 +15,7 @@ import unittest
 from unittest.mock import Mock, call, patch
 
 import lean_installation as host
+import check_lean_release
 import manage_lean as manage
 
 
@@ -205,7 +206,7 @@ class ManagedLeanTest(unittest.TestCase):
                 (manage.stage, (self.installation, source, commit, tree, self.workspace)),
                 (manage.rehearse_staged, (self.installation, commit, tree, 51)),
                 (manage.qualify_staged, (self.installation, source, commit, tree, 51,
-                                         None, review)),
+                                         review)),
             ):
                 with self.subTest(operation=operation.__name__), self.assertRaisesRegex(ValueError, "Staged artifact manifest differs"):
                     operation(*args)
@@ -245,6 +246,25 @@ class ManagedLeanTest(unittest.TestCase):
         self.assertEqual(proof["preservation"], preservation)
         self.assertEqual(proof["historical_review"], {})
         self.assertEqual(proof["scope"], manage.QUALIFICATION_SCOPE)
+
+    def test_selected_browser_replay_provisions_tools_before_running(self):
+        review = {"opening-editor": {"status": "run", "predecessor": check_lean_release.SCHEMA_49,
+                                     "reason": "Changed the retained editor"}}
+        predecessor = self.workspace / "old-tempo"
+        with NamedTemporaryFile() as output, \
+             patch.object(manage, "verify_historical_package", return_value=predecessor), \
+             patch.object(manage, "run_qualification") as runner:
+            def run(args, sink, env, cwd, timeout):
+                if args[1] == "tools/qualify_opening_line.cjs":
+                    sink.write(b"PASS desktop: predecessor edit accepted with lost delivery\n"
+                               b"PASS desktop: predecessor edit not delivered\n")
+                    sink.flush()
+            runner.side_effect = run
+            results = manage.historical_checks(review, self.installation, self.workspace, output, {})
+        self.assertEqual([call.args[0][:2] for call in runner.call_args_list],
+                         [["npm", "--prefix"], ["node", "tools/node_modules/playwright-core/cli.js"],
+                          ["node", "tools/qualify_opening_line.cjs"]])
+        self.assertEqual(results["opening-editor"]["status"], "passed")
 
     def test_qualification_rejects_games_edge_without_current_consumer(self):
         review = self.workspace / "review.json"

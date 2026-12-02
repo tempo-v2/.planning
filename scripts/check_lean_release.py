@@ -187,8 +187,7 @@ def verify_historical_package(release, commit):
     verify_artifact_bytes(release, hashes)
     return regular_file(release, "bin/tempo")
 
-QUALIFICATION_SCRIPTS = ("check_lean_release.py", "lean_installation.py", "manage_lean.py",
-                         "check_pr_architecture.py", "check_guidance_identity.py")
+QUALIFICATION_SCRIPTS = ("check_lean_release.py", "lean_installation.py", "manage_lean.py")
 
 
 def qualification_identity(candidate):
@@ -206,10 +205,6 @@ def qualification_identity(candidate):
 def validate_qualification_proof(proof):
     require(proof.get("verification") == "local", "Qualification requires a local run")
     require(proof.get("scope") == QUALIFICATION_SCOPE, "Qualification requires the managed rehearsal scope")
-    if "stockfish_sha256" in proof:
-        require(isinstance(proof["stockfish_sha256"], str)
-                and re.fullmatch(r"[0-9a-f]{64}", proof["stockfish_sha256"]),
-                "Qualification requires a valid supplied Stockfish digest")
     preservation = proof.get("preservation", {})
     require(all(type(preservation.get(key)) is int and preservation[key] >= 0
                 for key in ("predecessor_tables", "predecessor_rows")),
@@ -233,6 +228,11 @@ def validate_qualification_proof(proof):
 
 
 
+def qualification_footer(historical):
+    summary = {"historical_review": historical}
+    return json.dumps(summary, sort_keys=True).encode() + b"\n" + QUALIFICATION_MARKER + b"\n"
+
+
 def verify_qualification(candidate, release):
     require("qualification" in candidate, "Candidate is missing staged qualification evidence")
     proof = candidate["qualification"]
@@ -249,6 +249,10 @@ def verify_qualification(candidate, release):
         require(output.tell() >= len(QUALIFICATION_MARKER) + 1, "Qualification output is missing")
         output.seek(-len(QUALIFICATION_MARKER) - 1, os.SEEK_END)
         require(output.read() == QUALIFICATION_MARKER + b"\n", "Qualification completion is missing")
+        footer = qualification_footer(proof["historical_review"])
+        require(output.tell() >= len(footer), "Qualification historical summary is missing")
+        output.seek(-len(footer), os.SEEK_END)
+        require(output.read() == footer, "Qualification historical summary differs from its receipt")
         output.seek(0)
         rehearsal = json.loads(output.readline())
         require(rehearsal == {"commit": candidate["commit"], "reviewed_tree": candidate["reviewed_tree"],

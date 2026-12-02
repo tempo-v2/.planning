@@ -11,7 +11,7 @@ import check_lean_release
 
 from check_lean_release import (BINARIES, ENTRY_ASSETS, HISTORICAL_PACKAGES,
                                 HistoricalPackage, SCHEMA_49, inventory_sha256, verify_historical_package,
-                                MANIFEST, QUALIFICATION_MARKER, QUALIFICATION_SCOPE,
+                                MANIFEST, QUALIFICATION_SCOPE, qualification_footer,
                                 qualification_identity, verify_candidate, verify_qualification)
 
 
@@ -84,8 +84,10 @@ class LeanReleaseTest(unittest.TestCase):
                 with self.assertRaisesRegex(FileNotFoundError, "lean_installation.py"):
                     qualification_identity(manifest["candidate"])
                 (scripts / "lean_installation.py").write_bytes(b"rehearsal suite")
-                self.assertIn("lean_installation.py",
-                              qualification_identity(manifest["candidate"])["planning_scripts"])
+                identity = qualification_identity(manifest["candidate"])
+                self.assertIn("lean_installation.py", identity["planning_scripts"])
+                (scripts / "check_guidance_identity.py").write_bytes(b"unrelated review tool")
+                self.assertEqual(qualification_identity(manifest["candidate"]), identity)
 
     def test_qualification_requires_passing_output_for_exact_package(self):
         with staged_release() as (manifest, _, release, _, _):
@@ -97,7 +99,8 @@ class LeanReleaseTest(unittest.TestCase):
             preservation = {"predecessor_tables": 1, "predecessor_rows": 2}
             rehearsal = {"commit": candidate["commit"], "reviewed_tree": candidate["reviewed_tree"],
                          "schema": candidate["sqlite_schema"], "preservation": preservation}
-            completed = json.dumps(rehearsal).encode() + b"\n" + QUALIFICATION_MARKER + b"\n"
+            rehearsal_line = json.dumps(rehearsal).encode() + b"\n"
+            completed = rehearsal_line + qualification_footer({})
             for output in (b"", b"Stopped before completion\n", completed):
                 log.write_bytes(output)
                 proof = {"identity": qualification_identity(candidate),
@@ -130,9 +133,16 @@ class LeanReleaseTest(unittest.TestCase):
             selected = {"status": "passed", "reason": "Verify changed old journal path",
                         "predecessor": SCHEMA_49, "binary_sha256": package.binary_sha256,
                         "inventory_sha256": package.inventory_sha256, "snapshot_sha256": "f" * 64}
+            unlogged = {**proof, "historical_review": {"gaps-retained": selected}}
+            report.write_text(json.dumps(unlogged))
+            with self.assertRaisesRegex(ValueError, "historical summary"):
+                verify_qualification({**candidate, "qualification": unlogged}, release)
+            historical_log = rehearsal_line + b"Actual historical completion output\n" + qualification_footer({"gaps-retained": selected})
+            log.write_bytes(historical_log)
             for entry in (selected, {**selected, "inventory_sha256": "a" * 64}):
                 review = {**proof["historical_review"], "gaps-retained": entry}
-                evidenced = {**proof, "historical_review": review}
+                evidenced = {**proof, "historical_review": review,
+                             "log_sha256": hashlib.sha256(historical_log).hexdigest()}
                 report.write_text(json.dumps(evidenced))
                 if entry == selected:
                     verify_qualification({**candidate, "qualification": evidenced}, release)
