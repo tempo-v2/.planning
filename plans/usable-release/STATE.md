@@ -122,14 +122,14 @@ authority in [Planning #265](https://github.com/tempo-v2/.planning/pull/265).
 The combined release uses schema 52 because the qualified-fork migration
 in #210 shipped schema 51 during this work. It includes the comparison and
 data-table change already merged in [Tempo #218](https://github.com/tempo-v2/tempo/pull/218).
-[Planning #266](https://github.com/tempo-v2/.planning/pull/266) published a
-standalone schema-51 staging pin for that feature. Its source is a direct
-ancestor of the combined schema-52 release.
+The open [Planning #266](https://github.com/tempo-v2/.planning/pull/266)
+proposes a standalone schema-51 staging pin for that feature. The Tempo
+feature source is a direct ancestor of the combined schema-52 release.
 
 | Workstream | Disposition and evidence |
 | --- | --- |
 | Shutdown | #212 integrated into #216. A retained 1,354-route job reproduced the writer wait deadlock. The physical writer now joins and reports a claimed SQLite failure even when the requester drops the reply. Local exact-head probes exercised held and failed commits, staging cleanup, provider cancellation and restart. |
-| Architecture enforcement | Trusted main workflows passed hosted evidence probes. Repository workflow-source rule requests returned 422. Organization rule requests returned 404 with the available token, which lacks organization administration. The organization reports the Free plan. Each integration merge used the exact trusted check and ordinary CI. |
+| Architecture enforcement | Trusted main workflows passed hosted evidence probes. Repository workflow-source rule requests returned 422. Organization rule requests returned 404 with the available token, which lacks organization administration. The organization reports the Free plan. Tempo #216 used the exact trusted check and `ordinary`. Planning #265 used the exact trusted check and Architecture validator tests. GitHub does not currently require the trusted check for a merge. |
 | CI and qualification | #209 and Planning #259 restore exact current post-merge and staged checks. [Merged-tree](https://github.com/tempo-v2/tempo/actions/runs/46907021821) passed. Planning #265 requires authentic historical packages, source and first-built artifact verification, and a clean managed rehearsal. The schema-18 to 19 Games comparator applies to the retired migration. Current Games restart and checkpoint coverage are separate. |
 | Repertoire | #214 is an ancestor. All four unique patches from #217 have stable patch-ID matches in #216, and the standalone PR is closed. The staged binary preserved 527,699 predecessor rows across 106 tables and resumed a 1,354-route replacement, with one exact receipt and zero stale Queue rows. Catalog publication and Queue effects compose in the application transaction. |
 | Queue | #211 migrated to schema 52. Fresh, 50→52 and shipped-51→52 checks verified receipt replay, pending Answer and exact retirement scope. The foreground Answer probe used 936 SQLite VM steps at both 0 and 10,000 irrelevant staged slots. |

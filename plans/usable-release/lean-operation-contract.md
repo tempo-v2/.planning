@@ -43,9 +43,10 @@ private worker listeners and joins their active work and the forecast, Games,
 staged-file cleanup, and Openings workers before closing the writer and
 releasing the database lock. A timed-out Games upload keeps its physical
 staging slot until the file operation finishes. The physical writer records
-any failed claimed SQLite write it observes during shutdown, even if its caller
-stopped waiting. The writer reports that failure through its join, and the server
-exits nonzero.
+the first surfaced SQLite failure from a claimed write during shutdown, even
+if its caller stopped waiting. A cooperative SQLite interrupt is exempt. The
+writer reports the recorded failure through its join, and the server exits
+nonzero.
 
 Planning rehearses the staged binary with `--no-worker` on a disposable copy
 of the retained dataset. After verifying readiness and retained Study, it sends SIGTERM to
