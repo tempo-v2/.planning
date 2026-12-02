@@ -909,10 +909,16 @@ The historical review JSON has four keys. Use `intake-schema28`,
 `games-retained`, `gaps-retained`, and `opening-editor`. For each edge the
 reviewer supplies `{"status":"not_applicable","reason":"<verified reason>"}`
 or `{"status":"run","reason":"<changed operation>","predecessor":"<commit>","snapshot":"/path/to/stopped.sqlite3"}`.
-Omit the snapshot for `opening-editor`. The predecessor must be a verified
-managed package with the affected protocol. For a selected edge the command
-runs the original harness and records its passing output and input digests.
-Unresolved applicability and missing evidence block qualification.
+Omit the snapshot for `opening-editor`. The supported pairs use schema 28
+for intake, schema 49 or 50 for Gaps, and schema 49 for the opening editor.
+The archived Games harness only covers schema 18→19. Selecting
+`games-retained` for a current release blocks until a compatible two-binary
+harness exists. Successful historical tests record the predecessor's
+published binary and complete artifact inventory digests and the supplied
+snapshot digest where applicable. Qualification verifies the tree stamp,
+binary, and served assets against the immutable published Planning record
+before and after use. Unresolved applicability or missing evidence blocks
+qualification.
 `test_lean_schema37.py` exercises the older schema-36-to-37 comparator and
 requires the exact binaries in `TEMPO_SCHEMA36_BINARY` and
 `TEMPO_SCHEMA37_BINARY` when maintaining that historical edge. The current
@@ -925,8 +931,10 @@ managed releases directory. If missing, restore the corresponding verified
 package before qualification. The qualification command verifies the exact successful GitHub main run through
 `gh`. It runs only on disposable copies. It then rehearses the installed successor/predecessor relationship,
 then runs the Planning tests and the unconditional Tempo staged suites.
-It publishes a local `qualification.json` and `qualification.log` only on
-completion. The coordinator copies the emitted object to the candidate's
+Qualification bounds cleanup of the launcher's own process group. A
+supervisor that exits with live group members fails qualification. Detached
+browser groups are managed by Playwright. The manager publishes local
+`qualification.json` and `qualification.log` only on completion. The coordinator copies the emitted object to the candidate's
 `qualification` field in the published assembly and records hosted smoke
 evidence. Missing, stale or incomplete staged evidence blocks activation.
 The ordinary `rehearse` command remains available for preservation and clean
