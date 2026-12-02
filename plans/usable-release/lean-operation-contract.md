@@ -942,8 +942,11 @@ python3 .planning/scripts/manage_lean.py qualify tempo "$commit" "$tree" "$schem
   --historical-review /path/to/historical-review.json
 ```
 
-Stage checks the reviewed Git blobs for `Cargo.lock`, the UI lockfile and
-the bundled Core package before building. It verifies the finished package
+Stage checks every extracted path, Git executable mode, and raw blob against
+the reviewed tree before building. This includes `Cargo.lock`, the UI lockfile,
+and the bundled Core package. A repeated stage and qualification verify every
+tracked source file again and allow extras only at declared build,
+dependency, or evidence paths. It verifies the finished package
 and writes the first-build seal under the managed state lock, outside the
 release directory. A repeated stage, rehearsal, or qualification verifies
 the exact sealed package before use. A pending release with no seal requires

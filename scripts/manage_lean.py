@@ -213,6 +213,65 @@ def reviewed_build_inputs(source, commit):
                   for name, data in (("Cargo.lock", blob("Cargo.lock")), (lock, ui_lock), (vendor, blob(vendor)))}
 
 
+# These paths are created by stage or qualification. Prune dependency and
+# build output directories rather than walking their full contents.
+GENERATED_STAGE_DIRECTORIES = {
+    Path(name) for name in (
+        "bin", "ui/dist", "ui/node_modules", "tools/node_modules", "tools/python/.venv",
+        "tools/__pycache__", "tools/lichess-packs/__pycache__",
+    )
+}
+GENERATED_STAGE_FILES = {
+    Path(name) for name in ("staged-source-tree", "artifact-hashes.json", "qualification.json", "qualification.log")
+}
+
+
+def verify_source_inventory(directory, expected, *, exact):
+    def failed(error):
+        raise error
+
+    for base, directories, files in os.walk(directory, onerror=failed):
+        for name in [*directories, *files]:
+            path = Path(base) / name
+            relative = path.relative_to(directory)
+            if relative in expected:
+                continue
+            require(not exact and not path.is_symlink(), f"Unexpected staged source path: {relative}")
+            if path.is_dir() and relative in GENERATED_STAGE_DIRECTORIES:
+                directories.remove(name)
+                continue
+            require(path.is_file() and (relative in GENERATED_STAGE_FILES
+                    or re.fullmatch(r"qualification-[a-z0-9_]+\.log", str(relative))),
+                    f"Unexpected staged source path: {relative}")
+
+
+def verify_reviewed_source(source, commit, directory, *, exact):
+    entries = subprocess.check_output(
+        ["git", "--no-replace-objects", "-C", source, "ls-tree", "-rz", "--full-tree", commit], timeout=30,
+    ).split(b"\0")
+    files = {}
+    parents = set()
+    for entry in entries[:-1]:
+        identity, encoded = entry.split(b"\t", 1)
+        mode, kind, digest = identity.split()
+        name = Path(os.fsdecode(encoded))
+        require(not name.is_absolute() and ".." not in name.parts and kind == b"blob"
+                and mode in (b"100644", b"100755"), f"Unsupported reviewed source entry: {name}")
+        files[name] = digest.decode("ascii")
+        parents.update(parent for parent in name.parents if parent != Path("."))
+        path = regular_file(directory, name)
+        require(bool(path.stat().st_mode & 0o100) == (mode == b"100755"),
+                f"Staged source mode differs from the reviewed tree: {name}")
+    verify_source_inventory(directory, set(files) | parents, exact=exact)
+    paths = list(files)
+    for offset in range(0, len(paths), 128):
+        names = paths[offset:offset + 128]
+        actual = host.command("git", "--no-replace-objects", "-C", directory, "hash-object", "--no-filters",
+                              "--", *names, timeout=30).stdout.splitlines()
+        require(actual == [files[name] for name in names], "Staged source bytes differ from the reviewed tree")
+    return files
+
+
 def stage_identity(record):
     return {key: record[key] for key in ("commit", "reviewed_tree", "artifacts", "core_version", "inputs")}
 
@@ -263,6 +322,7 @@ def stage(installation, source, commit, tree, workspace):
                                 f"--output={archive}", commit], check=True, timeout=30)
                 host.command("tar", "-xf", archive, "-C", path)
             verify_artifact_bytes(path, inputs)
+            verify_reviewed_source(source, commit, path, exact=True)
             built = build(path, target, release=True)
             (path / "bin").mkdir()
             for name in ("tempo", "tempo-tactic-worker"):
@@ -279,6 +339,7 @@ def stage(installation, source, commit, tree, workspace):
             shutil.rmtree(path)
             raise
     seal = read_stage_seal(installation, commit, tree)
+    verify_reviewed_source(source, commit, path, exact=False)
     require(seal["core_version"] == core and seal["inputs"] == inputs,
             "First-build inputs differ from the reviewed Git blobs")
     print(json.dumps({**seal, "predecessor": receipt["commit"]}, indent=2))
@@ -435,22 +496,9 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
     core, inputs = reviewed_build_inputs(source, commit)
     require(seal["core_version"] == core and seal["inputs"] == inputs,
             "First-build inputs differ from the reviewed Git blobs")
+    paths = verify_reviewed_source(source, commit, path, exact=False)
+    require(Path("tools/qualify_release.sh") in paths, "Candidate does not carry the staged qualification suite")
     hosted = merged_tree_run(commit)
-    archived = host.command("git", "--no-replace-objects", "-C", source, "ls-tree", "-r", commit, "--", "tools",
-                            "src", "tests", "stockfish-analysis", "crates", "Cargo.toml").stdout.splitlines()
-    paths = []
-    expected = []
-    for entry in archived:
-        blob, name = entry.split("\t", 1)
-        mode, kind, digest = blob.split()
-        require(mode in ("100644", "100755") and kind == "blob", f"Unexpected qualification source: {name}")
-        regular_file(path, name)
-        paths.append(name)
-        expected.append(digest)
-    require("tools/qualify_release.sh" in paths, "Candidate does not carry the staged qualification suite")
-    actual = host.command("git", "-C", path, "hash-object", "--no-filters", "--stdin-paths",
-                          input="\n".join(paths) + "\n").stdout.splitlines()
-    require(actual == expected, "Staged qualification source differs from the published candidate")
 
     rehearsal = rehearse_staged(installation, commit, tree, schema)
     record = {**seal, "sqlite_schema": schema, "predecessor": installed["commit"]}
@@ -462,7 +510,9 @@ def qualify_staged(installation, source, commit, tree, schema, stockfish, worksp
 
     env = {**os.environ, "CARGO_TARGET_DIR": str(workspace / "target/lean-managed-release"),
            "CARGO_INCREMENTAL": "0", "PYTHONOPTIMIZE": ""}
-    with NamedTemporaryFile(prefix="qualification-", suffix=".log", dir=path, delete=False) as output:
+    with (NamedTemporaryFile(prefix="qualification-", suffix=".log", dir=path, delete=False) as output,
+          TemporaryDirectory(prefix="tempo-pycache-") as cache):
+        env["PYTHONPYCACHEPREFIX"] = cache
         print(f"Staged qualification log {output.name}", file=sys.stderr, flush=True)
         planning = Path(__file__).resolve().parent
         for suite in QUALIFICATION_SUITES:

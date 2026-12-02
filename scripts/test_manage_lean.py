@@ -46,6 +46,9 @@ class ManagedLeanTest(unittest.TestCase):
         source = self.workspace / "source"
         (source / "ui/vendor").mkdir(parents=True)
         (source / "Cargo.lock").write_bytes(b"reviewed Rust lock")
+        (source / "ui/reviewed.js").write_text('const source = "$Format:%H$";\n')
+        (source / "tools").mkdir()
+        (source / "tools/qualify_release.sh").write_text("exit 0\n")
         (source / "ui/package-lock.json").write_text(json.dumps({
             "packages": {"node_modules/@tempo-v2/core-components": {"version": "0.2.9"}}
         }))
@@ -77,6 +80,51 @@ class ManagedLeanTest(unittest.TestCase):
             asset.parent.mkdir(parents=True, exist_ok=True)
             asset.write_bytes(b"first build asset")
         return output
+
+    def test_git_archive_attributes_cannot_omit_or_rewrite_reviewed_ui_source(self):
+        source, commit, tree = self.reviewed_source()
+        release = self.installation.release(commit)
+        attributes = source / ".git/info/attributes"
+        attributes.parent.mkdir(exist_ok=True)
+        for attribute, exception, message in (
+            ("export-ignore", FileNotFoundError, "reviewed.js"),
+            ("export-subst", ValueError, "Staged source bytes differ"),
+        ):
+            attributes.write_text(f"ui/reviewed.js {attribute}\n")
+            with self.subTest(attribute=attribute), patch.object(manage, "remote_main", return_value=commit), \
+                 patch.object(manage, "build", side_effect=self.fixture_build) as build, redirect_stdout(io.StringIO()):
+                with self.assertRaisesRegex(exception, message):
+                    manage.stage(self.installation, source, commit, tree, self.workspace)
+                build.assert_not_called()
+                self.assertFalse(release.exists())
+                self.assertFalse((self.installation.state / f"staged-{commit}.json").exists())
+        attributes.unlink()
+        with patch.object(manage, "remote_main", return_value=commit), \
+             patch.object(manage, "build", side_effect=self.fixture_build), redirect_stdout(io.StringIO()):
+            manage.stage(self.installation, source, commit, tree, self.workspace)
+        self.assertEqual((release / "ui/reviewed.js").read_bytes(), (source / "ui/reviewed.js").read_bytes())
+
+        review = self.workspace / "review.json"
+        review.write_text(json.dumps({edge: {"status": "not_applicable", "reason": "Independent edge"}
+                                      for edge in manage.HISTORICAL_EDGES}))
+        archived = release / "ui/reviewed.js"
+        archived.chmod(0o700)
+        with patch.object(manage, "merged_tree_run") as hosted, \
+             patch.object(manage, "rehearse_staged", side_effect=AssertionError("unreviewed qualification started")):
+            with self.assertRaisesRegex(ValueError, "Staged source mode differs"):
+                manage.qualify_staged(self.installation, source, commit, tree, 52,
+                                       self.workspace / "stockfish", self.workspace, review)
+            archived.chmod(0o600)
+            archived.write_bytes(b"changed after staging")
+            with self.assertRaisesRegex(ValueError, "Staged source bytes differ"):
+                manage.qualify_staged(self.installation, source, commit, tree, 52,
+                                       self.workspace / "stockfish", self.workspace, review)
+            archived.write_bytes((source / "ui/reviewed.js").read_bytes())
+            (release / "build.rs").write_bytes(b"unreviewed Cargo build script")
+            with self.assertRaisesRegex(ValueError, "Unexpected staged source path: build.rs"):
+                manage.qualify_staged(self.installation, source, commit, tree, 52,
+                                       self.workspace / "stockfish", self.workspace, review)
+            hosted.assert_not_called()
 
     def test_stage_rejects_inputs_that_differ_from_reviewed_git_before_build(self):
         source, commit, tree = self.reviewed_source()
