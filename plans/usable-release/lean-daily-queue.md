@@ -66,6 +66,14 @@ existing valid order usable. Summary freshness is separate and an obsolete
 summary cannot certify zero. Neither plan nor summary freshness gates an
 otherwise valid assessment.
 
+Queue materializes the first 64 entries of the order, using indexed lane
+prefixes and the authoritative ready totals for the mix. Each published entry
+must match the corresponding entry in a complete merge of the same basis.
+When more input remains, exhausting the prefix requests a replacement from
+the committed cursor and balance. This frontier returns Preparing until the
+next prefix is ready. Only a fully exhausted, complete basis certifies empty.
+The bounded prefix keeps large inventories usable within the capture budget.
+
 Capture and computation have a 15-second budget and a 32 MiB capture limit.
 The preparation deadline is 60 seconds including staging and writer admission.
 A single required preparation worker coalesces requests. Stage and retire rows
