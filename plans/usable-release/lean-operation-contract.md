@@ -28,6 +28,15 @@ The runtime has one write connection, at most eight waiting proposals, two secon
 
 Display titles, provenance, optional game metadata and equivalent representation do not change acceptance or queue policy. A changed authoritative due time, card availability, saved rank or committed repeat position may change selection. Qualification uses the real HTTP and browser consumers, read-only SQL access checks and row budgets, writer contention, restarted imports, and original pending Answer envelopes from the preceding installed build on disposable data.
 
+## Optional view failures
+
+Study counts, opening labels, opening playback settings, Games status and the
+repertoire picker return HTTP 503 with `view_unavailable` when their read
+projection fails. The shared reader handles capacity, deadlines and SQLite
+resource failures. A projection's internal error cannot override these five
+views' unavailable outcome. Study Answer owns the HTTP 409
+`wrong_assessment_surface` decision for an external assessment identity.
+
 ## Transient confirmations
 
 Lean's browser shell owns one transient notification. The accepting page
