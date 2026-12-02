@@ -10,13 +10,15 @@ from pathlib import Path
 import plistlib
 import re
 import shutil
+import signal
 import sqlite3
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from check_lean_release import MANIFEST, artifact_inventory, regular_file, require, verify_artifacts
-from check_lean_release import verify_candidate, verify_installed_identity
+from check_lean_release import (QUALIFICATION_MARKER, qualification_identity, verify_candidate,
+                                verify_installed_identity, verify_qualification)
 import lean_installation as host
 
 TEMPO_REMOTE = "https://github.com/tempo-v2/tempo.git"
@@ -137,8 +139,9 @@ def read_selection(installation, manifest, receipt):
     installed.verify_receipt(receipt)
     installed.verify(installation)
     if candidate is not None:
-        verify_candidate(manifest, receipt, installation.release(candidate.commit),
-                         candidate.commit, candidate.tree)
+        path = installation.release(candidate.commit)
+        record = verify_candidate(manifest, receipt, path, candidate.commit, candidate.tree)
+        verify_qualification(record, path)
         verify_published_candidate(candidate)
     return installed, candidate
 
@@ -233,6 +236,89 @@ def rehearse_staged(installation, commit, tree, schema):
         result = host.rehearse(installation, path / "bin/tempo", schema, Path(directory).resolve())
     release.verify(installation)
     return {"commit": commit, "reviewed_tree": tree, "schema": schema, "preservation": result}
+
+
+
+def qualify_staged(installation, source, commit, tree, schema, stockfish, workspace):
+    """Run the mandatory broad suites on the exact staged package."""
+    rehearsal = rehearse_staged(installation, commit, tree, schema)
+    path = installation.release(commit)
+    source = source.resolve(strict=True)
+    require(host.command("git", "-C", source, "rev-parse", f"{commit}^{{tree}}").stdout.strip() == tree,
+            "Qualification source differs from the staged tree")
+    archived = host.command("git", "-C", source, "ls-tree", "-r", commit, "--", "tools",
+                            "src", "tests", "stockfish-analysis", "crates", "Cargo.toml").stdout.splitlines()
+    paths = []
+    expected = []
+    for entry in archived:
+        blob, name = entry.split("\t", 1)
+        mode, kind, digest = blob.split()
+        require(mode in ("100644", "100755") and kind == "blob", f"Unexpected qualification source: {name}")
+        regular_file(path, name)
+        paths.append(name)
+        expected.append(digest)
+    require("tools/qualify_release.sh" in paths, "Candidate does not carry the staged qualification suite")
+    actual = host.command("git", "-C", path, "hash-object", "--no-filters", "--stdin-paths",
+                          input="\n".join(paths) + "\n").stdout.splitlines()
+    require(actual == expected, "Staged qualification source differs from the published candidate")
+
+    installed = json.loads(installation.receipt.read_bytes())
+    record = {"commit": commit, "reviewed_tree": tree, "sqlite_schema": schema,
+              "predecessor": installed["commit"]}
+    record["artifacts"] = json.loads(regular_file(path, "artifact-hashes.json").read_bytes())
+    package = json.loads(regular_file(path, "ui/package-lock.json").read_bytes())["packages"]
+    core = package["node_modules/@tempo-v2/core-components"]["version"]
+    record["inputs"] = {name: host.sha256(regular_file(path, name)) for name in (
+        "Cargo.lock", "ui/package-lock.json", f"ui/vendor/tempo-v2-core-components-{core}.tgz")}
+    release = Release.candidate({**record, "core_version": core})
+    release.verify(installation)
+    predecessors = []
+    for pin in ("b1151743d6079c637b731621a20d564414af8236", "e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e"):
+        saved = installation.release(pin)
+        expected_tree = host.command("git", "-C", source, "rev-parse", f"{pin}^{{tree}}").stdout.strip()
+        require(regular_file(saved, "staged-source-tree").read_text().strip() == expected_tree,
+                f"Missing verified historical source for {pin}")
+        binary = regular_file(saved, "bin/tempo")
+        hashes = json.loads(regular_file(saved, "artifact-hashes.json").read_bytes())
+        require(host.sha256(binary) == hashes["bin/tempo"], f"Historical binary changed for {pin}")
+        predecessors.append(binary)
+
+    env = {**os.environ, "CARGO_TARGET_DIR": str(workspace / "target/lean-managed-release"),
+           "CARGO_INCREMENTAL": "0", "PYTHONOPTIMIZE": ""}
+    with NamedTemporaryFile(prefix="qualification-", suffix=".log", dir=path, delete=False) as output:
+        print(f"Staged qualification log {output.name}", flush=True)
+        planning = Path(__file__).resolve().parent
+        for suite in ("test_check_lean_release.py", "test_manage_lean.py", "test_lean_schema37.py"):
+            result = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", planning, "-p", suite],
+                                    stdout=output, stderr=subprocess.STDOUT, timeout=120, env=env)
+            require(result.returncode == 0, f"Planning qualification failed. See {output.name}")
+        with subprocess.Popen(["bash", path / "tools/qualify_release.sh", *predecessors, stockfish],
+                              cwd=path, env=env, stdout=output, stderr=subprocess.STDOUT,
+                              start_new_session=True) as checks:
+            try:
+                status = checks.wait(timeout=2400)
+            except BaseException:
+                os.killpg(checks.pid, signal.SIGKILL)
+                checks.wait(timeout=5)
+                raise
+        require(status == 0, f"Staged qualification failed with exit {status}. See {output.name}")
+        with open(output.name, "rb") as log:
+            log.seek(-len(QUALIFICATION_MARKER) - 1, os.SEEK_END)
+            require(log.read() == QUALIFICATION_MARKER + b"\n", f"Missing completion in {output.name}")
+        release.verify(installation)
+        verify_published_candidate(release)
+        require(json.loads(installation.receipt.read_bytes()) == installed,
+                "Installed predecessor changed during staged qualification")
+        proof = {"identity": qualification_identity(record),
+                 "log_sha256": host.sha256(Path(output.name)),
+                 "historical_binary_sha256": {binary.parent.parent.name: host.sha256(binary)
+                                              for binary in predecessors},
+                 "stockfish_sha256": host.sha256(stockfish),
+                 "preservation": rehearsal["preservation"]}
+        os.replace(output.name, path / "qualification.log")
+        host.write_json(path / "qualification.json", proof)
+    verify_qualification({**record, "qualification": proof}, path)
+    return proof
 
 
 def live_receipt(receipt, release, observed):
@@ -543,6 +629,12 @@ def main():
     rehearsal.add_argument("commit")
     rehearsal.add_argument("tree")
     rehearsal.add_argument("schema", type=int)
+    qualification = commands.add_parser("qualify")
+    qualification.add_argument("source", type=Path)
+    qualification.add_argument("commit")
+    qualification.add_argument("tree")
+    qualification.add_argument("schema", type=int)
+    qualification.add_argument("stockfish", type=Path)
     repair = commands.add_parser("repair-captured-puzzles")
     repair.add_argument("manifest", type=Path)
     options = parser.parse_args()
@@ -560,6 +652,10 @@ def main():
                 start(installation)
             elif options.operation == "rehearse":
                 print(json.dumps(rehearse_staged(installation, options.commit, options.tree, options.schema), indent=2))
+            elif options.operation == "qualify":
+                print(json.dumps(qualify_staged(installation, options.source, options.commit, options.tree,
+                                                options.schema, options.stockfish.resolve(strict=True), workspace),
+                                 indent=2))
             elif options.operation == "repair-captured-puzzles":
                 repair_captured_puzzles(installation, options.manifest)
             else:

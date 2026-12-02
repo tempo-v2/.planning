@@ -873,3 +873,40 @@ receipts, attempts, Learning, upload progress and original content rows are
 preserved. Qualification compares retained rows and effective catalog views,
 exercises both mounted edit entry points with a shared reply, and observes staged
 large publication, competing authoring, lost delivery and restart recovery.
+
+## Exact staged-package qualification
+
+Tempo's [verification contract](https://github.com/tempo-v2/tempo/blob/main/docs/verification.md)
+defines the ordinary suite, merged-tree smoke, full staged suites and historical
+applicability. Require `ordinary` for the final ready PR merge tree and
+`merged-tree` for the exact main commit. A base advance requires a current-base
+ordinary result before merge. Skips and cancellations do not provide evidence.
+
+After Tempo merges, run from the assembled workspace with clean, current
+Planning tooling. Set `commit` to the merged main commit, `tree` to its reviewed
+tree and `schema` to its database schema.
+
+```sh
+python3 .planning/scripts/manage_lean.py stage tempo "$commit" "$tree"
+python3 .planning/scripts/manage_lean.py qualify tempo "$commit" "$tree" "$schema" "$(command -v stockfish)"
+```
+
+Use the retained schema-44 package `b1151743d6079c637b731621a20d564414af8236`
+and schema-37 package `e73bbe52098e4c5fdd7d8d06a91b32fc47b4fe2e` in the
+managed releases directory. If missing, restore the corresponding verified
+package before qualification. The command runs only on disposable copies.
+The run first rehearses the installed successor/predecessor relationship,
+then runs the Planning tests and the unconditional Tempo staged suites.
+It publishes a local `qualification.json` and `qualification.log` only on
+completion. The coordinator copies the emitted object to the candidate's
+`qualification` field in the published assembly and records hosted smoke
+evidence. Missing, stale or incomplete staged evidence blocks activation.
+The ordinary `rehearse` command remains available for preservation and clean
+stop checks. It does not create the broader qualification receipt.
+
+The active manager compares published Planning, the local proof and log,
+current Planning script digests, and the exact candidate artifact and input
+inventory. It requires the same installed predecessor and exact current
+Tempo main commit. It reruns disposable preservation and stop rehearsal
+before live cutover. This protects the installed tree and package even when
+the PR merge commit differs from GitHub's merged commit.
