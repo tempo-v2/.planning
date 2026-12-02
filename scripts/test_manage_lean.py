@@ -42,6 +42,47 @@ class ManagedLeanTest(unittest.TestCase):
         self.publication = ("b" * 40, b'{"candidate": null}')
         self.study_readback = {"retained_attempt": 12, "observed_active_attempt": 12}
 
+    def test_merged_tree_run_binds_commit_workflow_event_job_and_matrix(self):
+        commit = self.candidate.commit
+        run_url = "https://github.com/tempo-v2/tempo/actions/runs/123"
+        check = dict(head_sha=commit, name="merged-tree", status="completed", conclusion="success",
+                     app={"slug": "github-actions"}, details_url=f"{run_url}/job/456")
+        run = dict(id=123, head_sha=commit, head_branch="main", event="push",
+                   path=".github/workflows/checks.yml", repository={"full_name": "tempo-v2/tempo"},
+                   status="completed", conclusion="success")
+        step = dict(name="Verify complete opening and private mobile matrix on a free listener",
+                    conclusion="success")
+        job = dict(databaseId=456, name="merged-tree", conclusion="success", steps=[step])
+
+        def result(value):
+            return SimpleNamespace(stdout=json.dumps(value))
+
+        with patch.object(host, "command", side_effect=[
+                result({"check_runs": [check]}), result(run), result({"jobs": [job]})]) as command:
+            self.assertEqual(manage.merged_tree_run(commit), run_url)
+        self.assertEqual(command.call_args_list, [
+            call("gh", "api", f"repos/tempo-v2/tempo/commits/{commit}/check-runs"
+                 "?check_name=merged-tree&filter=all&per_page=100"),
+            call("gh", "api", "repos/tempo-v2/tempo/actions/runs/123"),
+            call("gh", "run", "view", "123", "--repo", "tempo-v2/tempo", "--json", "jobs"),
+        ])
+
+        for candidate_checks, exact_run, exact_job in (
+            ([{**check, "app": {"slug": "other-app"}}], run, job),
+            ([{**check, "details_url": "https://github.com/other/repo/actions/runs/123/job/456"}], run, job),
+            ([check], {**run, "head_sha": "d" * 40}, job),
+            ([check], {**run, "head_branch": "feature"}, job),
+            ([check], {**run, "event": "pull_request"}, job),
+            ([check], {**run, "path": ".github/workflows/other.yml"}, job),
+            ([check], run, {**job, "databaseId": 457}),
+            ([check], run, {**job, "steps": [{**step, "conclusion": "skipped"}]}),
+        ):
+            with self.subTest(checks=candidate_checks, run=exact_run, job=exact_job), patch.object(
+                    host, "command", side_effect=[
+                        result({"check_runs": candidate_checks}), result(exact_run), result({"jobs": [exact_job]})]):
+                with self.assertRaisesRegex(ValueError, "No successful merged-tree opening matrix"):
+                    manage.merged_tree_run(commit)
+
     def reviewed_source(self):
         source = self.workspace / "source"
         (source / "ui/vendor").mkdir(parents=True)
