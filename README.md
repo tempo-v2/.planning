@@ -52,3 +52,5 @@ for full browser suites, board audio, native Stockfish, Python tools and
 predecessor rehearsals when those paths change. The
 [release ledger](plans/usable-release/STATE.md) records browser, migration
 and artifact evidence.
+
+<!-- Disposable hosted architecture qualification. -->
