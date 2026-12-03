@@ -1,5 +1,12 @@
 # Tempo V2 usable release
 
+## Installed Study card actions
+
+Managed cutover activated `c8ef34486c3e5e167378ea6a9f23f7fc88e16905` on schema 58. Readback verified
+the registered artifact, retained dataset and 542,539 predecessor rows across
+109 tables. Study exposes Bury, Mark and Edit for eligible cards. Marked
+cards open the review list for annotations and supported changes to the card.
+
 ## Study card actions candidate
 
 Tempo [#233](https://github.com/tempo-v2/tempo/pull/233) merged as `c8ef34486c3e5e167378ea6a9f23f7fc88e16905`.
