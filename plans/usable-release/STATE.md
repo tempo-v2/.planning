@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Grouped opening Study candidate
+
+Tempo [#235](https://github.com/tempo-v2/tempo/pull/235) merged as `611b41151d95724950a1d6b6f2a42fe37e678c15` on reviewed tree `7dfac1884b6dbec57fa270d201c0be7178e93f19`. Study combines scheduled reviews and introductions along one authored route. The schema 59 rehearsal checked 544,409 predecessor rows and the retained Study activity.
+
 ## Installed startup isolation
 
 Managed cutover activated `4becb160bb7341b7cd292728edee57d944574aa2` on schema 58. Readback matched
