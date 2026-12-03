@@ -1007,8 +1007,8 @@ through Study before activation. A failed proof aborts the upgrade without
 publishing a partial inventory.
 
 Notes owns private text, revision and exact save receipts at an archived
-game and zero-based ply. Games supplies an addressed move anchor. An explicit
-Study note request uses a completed attempt and its Catalog provenance. Note
+game and zero-based ply. Games supplies an addressed move anchor. A post-answer Study check uses a completed attempt and Catalog provenance
+to resolve the address. Only opening the note reads its text. Note
 loading has one addressed optional read, and saves use one addressed note and
 receipt through the application writer with a 4 KiB text budget. Notes are
 absent from blind payloads and require no calls during Study progression.
