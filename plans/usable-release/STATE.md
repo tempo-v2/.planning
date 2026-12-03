@@ -1,5 +1,12 @@
 # Tempo V2 usable release
 
+## Startup isolation candidate
+
+Tempo [#234](https://github.com/tempo-v2/tempo/pull/234) merged as `4becb160bb7341b7cd292728edee57d944574aa2` on reviewed tree
+`1916efeae0eb161c47831ed716c1a803c61c8e1f`. Startup continues to serve health and dataset context if the
+Study queue preparation thread cannot launch. Study still requires an issued activity
+or a current prepared order. The schema 58 rehearsal checked 542,539 predecessor rows across 113 tables.
+
 ## Installed Study card actions
 
 Managed cutover activated `c8ef34486c3e5e167378ea6a9f23f7fc88e16905` on schema 58. Readback verified
