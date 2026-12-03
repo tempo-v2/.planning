@@ -987,3 +987,28 @@ inventory. It requires the same installed predecessor and exact current
 Tempo main commit. It reruns disposable preservation and stop rehearsal
 before live cutover. This protects the installed tree and package even when
 the PR merge commit differs from GitHub's merged commit.
+
+## Game tactic payoff and position notes
+
+Tactics publishes the qualified opening move through its verified material
+payoff. Chess checks the connected exchange and immediate counterplay on the
+whole board before preferring an alternative. A direct capture can complete a
+lesson when it takes the same material safely. Qualification reuses the
+complete saved evaluation for the addressed finding. Publication uses one
+bounded solution payload within the existing background deadline and 128-row
+write budget. Study pins the published version at issuance and the accepted
+branch with the first move. An intermediate move accepts no assessment. The
+terminal replay and Learning effects use the existing receipt transaction.
+
+Schema 56 adds the current fork solution bindings under the stopped migration
+lock. It preserves predecessor Catalog content, active attempts, receipts and
+Learning. The stored route and branch values are independently checked
+through Study before activation. A failed proof aborts the upgrade without
+publishing a partial inventory.
+
+Notes owns private text, revision and exact save receipts at an archived
+game and zero-based ply. Games supplies an addressed move anchor. An explicit
+Study note request uses a completed attempt and its Catalog provenance. Note
+loading has one addressed optional read, and saves use one addressed note and
+receipt through the application writer with a 4 KiB text budget. Notes are
+absent from blind payloads and require no calls during Study progression.

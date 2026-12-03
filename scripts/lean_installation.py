@@ -405,6 +405,39 @@ def verify_issued_repertoire_labels(db):
     )
 
 
+def fork_solution_rows(db, predecessor_schema):
+    """Allow only addressed, immutable publications for eligible retained fork cards."""
+    if predecessor_schema < 46:
+        return {}
+    expected = """SELECT 'game-fork:' || t.id AS puzzle,'1' AS version,t.id AS card
+                  FROM predecessor.tactics t JOIN predecessor.cards c ON c.id=t.id
+                  WHERE t.game_discovery=1 AND t.retired=0 AND c.quarantined=0"""
+    equal_rows(
+        db,
+        f"SELECT puzzle,version,card FROM ({expected})",
+        """SELECT b.puzzle,b.version,b.card FROM main.lichess_cards b
+           WHERE b.puzzle GLOB 'game-fork:*'""",
+        "fork solution bindings",
+    )
+    invalid = db.execute(f"""
+        SELECT 1 FROM ({expected}) e
+        JOIN predecessor.cards c ON c.id=e.card
+        LEFT JOIN main.lichess_versions v USING(puzzle,version)
+        WHERE v.puzzle IS NULL OR v.fen IS NOT c.fen
+           OR json_array_length(v.branches)<1 OR v.branches IS NULL
+           OR json_extract(v.branches,'$[0].moves') IS NOT json(v.moves)
+        LIMIT 1
+    """).fetchone()
+    require(invalid is None, "Invalid migrated fork solution")
+    return {
+        "lichess_cards": expected,
+        "lichess_versions": (
+            f"SELECT v.puzzle,v.version,v.fen,v.moves FROM main.lichess_versions v "
+            f"JOIN ({expected}) e USING(puzzle,version)"
+        ),
+    }
+
+
 def compare_database(before, after, schema, *, capture_fens=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
@@ -431,6 +464,12 @@ def compare_database(before, after, schema, *, capture_fens=None):
                        "SELECT attempt,played_in_game FROM main.study_answer_archive", "study_answer_archive")
         if predecessor["schema"] < 44 <= schema:
             check_initial_line_membership(db)
+        fork_rows = {}
+        if predecessor["schema"] < 56 <= schema:
+            fork_rows = fork_solution_rows(db, predecessor["schema"])
+            for table in ("position_notes", "position_note_receipts"):
+                require(db.execute(f"SELECT 1 FROM main.{table} LIMIT 1").fetchone() is None,
+                        f"Migration unexpectedly populated {table}")
         recovery = capture_recovery_kind(predecessor["schema"], schema)
         count = 0
         for (name,) in tables:
@@ -482,6 +521,8 @@ def compare_database(before, after, schema, *, capture_fens=None):
                 }
                 if name in capture_rows:
                     retained = f"{old} UNION {capture_rows[name]}"
+            if name in fork_rows:
+                retained = f"{retained} UNION ALL {fork_rows[name]}"
             equal_rows(db, retained, new, name)
             if captures_recovered:
                 require(capture_fens is not None and recovered_capture_fens(db) == capture_fens
