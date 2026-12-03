@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Evans Gambit grouped Study candidate
+
+Tempo [#236](https://github.com/tempo-v2/tempo/pull/236) merged as `7067ea8be2f7f26646b8c18cb6b2bb271a2dfd65` on reviewed tree `7f5a2ee26cfe5e7f89e13f977894e22b7724b7f1`. Study combines eligible work across saved continuations that share an exact authored prefix. The schema 60 rehearsal checked 544,917 predecessor rows and the retained Study activity.
+
 ## Installed grouped opening Study
 
 Managed cutover activated `611b41151d95724950a1d6b6f2a42fe37e678c15` on schema 59 and verified the registered artifacts and retained dataset. The stopped backup comparison covered 544,409 rows across 113 tables.
