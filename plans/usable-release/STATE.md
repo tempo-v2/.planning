@@ -1,5 +1,12 @@
 # Tempo V2 usable release
 
+## Private position notes candidate
+
+Tempo [#232](https://github.com/tempo-v2/tempo/pull/232) merged as
+`94a5fe0ae718df2a93ac9d23b8bb396c20c067ed`. Independently reviewed tree
+`01c058920d1782fd250c1f18c797d0123274e989` passed the local boundary, browser and managed predecessor checks.
+Schema 56 adds empty position note and receipt tables. The rehearsal checked 537,810 predecessor rows.
+
 ## Games archive freshness
 
 [Tempo archive freshness](https://github.com/tempo-v2/tempo/pull/230) merged as
