@@ -409,14 +409,14 @@ def fork_solution_rows(db, predecessor_schema):
     """Allow only addressed, immutable publications for eligible retained fork cards."""
     if predecessor_schema < 46:
         return {}
-    expected = """SELECT 'game-fork:' || t.id AS puzzle,'1' AS version,t.id AS card
+    expected = """SELECT 'exercise:' || t.id AS puzzle,'1' AS version,t.id AS card
                   FROM predecessor.tactics t JOIN predecessor.cards c ON c.id=t.id
                   WHERE t.game_discovery=1 AND t.retired=0 AND c.quarantined=0"""
     equal_rows(
         db,
         f"SELECT puzzle,version,card FROM ({expected})",
         """SELECT b.puzzle,b.version,b.card FROM main.lichess_cards b
-           WHERE b.puzzle GLOB 'game-fork:*'""",
+           WHERE b.puzzle GLOB 'exercise:*'""",
         "fork solution bindings",
     )
     invalid = db.execute(f"""
