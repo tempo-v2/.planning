@@ -990,11 +990,23 @@ the PR merge commit differs from GitHub's merged commit.
 
 ## Game tactic payoff and position notes
 
-Tactics publishes the qualified opening move through its verified material
-payoff. Chess checks the connected exchange and immediate counterplay on the
-whole board before preferring an alternative. A direct capture can complete a
-lesson when it takes the same material safely. Qualification reuses the
-complete saved evaluation for the addressed finding. Publication uses one
+The existing unique-best gate first requires complete depth-10 scores for
+all legal roots, an unambiguous best move and membership in the fork detector's
+candidates. The existing 30 CP and same-winner mate ambiguity rules still
+apply. Only then may the publisher consider an alternate lesson root. An
+alternate centipawn root must be within 150 CP inclusive of the scored best.
+A mate root is comparable only when both scores establish mate for the
+learner. The publisher uses the same saved evaluation frame for both decisions.
+
+Chess verifies a connected conversion against every legal defense. It
+subtracts immediate legal counterplay when proving the retained net material
+gain, including the effect of a connected retake when needed. The guaranteed
+gain is the minimum over the defenses. A safe direct capture can be preferred
+when its guaranteed retained net material is positive and at least as large
+as the best proved fork conversion. A connected forced mate may establish an
+ending. An unrelated mating move cannot supply the proof. The pictured knight
+lesson remains Nxf3+ through Nxg5, and the pictured queen lesson prefers Qxd4.
+Publication uses one
 bounded solution payload within the existing background deadline and 128-row
 write budget. Study pins the published version at issuance and the accepted
 branch with the first move. An intermediate move accepts no assessment. The
