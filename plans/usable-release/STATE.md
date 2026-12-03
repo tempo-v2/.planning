@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Installed private position notes
+
+Managed cutover activated `94a5fe0ae718df2a93ac9d23b8bb396c20c067ed` on schema 56. Readback confirmed the registered artifact, retained dataset and 537,927 predecessor rows. Study and Games share private notes at the original archived move.
+
 ## Private position notes candidate
 
 Tempo [#232](https://github.com/tempo-v2/tempo/pull/232) merged as
