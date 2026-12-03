@@ -624,7 +624,7 @@ after activation.
 | Operation and owner | Authoritative inputs | Acceptance, recovery and bounds |
 | --- | --- | --- |
 | Preview a selected miss, Games and Openings | An explicit manual event and active opening card, or a canonical archived game, explicit same-color repertoire, current completed comparison, and differing learner position. Use canonical chess position and move identities. | Read only. Return exact target, lifecycle, authored and Learning versions, and the introduced or unseen branch. Keep source dates and notes as evidence. A report may be absent or stale. Compare or refresh it explicitly. |
-| Apply one miss, application, Learning, Queue and Store | Dataset, finalized request fingerprint, semantic event key, current exact target and Learning expectations. The semantic key uses manual event UUID or canonical game, repertoire and position. | Look up exact and semantic receipts before source preparation and again inside the single writer. A newly accepted introduced target uses ordinary FSRS Again at server acceptance time, coalesces repeat work and may add parent priority. An unseen target adds priority only. A same-target introduced unanswered attempt blocks acceptance. Commit the effects and immutable receipt together. Use 16 KiB inputs, 32 KiB receipts, 128 trigger-inclusive attempted row effects and 2 million SQLite VM steps. Save the original draw on deferral. |
+| Apply one miss, application, Learning, Queue and Store | Dataset, finalized request fingerprint, semantic event key, current exact target and Learning expectations. The semantic key uses manual event UUID or canonical game, repertoire and position. | Look up exact and semantic receipts before source preparation and again inside the single writer. A newly accepted introduced target uses ordinary FSRS Again at server acceptance time, coalesces repeat work and may add parent priority. An unseen target adds priority only. An open Study prompt does not affect acceptance. Commit the effects and immutable receipt together. An earlier issued Study answer clears only its own work and preserves a separately accepted, newer opening-miss obligation. Use 16 KiB inputs, 32 KiB receipts, 128 trigger-inclusive attempted row effects and 2 million SQLite VM steps. Save the original draw on deferral. |
 | Read or cancel a goal, Queue and Store | Dataset and exact goal ID. Goal state is independent of its acceptance receipt. | Status reads bounded current progress, no more than 20 next cards and the total remaining. Cancellation is idempotent and withdraws authority over future uncommitted introductions. A grade, committed slot and historical receipt survive. |
 | Apply a batch, Python HTTP client | A reviewed manifest of up to 1,000 explicit events and a journal of finalized payloads. | One request in flight. Preserve identity across uncertain delivery. Advance the known schedule version only from a newly accepted Again in this batch or its exact replay. Imports, comparisons, reports and browsing never apply misses. Manual acceptance and ordinary Study remain independent of Games, providers and optional ranking. |
 
@@ -648,7 +648,7 @@ retained ledger before explicitly preparing unresolved events again.
 | --- | --- | --- |
 | Evaluate a book departure, Games adapter and Chess | Canonical mainline with archived learner side, exact authored line prefixes for that side, and active versioned replies | A matching reply on any remaining line follows the book. An unfamiliar opponent move ends the walk. Only the first learner departure is eligible, and only when one reply identifies one exact active card. Repertoire titles, comparator reports and later transpositions do not decide the result. |
 | Prepare a thirty-day backfill, Games worker | Fixed study-local calendar window, preparation time, archive ordinal cutoff, and authoring generation | Read bounded archive pages and persist outcomes and exact candidate previews. Unknown dates are counted separately. A changed book invalidates an unfinished preparation. Status is a bounded read. |
-| Apply a book miss, existing application, Learning, Queue and Store | Exactly selected book event and current target, authoring, Learning and Study preconditions through the existing opening-miss command | Reuse archived game, repertoire and position receipt identity. Persist one terminal book disposition per game. Ordinary Again and introduction priority keep their existing owners and retry semantics. An active question or stale Learning is reported for human review. |
+| Apply a book miss, existing application, Learning, Queue and Store | Exactly selected book event and current target, authoring and Learning preconditions through the existing opening-miss command | Reuse archived game, repertoire and position receipt identity. Persist one terminal book disposition per game. Ordinary Again and introduction priority keep their existing owners and retry semantics. Stale Learning is reported for human review. |
 | Automatic processing, Settings and Games worker | Explicit saved opt-in, frozen archive boundary and current book, restricted to newly archived games within the forward date rule | Prepare and apply through the same commands. Disable stops new automatic acceptance. Neither import nor its comparison publication depends on Learning or recovery. Existing explicit miss APIs remain available. |
 
 ## Study attempt ownership and recovery admission
@@ -665,51 +665,43 @@ retained ledger before explicitly preparing unresolved events again.
 | --- | --- | --- |
 | Dispatch an interactive command or read, HTTP and application | The route's typed command or addressed query, with the existing dataset, attempt, day, version and receipt rules. | Each HTTP route extracts only its named operation. Application handlers that coordinate reads and writes receive typed Store capabilities bound at composition. SQLite callbacks remain within the Store adapter and dedicated persistence owners. Existing writer admission, transactions and read budgets apply. Existing durable effects, replay and endpoint shapes apply. |
 
-## Contextual opening Study on schema 37
+## Contextual opening Study
 
-Every selected opening target follows one exercise from its saved context root
-through its selected answer, ending without an authored suffix or a following
-opponent reply. Queue order determines which target comes first. Fresh work,
-retained work, same-day retries and work carried across midnight all enter the
-same builder. No selection-origin flag, direct-position opening path, singleton
-exception or compatibility runner exists.
+Queue's prepared head anchors one pass along an exact current authored route.
+When more than one route contains the anchor, choose the route with the most
+eligible distinct work, then by prepared priority and stable route identity.
+Issue answers in board order through the last target. Each scheduled review
+or introduction has its own attempt, assessment and completion identity.
 
 | Operation and owner | Authoritative inputs and permitted effects | Independence and failure |
 | --- | --- | --- |
-| Select one target, Queue | A valid Queue lease or one entry of the published mixed order, with addressed availability, schedule and obligation checks. Preparation owns the application of selection policy. Return only the card, kind and opaque completion ticket. | Queue cannot read Study attempts, phases, cursors, daily recall coverage or run tables. Queue owns introduction charges and retry spacing. It never constructs an exercise or preselects filler. |
-| Prepare one exercise, opening content adapter | The selected card's saved context, canonical positions, exact reply versions, Learning introduction facts and daily Study coverage. Snapshot one exercise ending at that target. | Read addressed content rather than scanning authored routes. Do not read daily plans, prepared queue, reservations, retry tables or selection provenance. Missing, malformed or mismatched context is unavailable; it never falls back to a contextless opening. |
-| Progress, `opening-study` | Pure steps, actions and coverage facts determine prompt, recall, automatic reply, correction and completion. | The crate depends only on serde. It receives no database, Queue handle or application callback. Desktop and private Study use the same progression and feedback contract. |
-| Accept, application, Learning and Store | Deliver the immutable command; accept a qualifying Learning intent; save progression, exact receipt and any addressed ticket completion atomically. | A valid issued answer does not require fresh daily preparation. Exact replay creates zero additional effects. Queue and Learning do not call back into Study to determine their own effects. |
-| Leave or expire, Study and Queue | Closing the addressed exercise returns its opaque ticket through Queue's existing completion interface. An unfinished target becomes pending work. | Yield to one other actual target selection when work is available. Preserve any independently saved Again obligation. An expired unfinished Current has no playable prompt; close it and rebuild from context instead of resuming yesterday's deep cursor. |
+| Prepare Queue opening passes | The captured Queue day, lanes and work versions, plus published canonical routes and exact reply identities. Match on one authored route and include today's planned introductions whose dependencies can be satisfied by earlier targets on it. | Use the existing preparation deadline and aggregate capture byte budget. Publish the pass with its prepared entry under the same revision fence. Queue reads zero Study attempts, cursors or coverage. On an unavailable opening scan the published prefix contains only separately captured eligible tactics, including pending tactic work. |
+| Issue and advance, Queue and application | The prepared head or the retained pass's next addressed member. Revalidate day, availability, schedule, retry identity, holds and introduction eligibility. Acquire one lease and charge an introduction at issuance. Increment selection spacing and apply the projected mix effect for each actual target. | Keep the remaining pass within Queue. Only the authored route, target occurrences and issued completion ticket cross to Study. Invalidate the mixed order after consuming a grouped member. A pending prerequisite unlock can be retried through the same Advance. |
+| Study progression | One current versioned exercise and exact daily recall coverage. Learned contextual replies ask for first recall and replay after coverage. Unknown context is shown without introduction. A selected target remains a scheduled prompt even after prior contextual recall. | Information about how Queue selected the move has no effect. Correct incidental recall is ungraded. An incorrect blind reply uses ordinary Again. The guided correction resumes the same route if its remaining work is still valid. |
+| Accept, leave or expire | Apply the addressed command, settle only its exact work, and store its immutable receipt together with accepted progression and Learning. | Replay precedes fresh validation. Plan and summary freshness never gate a valid issued answer. A lost or expired pass retains accepted grades and leaves unissued members in Queue. Schema 59 preserves issued singleton exercises and all existing command receipts. |
 
-The first contextual encounter with an introduced prefix reply asks for recall.
-Correct incidental recall updates only Study coverage. A qualifying blind miss
-or Reveal applies ordinary Again to that exact contextual decision. Unknown
-prefix moves are shown without a grade, introduction or recall coverage. Guided
-correction creates no second assessment. Opponent moves play automatically.
-An accepted incidental alternative retains its grade; if it leaves the saved
-route, show the route move before continuing.
+Commands retain the 16 KiB input, 32 KiB receipt and 128 trigger-inclusive write
+limits. Study loads one canonical authored route of at most 32 KiB encoded and
+1,024 plies, and stores one issued exercise of at most 1 MiB. An over-limit
+exercise is unavailable. A prepared opening pass is at most 256 KiB encoded.
+Background preparation shares the existing 32 MiB aggregate capture budget.
+Queue checks route, answer and prerequisite byte lengths in SQL before
+projecting their text and charges admitted bytes to the aggregate budget
+before decoding. It returns typed Preparing if admission or preparation would
+exceed a byte limit. Independent ready tactic work can still be published.
+A pass ends on the last target rather than playing its opponent suffix.
+Neither Study progression nor Queue selection consults Games, optional
+analysis or model readiness.
 
-Later encounters replay exact position/reply versions covered that day,
-including transpositions. Issuing an exercise alone establishes no coverage.
-The selected target always receives its normal assessment, even if encountered
-as context earlier. Correct contextual recall cannot settle a separately owed
-review or retry. Opening Again records the content-versioned next local Study
-day obligation; a successful same-day retry preserves it.
-
-Again saves only the failed target and its original spacing draw. Spacing counts
-subsequent actual target selections, never contextual moves. Shortening spacing
-is allowed only when the published order certifies that no other eligible target is available.
-Opening a new day and carrying reserved introductions forward belong to the
-background planner. Next returns Preparing until the required day is ready;
-it does not perform rollover or scan the retained retry backlog inline.
-
-Commands retain the 16 KiB input, 32 KiB saved receipt and 128 trigger-inclusive
-write limits. The addressed context is at most 32 KiB and below the 1,024-ply
-route ceiling; the snapshotted exercise is at most 1 MiB. These are limits on
-one selected exercise, not permission to add candidate-route scans or a held
-window. Study issuance, progression and acceptance make zero Games, engine,
-model, authoring or optional-context calls.
+Correct contextual recall creates exact move coverage without a Learning
+assessment. A qualifying blind miss or Reveal applies Again to that decision.
+When an accepted alternate leaves the authored route, guide the route move
+before continuing. Again keeps its content-versioned next local Study day
+obligation through successful same-day retry. Retry spacing counts actual
+target selections and can shorten only when the complete order certifies no
+other eligible work. A stale or unavailable opening lane cannot certify an
+empty day. Rollover and introduction carryover run through the background
+planner.
 
 ### Verified game move display
 
