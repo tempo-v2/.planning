@@ -1,5 +1,11 @@
 # Tempo V2 usable release
 
+## Installed startup isolation
+
+Managed cutover activated `4becb160bb7341b7cd292728edee57d944574aa2` on schema 58. Readback matched
+the reviewed artifacts and retained dataset. The stopped backup verification
+covered 542,539 predecessor rows across 113 tables.
+
 ## Startup isolation candidate
 
 Tempo [#234](https://github.com/tempo-v2/tempo/pull/234) merged as `4becb160bb7341b7cd292728edee57d944574aa2` on reviewed tree
