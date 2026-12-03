@@ -483,7 +483,8 @@ def fork_retirement_projection(db, name, quoted, old, expected):
     db.execute(f"CREATE TEMP TABLE {stage} AS SELECT {columns} FROM predecessor.{name} LIMIT 0")
     placeholders = ", ".join("?" for _ in quoted)
     db.executemany(f"INSERT INTO temp.{stage} VALUES ({placeholders})", expected.queue[name])
-    return f"{old} WHERE NOT ({scope}) UNION ALL SELECT {columns} FROM temp.{stage}"
+    return (f"SELECT {columns} FROM ({old}) AS retained WHERE NOT ({scope}) "
+            f"UNION ALL SELECT {columns} FROM temp.{stage}")
 
 
 def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None):

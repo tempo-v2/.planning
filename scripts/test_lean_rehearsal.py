@@ -74,22 +74,32 @@ while True:
                     os.kill(int(pidfile.read_text()), 0)
 
     def test_fork_payoff_migration_accounts_for_exact_retirement_and_publication(self):
-        before = self.workspace / "forks-56.sqlite3"
-        after = self.workspace / "forks-57.sqlite3"
+        for predecessor in (50, 51, 56):
+            with self.subTest(schema=predecessor):
+                self.check_fork_payoff_migration(predecessor)
+
+    def check_fork_payoff_migration(self, predecessor):
+        before = self.workspace / f"forks-{predecessor}.sqlite3"
+        after = self.workspace / f"forks-{predecessor}-to-57.sqlite3"
         with closing(sqlite3.connect(before)) as db, db:
             db.executescript("""
               PRAGMA application_id=1414352946;
-              PRAGMA user_version=56;
               CREATE TABLE metadata(dataset TEXT);
               INSERT INTO metadata VALUES ('retained');
               CREATE TABLE study(active INTEGER);
               INSERT INTO study VALUES (9);
               CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
-              CREATE TABLE opening_session_run(id INTEGER,state TEXT);
+              CREATE TABLE opening_session_run(id INTEGER,state TEXT,exercise TEXT);
+              CREATE TABLE opening_catalog_head(repertoire TEXT,color TEXT);
+              CREATE TABLE repertoire_choices(repertoire_id TEXT,color TEXT,example_line TEXT);
+              CREATE TABLE opening_reply_job(repertoire TEXT,color TEXT,state TEXT,generation INTEGER);
+              CREATE VIEW current_opening_cards AS SELECT id FROM cards WHERE 0;
               CREATE TABLE tactics(id TEXT PRIMARY KEY, game_discovery INTEGER, retired INTEGER);
               INSERT INTO tactics VALUES ('no-payoff',1,0),('proved',1,0),('other',0,0);
-              CREATE TABLE cards(id TEXT PRIMARY KEY, fen TEXT, quarantined INTEGER, retired INTEGER);
-              INSERT INTO cards VALUES ('no-payoff','old',0,0),('proved','root',0,0),('other','other',0,0);
+              CREATE TABLE cards(id TEXT PRIMARY KEY, fen TEXT, quarantined INTEGER, retired INTEGER,
+                                 kind TEXT DEFAULT 'tactic',repertoire_id TEXT,color TEXT);
+              INSERT INTO cards(id,fen,quarantined,retired)
+                VALUES ('no-payoff','old',0,0),('proved','root',0,0),('other','other',0,0);
               CREATE TABLE attempts(id INTEGER, card_id TEXT);
               INSERT INTO attempts VALUES (9,'no-payoff');
               CREATE TABLE learning(card_id TEXT PRIMARY KEY, schedule INTEGER);
@@ -101,8 +111,8 @@ while True:
               INSERT INTO queue_pending VALUES ('no-payoff'),('other');
               CREATE TABLE queue_issued(card_id TEXT);
               INSERT INTO queue_issued VALUES ('no-payoff');
-              CREATE TABLE prepared_queue(card_id TEXT, active INTEGER);
-              INSERT INTO prepared_queue VALUES ('no-payoff',1),('other',1);
+              CREATE TABLE prepared_queue(card_id TEXT,active INTEGER,kind TEXT);
+              INSERT INTO prepared_queue VALUES ('no-payoff',1,'tactic'),('other',1,'tactic');
               CREATE TABLE daily_clock(tactics INTEGER);
               CREATE TABLE study_order_state(revision INTEGER);
               CREATE TABLE daily_due(card_id TEXT, day TEXT);
@@ -125,8 +135,24 @@ while True:
               END;
             """)
 
+            db.execute(f"PRAGMA user_version={predecessor}")
+            if predecessor < 52:
+                db.executescript("""
+                  INSERT INTO cards VALUES ('old-opening','opening',0,0,'opening','saved','white');
+                  INSERT INTO opening_reply_job VALUES ('saved','white','saved',1);
+                  INSERT INTO prepared_queue VALUES ('old-opening',1,'opening');
+                """)
+
         def migrate(_, database):
             with closing(sqlite3.connect(database)) as db, db:
+                if predecessor < 56:
+                    db.executescript("""
+                      DELETE FROM prepared_queue WHERE card_id='old-opening';
+                      ALTER TABLE opening_catalog_head ADD COLUMN study_label TEXT;
+                      ALTER TABLE opening_session_run ADD COLUMN issued_repertoire_label TEXT;
+                      CREATE TABLE position_notes(card TEXT);
+                      CREATE TABLE position_note_receipts(card TEXT);
+                    """)
                 db.executescript("""
                   PRAGMA user_version=57;
                   ALTER TABLE lichess_versions ADD COLUMN branches TEXT;
@@ -138,21 +164,25 @@ while True:
                 """)
 
         with patch.object(host, "migrate", migrate):
-            witness = host.fork_payoff_expectation("reviewed-binary", before, 56, 57)
+            witness = host.fork_payoff_expectation("reviewed-binary", before, predecessor, 57)
         host.sqlite_backup(before, after)
         migrate("reviewed-binary", after)
         observed = host.compare_database(before, after, 57, fork_payoffs=witness)
         self.assertEqual(observed["retired_fork_cards"], 1)
         self.assertEqual(observed["published_fork_solutions"], 1)
         self.assertEqual(observed["retained_study_attempt"], 9)
-        for mutation, failure in (
+        mutations = [
             ("UPDATE tactics SET retired=1 WHERE id='proved'", "Retired fork cards differ"),
             ("UPDATE tactics SET retired=1 WHERE id='other'", "Retained rows differ"),
             ("DELETE FROM queue_pending WHERE card_id='other'", "Retained rows differ in queue_pending"),
             ("UPDATE learning SET schedule=0 WHERE card_id='no-payoff'", "Retained rows differ in learning"),
             ("UPDATE lichess_versions SET branches='[]'", "Retained rows differ in fork solution"),
             ("UPDATE daily_clock SET tactics=tactics+1", "Retained rows differ in daily_clock"),
-        ):
+        ]
+        if predecessor < 52:
+            mutations.append(("INSERT INTO prepared_queue VALUES ('old-opening',1,'opening')",
+                              "Retained rows differ in prepared_queue"))
+        for mutation, failure in mutations:
             with self.subTest(mutation=mutation), TemporaryDirectory() as directory:
                 bad = Path(directory).resolve() / "bad.sqlite3"
                 host.sqlite_backup(after, bad)
