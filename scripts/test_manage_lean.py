@@ -1590,9 +1590,32 @@ while True:
             saved = backup / "tempo.sqlite3"
             expectation.assert_called_once_with(self.new / "bin/tempo", saved, 46)
             self.assertEqual(mocks["compare_database"].call_args,
-                             call(saved, self.installation.database, 46, capture_fens=capture_fens))
+                             call(saved, self.installation.database, 46, capture_fens=capture_fens, fork_payoffs=None))
             mocks["restore"].assert_called_once_with(self.installation, saved, backup / "failed-migration",
-                                                     None, 46, capture_fens=capture_fens)
+                                                     None, 46, capture_fens=capture_fens, fork_payoffs=None)
+            mocks["boot"].assert_called_once_with(self.installation)
+
+    def test_schema57_cutover_carries_stopped_backup_expectation_into_rollback(self):
+        self.previous = replace(self.previous, schema=56)
+        self.candidate = replace(self.candidate, schema=57)
+        self.identity["schema"] = 56
+        witness = host.ForkPayoffExpectation(("fork",), (), {})
+        with ExitStack() as stack:
+            mocks = self.cutover_mocks(stack)
+            expectation = stack.enter_context(
+                patch.object(host, "fork_payoff_expectation", return_value=witness))
+            verification = ValueError("Retired fork cards differ")
+            mocks["compare_database"].side_effect = [{"predecessor_rows": 24}, verification]
+            with self.assertRaisesRegex(ValueError, "Retired fork cards differ"):
+                self.cutover()
+            backup, = (self.installation.state / "backups").iterdir()
+            saved = backup / "tempo.sqlite3"
+            expectation.assert_called_once_with(self.new / "bin/tempo", saved, 56, 57)
+            self.assertEqual(mocks["compare_database"].call_args,
+                             call(saved, self.installation.database, 57,
+                                  capture_fens=None, fork_payoffs=witness))
+            mocks["restore"].assert_called_once_with(self.installation, saved, backup / "failed-migration",
+                                                     None, 57, capture_fens=None, fork_payoffs=witness)
             mocks["boot"].assert_called_once_with(self.installation)
 
     def test_schema42_cutover_requires_exact_retained_answer_archive(self):

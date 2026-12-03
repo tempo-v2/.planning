@@ -405,7 +405,89 @@ def verify_issued_repertoire_labels(db):
     )
 
 
-def compare_database(before, after, schema, *, capture_fens=None):
+FORK_PAYOFF_SCHEMA = 57
+FORK_ELIGIBLE = """SELECT t.id AS card
+                   FROM predecessor.tactics t JOIN predecessor.cards c ON c.id=t.id
+                   WHERE t.game_discovery=1 AND t.retired=0 AND c.quarantined=0"""
+FORK_QUEUE_SCOPE = {
+    "prepared_queue": "card_id IN (SELECT card FROM temp.fork_retired)",
+    "queue_pending": "card_id IN (SELECT card FROM temp.fork_retired)",
+    "queue_issued": "card_id IN (SELECT card FROM temp.fork_retired)",
+    "daily_due": "card_id IN (SELECT card FROM temp.fork_retired)",
+    "daily_due_size": "1",
+    "daily_clock": "1",
+    "study_order_state": "1",
+}
+
+
+@dataclass(frozen=True)
+class ForkPayoffExpectation:
+    retired: tuple
+    solutions: tuple
+    queue: dict
+
+
+def fork_retired_ids(db):
+    db.execute("CREATE TEMP TABLE fork_retired(card TEXT PRIMARY KEY)")
+    db.execute(f"""INSERT INTO temp.fork_retired
+                   SELECT current.id FROM main.tactics current
+                   JOIN ({FORK_ELIGIBLE}) eligible ON eligible.card=current.id
+                   WHERE current.retired=1""")
+    return tuple(card for card, in db.execute("SELECT card FROM temp.fork_retired ORDER BY card"))
+
+
+def fork_solution_rows(db, expected):
+    require(expected is not None, "Missing exact retained fork payoff replay")
+    require(fork_retired_ids(db) == expected.retired, "Retired fork cards differ from the disposable migration")
+    bindings = f"""SELECT 'exercise:' || e.card AS puzzle,'1' AS version,e.card
+                   FROM ({FORK_ELIGIBLE}) e
+                   WHERE e.card NOT IN (SELECT card FROM temp.fork_retired)"""
+    equal_rows(db, bindings, """SELECT puzzle,version,card FROM main.lichess_cards
+                                WHERE puzzle GLOB 'exercise:*'""", "fork solution bindings")
+    db.execute("CREATE TEMP TABLE fork_solutions(puzzle TEXT, version TEXT, fen TEXT, moves TEXT, branches TEXT)")
+    db.executemany("INSERT INTO temp.fork_solutions VALUES (?,?,?,?,?)", expected.solutions)
+    equal_rows(
+        db, "SELECT * FROM temp.fork_solutions",
+        "SELECT puzzle,version,fen,moves,branches FROM main.lichess_versions WHERE puzzle GLOB 'exercise:*'",
+        "fork solution versions and branches",
+    )
+    equal_rows(db, f"SELECT puzzle,version FROM ({bindings})",
+               "SELECT puzzle,version FROM temp.fork_solutions", "fork solution version identities")
+    require(db.execute(f"""SELECT 1 FROM ({bindings}) e
+                           JOIN predecessor.cards c ON c.id=e.card
+                           LEFT JOIN temp.fork_solutions v USING(puzzle,version)
+                           WHERE v.puzzle IS NULL OR v.fen IS NOT c.fen
+                              OR json_array_length(v.branches)<1 OR v.branches IS NULL
+                              OR json_extract(v.branches,'$[0].moves') IS NOT json(v.moves)
+                           LIMIT 1""").fetchone() is None, "Invalid migrated fork solution")
+    return {
+        "lichess_cards": bindings,
+        "lichess_versions": "SELECT puzzle,version,fen,moves FROM temp.fork_solutions",
+    }
+
+
+def fork_retirement_projection(db, name, quoted, old, expected):
+    # Only the predecessor's own availability triggers are allowed to change
+    # Queue rows. An unrelated or out-of-scope candidate write fails comparison.
+    if name in ("tactics", "cards"):
+        selectors = [f"o.{column}" for column in quoted]
+        selectors[quoted.index('"retired"')] = (
+            "CASE WHEN o.id IN (SELECT card FROM temp.fork_retired) THEN 1 ELSE o.retired END"
+        )
+        return f"SELECT {', '.join(selectors)} FROM predecessor.{name} o"
+    if name not in FORK_QUEUE_SCOPE or not expected.retired:
+        return old
+    scope = FORK_QUEUE_SCOPE[name]
+    columns = ", ".join(quoted)
+    stage = f"fork_expected_{name}"
+    db.execute(f"CREATE TEMP TABLE {stage} AS SELECT {columns} FROM predecessor.{name} LIMIT 0")
+    placeholders = ", ".join("?" for _ in quoted)
+    db.executemany(f"INSERT INTO temp.{stage} VALUES ({placeholders})", expected.queue[name])
+    return (f"SELECT {columns} FROM ({old}) AS retained WHERE NOT ({scope}) "
+            f"UNION ALL SELECT {columns} FROM temp.{stage}")
+
+
+def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
     require(identity(after) == expected, "Migration changed dataset or active Study identity")
@@ -431,6 +513,25 @@ def compare_database(before, after, schema, *, capture_fens=None):
                        "SELECT attempt,played_in_game FROM main.study_answer_archive", "study_answer_archive")
         if predecessor["schema"] < 44 <= schema:
             check_initial_line_membership(db)
+        fork_rows = {}
+        fork_upgrade = predecessor["schema"] < FORK_PAYOFF_SCHEMA <= schema
+        fork_retirement = fork_upgrade and predecessor["schema"] >= 46
+        if fork_upgrade:
+            if fork_retirement:
+                fork_rows = fork_solution_rows(db, fork_payoffs)
+            if "lichess_plays" in {name for (name,) in tables}:
+                require(db.execute("""SELECT 1 FROM predecessor.lichess_plays old
+                                      JOIN main.lichess_plays new USING(id)
+                                      WHERE new.branch IS NOT NULL LIMIT 1""").fetchone() is None,
+                        "Migration changed an issued puzzle branch")
+                require(db.execute("""SELECT 1 FROM predecessor.lichess_versions old
+                                      JOIN main.lichess_versions new USING(puzzle,version)
+                                      WHERE new.branches IS NOT NULL LIMIT 1""").fetchone() is None,
+                        "Migration changed an issued puzzle version")
+        if predecessor["schema"] < 56 <= schema:
+            for table in ("position_notes", "position_note_receipts"):
+                require(db.execute(f"SELECT 1 FROM main.{table} LIMIT 1").fetchone() is None,
+                        f"Migration unexpectedly populated {table}")
         recovery = capture_recovery_kind(predecessor["schema"], schema)
         count = 0
         for (name,) in tables:
@@ -482,6 +583,10 @@ def compare_database(before, after, schema, *, capture_fens=None):
                 }
                 if name in capture_rows:
                     retained = f"{old} UNION {capture_rows[name]}"
+            if name in fork_rows:
+                retained = f"{retained} UNION ALL {fork_rows[name]}"
+            if fork_retirement:
+                retained = fork_retirement_projection(db, name, quoted, retained, fork_payoffs)
             equal_rows(db, retained, new, name)
             if captures_recovered:
                 require(capture_fens is not None and recovered_capture_fens(db) == capture_fens
@@ -506,6 +611,9 @@ def compare_database(before, after, schema, *, capture_fens=None):
               "retained_study_attempt": expected["active"]}
     if "opening_line" in expected:
         result["retained_opening_line"] = expected["opening_line"]
+    if fork_retirement:
+        result["retired_fork_cards"] = len(fork_payoffs.retired)
+        result["published_fork_solutions"] = len(fork_payoffs.solutions)
     return result
 
 
@@ -628,6 +736,40 @@ def capture_expectation(binary, before, predecessor, schema):
     return None
 
 
+def fork_payoff_expectation(binary, before, predecessor, schema):
+    if not 46 <= predecessor < FORK_PAYOFF_SCHEMA <= schema:
+        return None
+    with TemporaryDirectory(prefix="tl-fork-", dir="/tmp") as directory:
+        reference = Path(directory).resolve() / "reference.sqlite3"
+        sqlite_backup(before, reference)
+        enable_wal(reference)
+        migrate(binary, reference)
+        with closing(read_db(reference)) as db:
+            db.execute("ATTACH DATABASE ? AS predecessor", (before.as_uri() + "?mode=ro",))
+            retired = fork_retired_ids(db)
+            solutions = tuple(db.execute(
+                "SELECT puzzle,version,fen,moves,branches FROM main.lichess_versions "
+                "WHERE puzzle GLOB 'exercise:*' ORDER BY puzzle,version"))
+    queue = {}
+    if retired:
+        # Reapply just the authorized flag changes to the unchanged predecessor
+        # schema. This independently checks availability and its trigger fanout.
+        with TemporaryDirectory(prefix="tl-projection-", dir="/tmp") as directory:
+            projection = Path(directory).resolve() / "projection.sqlite3"
+            sqlite_backup(before, projection)
+            with closing(sqlite3.connect(projection)) as db:
+                db.execute("PRAGMA foreign_keys=ON")
+                db.execute("CREATE TEMP TABLE fork_retired(card TEXT PRIMARY KEY)")
+                db.executemany("INSERT INTO temp.fork_retired VALUES (?)", ((card,) for card in retired))
+                for card in retired:
+                    db.execute("UPDATE tactics SET retired=1 WHERE id=?", (card,))
+                    db.execute("DELETE FROM queue_pending WHERE card_id=?", (card,))
+                    db.execute("DELETE FROM queue_issued WHERE card_id=?", (card,))
+                queue = {name: tuple(db.execute(f"SELECT * FROM main.{name} WHERE {scope}"))
+                         for name, scope in FORK_QUEUE_SCOPE.items()}
+    return ForkPayoffExpectation(retired, solutions, queue)
+
+
 def stop_rehearsal_server(server, output, diagnostics):
     running = server.poll() is None
     forced = False
@@ -662,13 +804,15 @@ def rehearse(installation, binary, schema, directory):
     before = directory / "before.sqlite3"
     trial = directory / "trial.sqlite3"
     rehearsal_backup(installation.database, before, trial.with_suffix(".uploads"))
-    capture_fens = capture_expectation(binary, before, identity(before)["schema"], schema)
+    predecessor = identity(before)["schema"]
+    capture_fens = capture_expectation(binary, before, predecessor, schema)
+    fork_payoffs = fork_payoff_expectation(binary, before, predecessor, schema)
     sqlite_backup(before, trial)
     enable_wal(trial)
     migrate(binary, trial)
-    result = compare_database(before, trial, schema, capture_fens=capture_fens)
+    result = compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs)
     migrate(binary, trial)
-    require(compare_database(before, trial, schema, capture_fens=capture_fens) == result,
+    require(compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs) == result,
             "Repeated migration did not preserve the snapshot")
     expected = identity(trial)
     local_env = {key: value for key, value in os.environ.items()
@@ -702,7 +846,8 @@ def rehearse(installation, binary, schema, directory):
     return result
 
 
-def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *, capture_fens=None):
+def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
+            capture_fens=None, fork_payoffs=None):
     database = regular_file(installation.state, installation.database.name)
     fd = os.open(database.with_suffix(".worker.lock"), os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "w") as lock:
@@ -717,7 +862,7 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
             # A failed atomic migration left the predecessor in place.
             return
         require(current["schema"] == upgraded_schema, "The stopped Lean database has an unexpected schema")
-        compare_database(saved, database, upgraded_schema, capture_fens=capture_fens)
+        compare_database(saved, database, upgraded_schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs)
 
         uploads = database.with_suffix(".uploads")
         saved_uploads = saved.with_suffix(".uploads")

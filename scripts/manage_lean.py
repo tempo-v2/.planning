@@ -460,6 +460,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     inventory = None
     retained = None
     capture_fens = None
+    fork_payoffs = None
     started = monotonic()
     record("stopping")
     try:
@@ -472,9 +473,11 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
         inventory = host.backup_uploads(installation.database, backup)
         record("backup_verified")
         capture_fens = host.capture_expectation(binary, backup, installed.schema, candidate.schema)
+        fork_payoffs = host.fork_payoff_expectation(binary, backup, installed.schema, candidate.schema)
         migration_attempted = True
         host.migrate(binary, installation.database)
-        preserved = host.compare_database(backup, installation.database, candidate.schema, capture_fens=capture_fens)
+        preserved = host.compare_database(backup, installation.database, candidate.schema,
+                                          capture_fens=capture_fens, fork_payoffs=fork_payoffs)
         activated_identity = host.migration_identity(backup, candidate.schema)
         require(host.upload_inventory(installation.database.with_suffix(".uploads")) == inventory,
                 "Staged uploads changed during migration")
@@ -502,7 +505,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
                 host.stop(installation, old_specs, old_path)
                 if migration_attempted:
                     host.restore(installation, backup, directory / "failed-migration", inventory, candidate.schema,
-                                 capture_fens=capture_fens)
+                                 capture_fens=capture_fens, fork_payoffs=fork_payoffs)
             use_registrations(installation, old_specs)
             if retained is None:
                 retained = host.identity(installation.database)
