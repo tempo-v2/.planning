@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Installed grouped opening Study
+
+Managed cutover activated `611b41151d95724950a1d6b6f2a42fe37e678c15` on schema 59 and verified the registered artifacts and retained dataset. The stopped backup comparison covered 544,409 rows across 113 tables.
+
 ## Grouped opening Study candidate
 
 Tempo [#235](https://github.com/tempo-v2/tempo/pull/235) merged as `611b41151d95724950a1d6b6f2a42fe37e678c15` on reviewed tree `7dfac1884b6dbec57fa270d201c0be7178e93f19`. Study combines scheduled reviews and introductions along one authored route. The schema 59 rehearsal checked 544,409 predecessor rows and the retained Study activity.
