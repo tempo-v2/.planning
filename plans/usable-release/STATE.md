@@ -1,5 +1,30 @@
 # Tempo V2 usable release
 
+## Private mobile browser parity
+
+[Tempo #229](https://github.com/tempo-v2/tempo/pull/229) merged as `1982e4dd78cdc17fb1226e46d62562a5a2754c50`. The merged tree
+`91db60f121f90552807207217a342507db48b6b4` is the exact integration tree reviewed by fresh GPT-6.2 Astra at
+`569978fdb73af8c7a206080235321f628f626e29`. [Private browser contract](https://github.com/tempo-v2/.planning/pull/276) is published at
+`162f4187ed668182c266dc1439670fa1d446cab4`. Lean uses schema 54 and Core Components 0.2.9.
+
+Private mobile now mounts Openings Library and authoring, Gaps, Review
+similar positions, Games and the complete Settings page using the same
+browser operations as desktop. Host maintenance remains on the local
+listener. Local verification exercised exact router admission, retained
+command boundaries and cross-listener Settings readback. A restored
+predecessor router returned 404 on the new private Games test. Disposable
+WebKit at 320 × 640 and 667 × 320 and Chromium at 393 × 640 exercised
+navigation, authoring, import and replay. A delayed archive read reproduced
+the previous import disclosure closing mid-entry and passed with the fix.
+Maia reported the covered positions on the disposable repertoire.
+
+The sealed package passed managed predecessor rehearsal. It checked
+535,922 predecessor rows across
+106 tables. Rehearsal log SHA-256
+`8cc10f955221daeb61aec89b55ed8071b304f230c23c238245db1231578c166c`.
+
+Activation is pending managed start and private readback.
+
 ## Installed schema-54 stabilization
 
 Tempo Lean runs `cc663b0ee861e79b1b95f44b2a0189803aae383f` on schema 54, tree
