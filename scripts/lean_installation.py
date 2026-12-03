@@ -19,7 +19,8 @@ import subprocess
 from tempfile import NamedTemporaryFile, TemporaryDirectory, TemporaryFile
 import time
 
-from check_lean_release import regular_file, require
+from check_lean_release import (PREDECESSOR_PRIVATE_BROWSER_SURFACE, SHARED_PRIVATE_BROWSER_SURFACE,
+                                regular_file, require)
 
 SERVER = "com.tempo-v2.lean"
 TACTICS = SERVER + ".tactics"
@@ -940,7 +941,12 @@ def verify_registered_profile(records, receipt):
             "The registered Stockfish engine differs from its receipt")
 
 
-def verify_private(records, hashes):
+def verify_private(records, hashes, surface):
+    statuses = {
+        PREDECESSOR_PRIVATE_BROWSER_SURFACE: 404,
+        SHARED_PRIVATE_BROWSER_SURFACE: 200,
+    }
+    require(surface in statuses, "Unsupported private browser surface")
     origin, login = private_environment(records)
     host = origin.removeprefix("https://")
     headers = {"Host": host, "X-Forwarded-Host": host, "X-Forwarded-Proto": "https",
@@ -948,9 +954,16 @@ def verify_private(records, hashes):
     status, page = get("/", PRIVATE_PORT, headers)
     digest = hashes["ui/dist/private.html"]
     require(status == 200 and hashlib.sha256(page).hexdigest() == digest
-            and get("/", PRIVATE_PORT)[0] == 403, "Private Study did not verify")
-    for route in ("/api/games/jobs", "/api/settings/book-misses", "/api/openings/book-backfill"):
-        require(get(route, PRIVATE_PORT, headers)[0] == 404, f"Desktop route exposed privately: {route}")
+            and get("/", PRIVATE_PORT)[0] == 403, "Private browser entry did not verify")
+    require(get("/api/openings/book-backfill", PRIVATE_PORT, headers)[0] == 404,
+            "Host-only opening-miss backfill exposed privately")
+    expected = statuses[surface]
+    for route in ("/api/games/jobs", "/api/settings/book-misses"):
+        actual = get(route, PRIVATE_PORT, headers)[0]
+        require(actual == expected,
+                f"Private browser surface {surface}: {route} returned {actual}, expected {expected}")
+        require(get(route, PRIVATE_PORT)[0] == 403,
+                f"Private route admitted an unauthenticated request: {route}")
     return {"origin": origin, "listener": f"127.0.0.1:{PRIVATE_PORT}", "html_sha256": digest}
 
 
@@ -1043,7 +1056,7 @@ def observed_study(database, expected, port=PORT):
     return result
 
 
-def readiness(installation, release, records, hashes, expected):
+def readiness(installation, release, records, hashes, expected, *, private_browser_surface):
     def ready():
         running = registrations_match_live(installation, records, release)
         if (running.keys() != EXECUTABLES.keys()
@@ -1060,7 +1073,7 @@ def readiness(installation, release, records, hashes, expected):
         route = "/" if path.endswith("/index.html") else "/" + path.removeprefix("ui/dist/")
         status, body = get(route)
         require(status == 200 and hashlib.sha256(body).hexdigest() == digest, f"Served asset differs: {route}")
-    private = verify_private(records, hashes)
+    private = verify_private(records, hashes, private_browser_surface)
     counts = wait_for(lambda: (c if (c := get_json("/api/study/counts"))
                                and c["preparing"] is False else None), "Study queue did not become ready")
     running_identity = identity(installation.database)

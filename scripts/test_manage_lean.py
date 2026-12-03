@@ -1,6 +1,8 @@
 from contextlib import ExitStack, closing, redirect_stdout
 from dataclasses import replace
 import fcntl
+import hashlib
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import io
 import json
 import os
@@ -10,6 +12,7 @@ import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from threading import Thread
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, call, patch
@@ -31,8 +34,10 @@ class ManagedLeanTest(unittest.TestCase):
         self.hashes = {path: "hash" for path in (
             "bin/tempo", "bin/tempo-tactic-worker", "ui/dist/index.html",
             "ui/dist/assets/app.js", "ui/dist/assets/app.css")}
-        self.previous = manage.Release("a" * 40, "b" * 40, 28, "0.2.2", self.hashes, {})
-        self.candidate = replace(self.previous, commit="c" * 40, schema=29)
+        self.previous = manage.Release("a" * 40, "b" * 40, 28, "0.2.2", self.hashes, {},
+                                       host.PREDECESSOR_PRIVATE_BROWSER_SURFACE)
+        self.candidate = replace(self.previous, commit="c" * 40, schema=29,
+                                 private_browser_surface=host.SHARED_PRIVATE_BROWSER_SURFACE)
         self.old = self.installation.release(self.previous.commit)
         self.new = self.installation.release(self.candidate.commit)
         self.old_specs = {"old": b"unchanged"}
@@ -209,7 +214,8 @@ class ManagedLeanTest(unittest.TestCase):
              patch.object(manage, "build", side_effect=self.fixture_build), redirect_stdout(io.StringIO()):
             manage.stage(self.installation, source, commit, tree, self.workspace)
         seal = manage.read_stage_seal(self.installation, commit, tree)
-        candidate = {**seal, "sqlite_schema": 51, "artifacts": {**seal["artifacts"], "bin/tempo": "f" * 64}}
+        candidate = {**seal, "sqlite_schema": 51, "artifacts": {**seal["artifacts"], "bin/tempo": "f" * 64},
+                     "private_browser_surface": host.SHARED_PRIVATE_BROWSER_SURFACE}
         manifest = {"profile": "lean", "installed": {}, "candidate": candidate}
         receipt = {**self.receipt, "service": host.SERVER, "database": str(self.installation.database)}
         with patch.object(manage, "verify_installed_identity"), \
@@ -232,6 +238,7 @@ class ManagedLeanTest(unittest.TestCase):
         rehearsal.assert_called_once()
         self.assertEqual(proof["preservation"], preservation)
         self.assertEqual(proof["scope"], manage.QUALIFICATION_SCOPE)
+        self.assertEqual(proof["identity"]["private_browser_surface"], host.SHARED_PRIVATE_BROWSER_SURFACE)
 
     def test_qualification_cli_rejects_retired_replay_before_locking_installation(self):
         args = ["manage_lean.py", "qualify", str(self.workspace), "a" * 40, "b" * 40, "51",
@@ -379,8 +386,9 @@ while True:
             self.assertEqual([entry[0] for entry in workflow.mock_calls],
                              ["command", "stop", "sqlite_backup", "compare_database", "backup_uploads",
                               "command", "command", "boot", "readiness"])
-            mocked["readiness"].assert_called_once_with(self.installation, self.old, self.old_specs,
-                                                        self.previous.hashes, closed)
+            mocked["readiness"].assert_called_once_with(
+                self.installation, self.old, self.old_specs, self.previous.hashes, closed,
+                private_browser_surface=self.previous.private_browser_surface)
             mocked["migrate"].assert_not_called()
         backup, = (self.installation.state / "backups").iterdir()
         status = json.loads((backup / "repair-status.json").read_bytes())
@@ -481,8 +489,9 @@ while True:
             mocked["stop"].assert_not_called()
             mocked["boot"].assert_not_called()
             mocked["sqlite_backup"].assert_not_called()
-            mocked["readiness"].assert_called_once_with(self.installation, self.old, self.old_specs,
-                                                        self.previous.hashes, self.identity)
+            mocked["readiness"].assert_called_once_with(
+                self.installation, self.old, self.old_specs, self.previous.hashes, self.identity,
+                private_browser_surface=self.previous.private_browser_surface)
         self.assertEqual(self.installation.receipt.read_bytes(), receipt)
         self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
 
@@ -507,8 +516,9 @@ while True:
             self.assertEqual(mocked["command"].call_args_list, [dry_run, dry_run])
             mocked["stop"].assert_not_called()
             mocked["sqlite_backup"].assert_not_called()
-            mocked["readiness"].assert_called_once_with(self.installation, self.old, self.old_specs,
-                                                        self.previous.hashes, self.identity)
+            mocked["readiness"].assert_called_once_with(
+                self.installation, self.old, self.old_specs, self.previous.hashes, self.identity,
+                private_browser_surface=self.previous.private_browser_surface)
         self.assertEqual(self.installation.receipt.read_bytes(), receipt)
         self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
 
@@ -526,8 +536,9 @@ while True:
                                  ["command", "stop", "boot", "readiness"])
                 self.assertEqual(mocked["verify_runtime_locks"].call_args_list,
                                  [call(self.installation.database, remaining), call(self.installation.database, {})])
-                mocked["readiness"].assert_called_once_with(self.installation, self.old, self.old_specs,
-                                                            self.previous.hashes, retained)
+                mocked["readiness"].assert_called_once_with(
+                    self.installation, self.old, self.old_specs, self.previous.hashes, retained,
+                    private_browser_surface=self.previous.private_browser_surface)
         receipt = json.loads(self.installation.receipt.read_bytes())
         self.assertEqual((receipt["commit"], receipt["schema"]), (self.previous.commit, 38))
         self.assertEqual(receipt.get("study_readback"), {"observed_active_attempt": None})
@@ -615,8 +626,9 @@ while True:
         self.assertEqual(mocked["stop"].call_count, 2)
         self.assertEqual(mocked["boot"].call_count, 2)
         mocked["migrate"].assert_not_called()
-        mocked["readiness"].assert_called_with(self.installation, self.old, self.old_specs,
-                                              self.previous.hashes, {**self.identity, "active": 13})
+        mocked["readiness"].assert_called_with(
+            self.installation, self.old, self.old_specs, self.previous.hashes, {**self.identity, "active": 13},
+            private_browser_surface=self.previous.private_browser_surface)
         self.assertEqual(verify_locks.call_count, 4)
         verify_locks.assert_called_with(self.installation.database, self.running)
         self.assertFalse(self.installation.journal.exists())
@@ -702,8 +714,79 @@ while True:
             patch.object(host, "verify_runtime_locks", side_effect=ValueError("Worker lock changed")) as locks,
         ):
             with self.assertRaisesRegex(ValueError, "Worker lock changed"):
-                host.readiness(self.installation, self.old, self.old_specs, self.hashes, self.identity)
+                host.readiness(self.installation, self.old, self.old_specs, self.hashes, self.identity,
+                               private_browser_surface=self.previous.private_browser_surface)
             locks.assert_called_once_with(self.installation.database, self.running)
+
+    def test_live_readiness_checks_the_pinned_private_browser_surface(self):
+        origin = "https://study.example"
+        owner = "fixture-owner"
+        records = {host.SERVER: plistlib.dumps({"EnvironmentVariables": {
+            "TEMPO_LEAN_WEB_ORIGIN": origin, "TEMPO_LEAN_WEB_TAILSCALE_LOGIN": owner,
+        }})}
+        html = b"private browser entry"
+        hashes = {"ui/dist/private.html": hashlib.sha256(html).hexdigest()}
+        jobs, settings = "/api/games/jobs", "/api/settings/book-misses"
+        backfill = "/api/openings/book-backfill"
+        reads = []
+
+        class PrivateBrowserHandler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                admitted = all(self.headers.get(key) == value for key, value in (
+                    ("Host", "study.example"), ("X-Forwarded-Host", "study.example"),
+                    ("X-Forwarded-Proto", "https"), ("Tailscale-User-Login", owner),
+                ))
+                reads.append((self.path, admitted))
+                status = self.server.routes.get((self.path, admitted), 404 if admitted else 403)
+                self.send_response(status)
+                self.end_headers()
+                if status == 200:
+                    self.wfile.write(html if self.path == "/" else b"{}")
+
+        with HTTPServer(("127.0.0.1", 0), PrivateBrowserHandler) as server, ExitStack() as stack:
+            thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+            thread.start()
+            stack.callback(thread.join)
+            stack.callback(server.shutdown)
+            stack.enter_context(patch.object(host, "PRIVATE_PORT", server.server_port))
+            stack.enter_context(patch.object(host, "wait_for", side_effect=lambda probe, _: probe()))
+            self.mocks(stack, registrations_match_live={"return_value": self.running},
+                       listener_pids={"return_value": {self.running[host.SERVER]}},
+                       get_json={"side_effect": (host.HEALTH, {"preparing": False, "dataset": "retained"})},
+                       verify_runtime_locks={}, identity={"return_value": self.identity},
+                       observed_study={"return_value": self.study_readback},
+                       command={"return_value": SimpleNamespace(stdout=json.dumps(dict.fromkeys(
+                           ("kept", "narrowed", "published", "removed", "rejected_unpublished",
+                            "unresolved", "retrying"), 0)))})
+            legacy = {("/", True): 200}
+            shared = {**legacy, (jobs, True): 200, (settings, True): 200}
+            for surface, answers, error in (
+                (self.candidate.private_browser_surface, shared, None),
+                (self.previous.private_browser_surface, legacy, None),
+                (self.candidate.private_browser_surface, legacy, "expected 200"),
+                (self.previous.private_browser_surface, shared, "expected 404"),
+                (self.candidate.private_browser_surface, {**shared, (settings, True): 503}, "expected 200"),
+                (self.candidate.private_browser_surface, {**shared, (jobs, False): 200}, "unauthenticated"),
+                (self.candidate.private_browser_surface, {**shared, (backfill, True): 200}, "Host-only"),
+            ):
+                with self.subTest(surface=surface, error=error):
+                    reads.clear()
+                    server.routes = answers
+                    host.get_json.side_effect = (host.HEALTH, {"preparing": False, "dataset": "retained"})
+                    args = (self.installation, self.old, records, hashes, self.identity)
+                    if error:
+                        with self.assertRaisesRegex(ValueError, error):
+                            host.readiness(*args, private_browser_surface=surface)
+                    else:
+                        _, _, private, _ = host.readiness(*args, private_browser_surface=surface)
+                        self.assertEqual(private["origin"], origin)
+                        self.assertEqual(reads, [
+                            ("/", True), ("/", False), (backfill, True),
+                            (jobs, True), (jobs, False), (settings, True), (settings, False),
+                        ])
 
     def test_migration_failure_restores_the_stopped_predecessor(self):
         with ExitStack() as stack:
@@ -714,7 +797,8 @@ while True:
             mocked["restore"].assert_called_once()
             mocked["boot"].assert_called_once()
             mocked["readiness"].assert_called_once_with(
-                self.installation, self.old, self.old_specs, self.previous.hashes, self.identity)
+                self.installation, self.old, self.old_specs, self.previous.hashes, self.identity,
+                                                        private_browser_surface=self.previous.private_browser_surface)
         self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "restored")
         self.assertEqual(json.loads(self.installation.receipt.read_bytes())["commit"], self.previous.commit)
 
@@ -741,7 +825,8 @@ while True:
             mocked["restore"].assert_not_called()
             mocked["readiness"].assert_called_once_with(
                 self.installation, self.new, self.new_specs, self.candidate.hashes,
-                {**self.identity, "schema": 29, "active": 13})
+                {**self.identity, "schema": 29, "active": 13},
+                private_browser_surface=self.candidate.private_browser_surface)
         record = json.loads(self.installation.receipt.read_bytes())
         self.assertEqual((record["commit"], record["schema"]), (self.candidate.commit, 29))
         self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "verified")

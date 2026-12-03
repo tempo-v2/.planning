@@ -16,11 +16,27 @@ ENTRY_ASSETS = {
     "ui/dist/index.html", "ui/dist/private.html",
     "ui/dist/assets/app.js", "ui/dist/assets/app.css",
 }
+PREDECESSOR_PRIVATE_BROWSER_SURFACE = "study-drill-tactics"
+SHARED_PRIVATE_BROWSER_SURFACE = "shared-browser"
 
 
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def private_browser_surface(record):
+    surface = record.get("private_browser_surface")
+    require(surface in (PREDECESSOR_PRIVATE_BROWSER_SURFACE, SHARED_PRIVATE_BROWSER_SURFACE),
+            "Release must pin a supported private browser surface")
+    return surface
+
+
+def candidate_private_browser_surface(record):
+    surface = private_browser_surface(record)
+    require(surface == SHARED_PRIVATE_BROWSER_SURFACE,
+            "A new release must qualify the shared private browser surface")
+    return surface
 
 
 def regular_file(release, name):
@@ -55,6 +71,7 @@ def artifact_inventory(release):
 
 
 def verify_installed_identity(recorded, receipt):
+    private_browser_surface(recorded)
     require(recorded["commit"] == receipt["commit"]
             and recorded["sqlite_schema"] == receipt["schema"]
             and recorded["binary_sha256"] == receipt["binary_sha256"]
@@ -103,6 +120,7 @@ def verify_candidate(manifest, receipt, release, commit, tree):
     verify_installed_identity(manifest["installed"], receipt)
     candidate = manifest["candidate"]
     require(isinstance(candidate, dict), "Planning has no pending Lean candidate")
+    candidate_private_browser_surface(candidate)
     require(candidate["commit"] == commit and candidate["reviewed_tree"] == tree
             and candidate["predecessor"] == receipt["commit"] and commit != receipt["commit"]
             and type(candidate["sqlite_schema"]) is int
@@ -121,6 +139,7 @@ QUALIFICATION_SCRIPTS = ("check_lean_release.py", "lean_installation.py", "manag
 def qualification_identity(candidate):
     identity = {key: candidate[key] for key in (
         "commit", "reviewed_tree", "sqlite_schema", "predecessor", "artifacts", "inputs")}
+    identity["private_browser_surface"] = candidate_private_browser_surface(candidate)
     scripts = Path(__file__).resolve().parent
     sources = [regular_file(scripts, name) for name in QUALIFICATION_SCRIPTS]
     identity["planning_scripts"] = {

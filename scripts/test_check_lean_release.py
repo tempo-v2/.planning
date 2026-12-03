@@ -10,7 +10,8 @@ from unittest.mock import patch
 import check_lean_release
 
 from check_lean_release import (BINARIES, ENTRY_ASSETS, MANIFEST, QUALIFICATION_MARKER,
-                                QUALIFICATION_SCOPE, qualification_identity, verify_candidate,
+                                QUALIFICATION_SCOPE, PREDECESSOR_PRIVATE_BROWSER_SURFACE,
+                                SHARED_PRIVATE_BROWSER_SURFACE, qualification_identity, verify_candidate,
                                 verify_qualification)
 
 
@@ -29,7 +30,8 @@ def staged_release():
         "tactic_worker": {"release": predecessor, "binary_sha256": "old-worker", "verified_pid": 1},
         "daily_queue_worker": {"release": predecessor, "binary_sha256": "old", "verified_pid": 2},
     }
-    installed = {**copy.deepcopy(receipt), "sqlite_schema": receipt["schema"]}
+    installed = {**copy.deepcopy(receipt), "sqlite_schema": receipt["schema"],
+                 "private_browser_surface": PREDECESSOR_PRIVATE_BROWSER_SURFACE}
     installed["daily_queue_worker"]["verified_pid"] = 3
     core = "0.2.2"
     inputs = {"Cargo.lock", "ui/package-lock.json", f"ui/vendor/tempo-v2-core-components-{core}.tgz"}
@@ -48,7 +50,8 @@ def staged_release():
         (release / "artifact-hashes.json").write_text(json.dumps(artifact_hashes))
         candidate = {"commit": commit, "reviewed_tree": tree, "predecessor": predecessor,
                      "sqlite_schema": 28, "core_version": core, "artifacts": artifact_hashes,
-                     "inputs": {name: hashes[name] for name in inputs}}
+                     "inputs": {name: hashes[name] for name in inputs},
+                     "private_browser_surface": SHARED_PRIVATE_BROWSER_SURFACE}
         yield {"profile": "lean", "installed": installed, "candidate": candidate}, receipt, release, commit, tree
 
 
@@ -66,6 +69,7 @@ class LeanReleaseTest(unittest.TestCase):
                 (scripts / "lean_installation.py").write_bytes(b"rehearsal suite")
                 identity = qualification_identity(manifest["candidate"])
                 self.assertIn("lean_installation.py", identity["planning_scripts"])
+                self.assertEqual(identity["private_browser_surface"], SHARED_PRIVATE_BROWSER_SURFACE)
                 (scripts / "check_guidance_identity.py").write_bytes(b"unrelated review tool")
                 self.assertEqual(qualification_identity(manifest["candidate"]), identity)
 
@@ -136,6 +140,21 @@ class LeanReleaseTest(unittest.TestCase):
                 verify_candidate(manifest, receipt, release, commit, tree)
             with self.assertRaisesRegex(ValueError, "no pending"):
                 verify_candidate({**manifest, "candidate": None}, receipt, release, commit, tree)
+
+    def test_pending_release_requires_explicit_private_browser_surfaces(self):
+        with staged_release() as (manifest, receipt, release, commit, tree):
+            for record in ("installed", "candidate"):
+                for unsupported in (None, "anything-available"):
+                    with self.subTest(record=record, unsupported=unsupported):
+                        changed = copy.deepcopy(manifest)
+                        changed[record]["private_browser_surface"] = unsupported
+                        with self.assertRaisesRegex(ValueError, "pin a supported private browser surface"):
+                            verify_candidate(changed, receipt, release, commit, tree)
+            manifest["candidate"]["private_browser_surface"] = PREDECESSOR_PRIVATE_BROWSER_SURFACE
+            with self.assertRaisesRegex(ValueError, "qualify the shared private browser surface"):
+                verify_candidate(manifest, receipt, release, commit, tree)
+            with self.assertRaisesRegex(ValueError, "qualify the shared private browser surface"):
+                qualification_identity(manifest["candidate"])
 
     def test_stage_rejects_unpinned_or_altered_files(self):
         for missing in (AUDIO, PIECE):

@@ -39,6 +39,17 @@ database writer, tactic worker, and daily queue worker. When a registered
 process is down, another process holding its lock blocks startup before
 shutdown or a journal write.
 
+The published release record pins `private_browser_surface`. Current
+candidates qualify `shared-browser` and activation verifies that the
+admitted owner's Games jobs and book-miss Settings reads return 200. A
+retained `study-drill-tactics` predecessor requires 404 for those reads on
+restart or rollback. Both surfaces verify the private HTML and require 403
+for unauthenticated requests to that entry and the two routes. Opening-miss
+backfill remains a host-only route and must return 404 even for the admitted
+private owner. Verification performs seven local GETs with a four-second
+socket timeout per request and performs no writes or job dispatch. An
+unexpected response fails verification for that release.
+
 Stage a reviewed merge from the workspace with
 `python3 -B .planning/scripts/manage_lean.py stage TEMPO_CHECKOUT COMMIT REVIEWED_TREE`.
 Publish the resulting artifact and input hashes in the Planning candidate.
