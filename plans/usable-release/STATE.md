@@ -1,5 +1,13 @@
 # Tempo V2 usable release
 
+## Study card actions candidate
+
+Tempo [#233](https://github.com/tempo-v2/tempo/pull/233) merged as `c8ef34486c3e5e167378ea6a9f23f7fc88e16905`.
+The independently reviewed tree `c310a3285d15f16cadea41768ef46d89ec616dad` passed the local
+boundary, migration, browser and HTTP checks. Schema 58 adds Study card actions
+after the schema 57 fork upgrade. Managed rehearsal checked 542,539 predecessor
+rows across 109 tables.
+
 ## Installed verified fork payoffs
 
 Managed cutover activated `3d0317c14587ee78eba261400e96d8760e36ebce` on schema 57. Readback confirmed the registered artifact, retained dataset and 538,171 predecessor rows. Study offers only the verified full solutions. Retired cards retain their history.
