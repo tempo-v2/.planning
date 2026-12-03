@@ -611,6 +611,14 @@ PGN upload, and shared Settings. Qualify the exact merged package with the
 managed installer and verify private read-only navigation and dataset identity
 after activation.
 
+## Games archive freshness
+
+| Operation and owner | Authoritative inputs | Effect and lifetime |
+| --- | --- | --- |
+| Browse archived games, Games and Store | The addressed game-ID cursor, the archive's current opaque basis and the saved replay projection. The existing dataset identity travels with replay rows. | Both browser surfaces serve up to 50 rows using the game-ID index. The reply supplies `x-tempo-archive-basis` from the same SQLite snapshot as the rows. For a first-page `known_basis` match, return 204 with that header and hydrate zero games. An absent basis preserves the existing 200 array reply. Use the existing one physical archive read slot, immediate admission, zero SQLite lock wait, 250 ms deadline, two-million-step limit and 2 MiB response limit. The archive page and addressed replay interpret only the saved route, learner color and fields needed by the replay projection. |
+| Advance the basis, Games and Store | Game insert, delete or an actual change to saved game ID, player names, learner color, route, source URL or played date. | Schema 55 creates one revision row without rewriting retained games. The archive write changes the basis in the same SQLite transaction. Exact duplicates and changes only to occurrence, outcome or job progress preserve the basis. Rollback preserves the prior basis. Read failures have zero writes and start no jobs. |
+| Refresh All games, Games browser | The first-page archive basis, its addressed pagination cursor, and whether All games is visible. | Refresh on entry and visible return, and every five seconds while visible. Share one pending read across refresh and pagination. An unchanged refresh or failed background read keeps the loaded rows and cursor. If an append comes from a different basis, discard that page and reload the first page. Hide, switching archive views and unmount cancel obsolete reads. Runner job status drives only status presentation. It carries no archive freshness authority. |
+
 ## External opening misses
 
 | Operation and owner | Authoritative inputs | Acceptance, recovery and bounds |
