@@ -187,8 +187,8 @@ journal and is available for exact recovery across Pack mounts.
 
 ## Board motion
 
-Desktop Settings owns one opening move pause per Lean installation. The
-GET and desktop-only POST at `/api/settings/opening-playback` return the
+Settings owns one opening move pause per Lean installation. The
+GET and POST at `/api/settings/opening-playback` return the
 confirmed `delay_ms`. POST accepts an integer from 100 to 750 in 25 ms
 steps, within the existing 1 KiB body limit. The foreground writer updates
 one addressed row. Repeating a save preserves that value. An interrupted
@@ -200,7 +200,7 @@ The migrated values are 100, 500 and 750 ms. Fresh databases start at 100 ms.
 Study and Drill use the confirmed pause before each automatic opening arrival,
 reply or replay ply. They use 100 ms until the first successful read and keep the
 last confirmed value when a read is unavailable. Mounted Study, Drill and
-desktop Settings read on entry and foreground return with no polling.
+Settings read on entry and foreground return with no polling.
 The shared board playback interface takes the issued position, opaque view
 identity and revision, and up to two ordered plies. It previews a legal
 learner move immediately and stages each remaining ply after the previous
@@ -587,15 +587,29 @@ feedback. No comparison writes Learning, attempts, receipts or queue state.
 
 ## Private Lean web access
 
-The active Lean profile exposes the private Study, Drill, Tactics and Capture
-workflows approved for the managed Tailscale Serve deployment.
-[Tempo #150](https://github.com/tempo-v2/tempo/pull/150) · [Study additions](lean-daily-queue.md#add-new-cards-for-today)
+The managed Tailscale Serve deployment supports all Tempo browser workflows:
+Study, Drill, Openings, Tactics, Games, Settings and Capture. Both listeners
+register the same browser routes before applying their own admission rules.
+The desktop router additionally serves the host's external opening-miss,
+backfill and introduction-priority commands and raw tactic authoring API.
+[Original deployment](https://github.com/tempo-v2/tempo/pull/150)
 
 | Operation and owner | Authoritative inputs | Effect and lifetime |
 | --- | --- | --- |
-| Admit requests, Lean HTTP | The dedicated loopback listener checks the configured HTTPS authority against both Host and Serve’s forwarded Host, the forwarded HTTPS protocol, and the configured owner’s Serve login. Each required header must match exactly once. GET and HEAD accept absent Origin or one exact match. POST requires one exact configured Origin. | Invalid admission or a public Funnel request gets 403 before dispatch. The private router exposes the packaged shell and assets, health, and the shared Study, Drill, Tactics and Capture routes. Its Study routes include the Add more POST and addressed receipt GET. Drill uses the shared paginated repertoire choices and saved opening move pause reads. Games, opening move pause saves, Openings authoring, and other desktop-only routes stay on the local listener. The retired Study review routes are absent from both listeners. |
-| Board sounds, browser Settings | One boolean per browser origin, stored under the existing Board sounds preference. Both shells use the same sound controller and Settings control. | Private Settings is browser-only and makes zero Settings API calls. A successful save updates open tabs on that origin and survives reload. If browser storage is unavailable, the change applies in the current tab. Other origins and durable Study state are independent. Muting cancels pending and playing cues. |
-| Resume and save, Study, Tactics and UI | Both interfaces use the same serving process, writer, dataset, active attempt, Learning, catalog and durable receipts. Existing addressed commands, request limits and authorization for Study feedback apply. | The browser keeps pending journals within their origin. Lost delivery retries the original command. After confirmed acceptance, retrying Next only requests Next. Viewport, tactic title and optional source presentation do not affect admission or accepted state. |
+| Admit requests, Lean HTTP | The dedicated loopback listener checks the configured HTTPS authority against both Host and Serve’s forwarded Host, the forwarded HTTPS protocol, and the configured owner’s Serve login. Each required header must match exactly once. GET and HEAD accept absent Origin or one exact match. POST requires one exact configured Origin. | Invalid admission or a public Funnel request gets 403 before dispatch. Both listeners serve their packaged shell and the common browser operations, including health and application context. Private replies use `Cache-Control: no-store`. The retired Study review routes are absent from both listeners. |
+| Browse and act, existing browser controllers and operation owners | Openings Library, line editing, Gaps and Review similar positions use the addressed Catalog, authoring, analysis and progress routes. Games uses archive, replay, feedback, import, jobs and retry. Study edit/add and puzzle-to-game links use those same workflows. | Screen size and connection type affect presentation only. Optional analysis and providers retain their existing separate admission and failure behavior. Each page uses its existing visible reads. Authoring and import retain their input bounds and durable commands, receipts and recovery. |
+| Change preferences, Settings | Both listeners use the same saved game accounts, game sync, daily queue, opening move pause and automatic opening-miss recovery. Board sounds and piece glide retain their existing browser-origin scope. | An interrupted pause save triggers read-back. Either listener can read the confirmed installation value. Browser-only saves update their own origin and survive reload where storage is available. Muting cancels pending and playing cues. |
+| Resume and save, application and existing operation owners | Both interfaces use the same serving process, writer, dataset, active attempt, Learning, catalog and durable receipts. Each operation keeps its existing authoritative inputs, request limits and retry contract. | The browser keeps pending journals within its origin. Lost delivery retries the original command. After confirmed Study acceptance, retrying Next only requests Next. Viewport, tactic title and optional source presentation do not affect admission or accepted state. |
+
+Qualify the shared router on a disposable dataset. Exercise the owned reads
+and writes through private mobile, including cross-listener Settings read-back.
+Change the requesting identity or Origin to prove the admission boundary.
+Check that the host commands remain local and that switching phone tabs
+mounts only the selected workflow. Cover narrow portrait and short landscape
+layout, repertoire save and replay, optional analysis, archived games and
+PGN upload, and shared Settings. Qualify the exact merged package with the
+managed installer and verify private read-only navigation and dataset identity
+after activation.
 
 ## External opening misses
 
