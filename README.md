@@ -39,16 +39,11 @@ and the README at the pinned Tempo revision. The
 
 ## Development checks
 
-Tempo Lean runs one `ordinary` CI job for ready PRs targeting `main`. In the
-Tempo checkout, `tools/check.sh` runs `cargo test --locked --workspace` and
-builds the production UI. The job also runs focused mounted and real-server
-checks for Study, Drill and Games, including prepared-order rollover and
-provider independence. Include the `opening-study` crate when running focused
-Rust verification.
-
-Use `cargo clippy --locked --workspace --all-targets -- -D warnings` for
-linting. Follow the [Tempo verification guide](https://github.com/tempo-v2/tempo/blob/main/README.md#targeted-qualification)
-for full browser suites, board audio, native Stockfish, Python tools and
-predecessor rehearsals when those paths change. The
-[release ledger](plans/usable-release/STATE.md) records browser, migration
-and artifact evidence.
+In the Tempo checkout, run `tools/check.sh` for the short local suite and
+`tools/check.sh boundary` before merging. Follow the
+[Tempo verification guide](https://github.com/tempo-v2/tempo/blob/main/docs/verification.md)
+for the targeted domain, storage and HTTP checks that cover the change.
+Build the production UI when it changes. Verify mounted workflows and
+retained data on disposable profiles when the affected contract requires it.
+The [release ledger](plans/usable-release/STATE.md) records local checks,
+managed rehearsal and artifact evidence. Hosted CI is retired.
