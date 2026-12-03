@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Installed verified fork payoffs
+
+Managed cutover activated `3d0317c14587ee78eba261400e96d8760e36ebce` on schema 57. Readback confirmed the registered artifact, retained dataset and 538,171 predecessor rows. Study offers only the verified full solutions. Retired cards retain their history.
+
 ## Verified fork payoff candidate
 
 Tempo [#231](https://github.com/tempo-v2/tempo/pull/231) merged as
