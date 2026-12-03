@@ -1000,7 +1000,7 @@ write budget. Study pins the published version at issuance and the accepted
 branch with the first move. An intermediate move accepts no assessment. The
 terminal replay and Learning effects use the existing receipt transaction.
 
-Schema 56 adds the current fork solution bindings under the stopped migration
+Schema 57 adds the current fork solution bindings under the stopped migration
 lock. It preserves predecessor Catalog content, active attempts, receipts and
 Learning. The stored route and branch values are independently checked
 through Study before activation. A failed proof aborts the upgrade without

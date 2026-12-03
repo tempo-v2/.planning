@@ -465,7 +465,7 @@ def compare_database(before, after, schema, *, capture_fens=None):
         if predecessor["schema"] < 44 <= schema:
             check_initial_line_membership(db)
         fork_rows = {}
-        if predecessor["schema"] < 56 <= schema:
+        if predecessor["schema"] < 57 <= schema:
             fork_rows = fork_solution_rows(db, predecessor["schema"])
             if "lichess_plays" in {name for (name,) in tables}:
                 require(db.execute("""SELECT 1 FROM predecessor.lichess_plays old
@@ -476,6 +476,7 @@ def compare_database(before, after, schema, *, capture_fens=None):
                                       JOIN main.lichess_versions new USING(puzzle,version)
                                       WHERE new.branches IS NOT NULL LIMIT 1""").fetchone() is None,
                         "Migration changed an issued puzzle version")
+        if predecessor["schema"] < 56 <= schema:
             for table in ("position_notes", "position_note_receipts"):
                 require(db.execute(f"SELECT 1 FROM main.{table} LIMIT 1").fetchone() is None,
                         f"Migration unexpectedly populated {table}")
