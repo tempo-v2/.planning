@@ -1,5 +1,12 @@
 # Tempo V2 usable release
 
+## Verified fork payoff candidate
+
+Tempo [#231](https://github.com/tempo-v2/tempo/pull/231) merged as
+`3d0317c14587ee78eba261400e96d8760e36ebce`. Independently reviewed tree
+`f38ec85bd2ade53e2874f132a4afc0082923a57f` passed the local boundary, browser and managed predecessor checks.
+Schema 57 publishes verified material payoffs and withdraws cards without them. The rehearsal checked 538,171 predecessor rows.
+
 ## Installed private position notes
 
 Managed cutover activated `94a5fe0ae718df2a93ac9d23b8bb396c20c067ed` on schema 56. Readback confirmed the registered artifact, retained dataset and 537,927 predecessor rows. Study and Games share private notes at the original archived move.
