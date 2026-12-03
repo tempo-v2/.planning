@@ -23,9 +23,21 @@ The sealed package passed managed predecessor rehearsal. It checked
 106 tables. Rehearsal log SHA-256
 `8cc10f955221daeb61aec89b55ed8071b304f230c23c238245db1231578c166c`.
 
-The first activation restored the predecessor after a readiness check still expected private Games jobs to be absent. The release now binds the two browser surfaces to their corresponding artifacts and verifies each at activation or recovery. The package was requalified with the corrected check.
+[Release selection and readiness correction](https://github.com/tempo-v2/.planning/pull/278) was applied
+through managed start. The first activation restored the predecessor after the
+old readiness check rejected the newly available Games route. The corrected
+check verifies the published browser surface of each release.
+Live cutover preserved 535,922 predecessor rows across 106
+tables. The stopped recovery database is
+`20261203T022743.088157Z-before-managed-cutover/tempo.sqlite3`
+with SHA-256 `84c0c3f89083943ed7ae64c79c5c3554fc3e207328383c3ecbc81d189fa6e6c9`.
 
-Activation is pending managed start and private readback.
+Readback verified the running registered server, both workers, the existing
+dataset, retained Study attempt 2415,
+and all 25 sealed artifacts. The stopped recovery database passed SQLite
+integrity and foreign-key checks. Private mobile WebKit and Chromium opened
+and replayed saved lines and games on the installed Tailscale origin and
+made zero write requests. Physical iPhone Safari remains unverified.
 
 ## Installed schema-54 stabilization
 
