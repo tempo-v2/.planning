@@ -22,6 +22,8 @@ from check_lean_release import (MANIFEST, artifact_inventory, regular_file, requ
                                 verify_artifacts)
 from check_lean_release import (QUALIFICATION_MARKER, QUALIFICATION_SCOPE, qualification_identity,
                                 verify_candidate, verify_installed_identity, verify_qualification)
+from check_lean_release import (SHARED_PRIVATE_BROWSER_SURFACE, candidate_private_browser_surface,
+                                private_browser_surface)
 import lean_installation as host
 
 TEMPO_REMOTE = "https://github.com/tempo-v2/tempo.git"
@@ -39,17 +41,20 @@ class Release:
     core: str
     hashes: dict
     inputs: dict
+    private_browser_surface: str
 
     @classmethod
     def candidate(cls, record):
         return cls(record["commit"], record["reviewed_tree"], record["sqlite_schema"],
-                   record["core_version"], record["artifacts"], record["inputs"])
+                   record["core_version"], record["artifacts"], record["inputs"],
+                   candidate_private_browser_surface(record))
 
     @classmethod
     def installed(cls, manifest):
         record = manifest["installed"]
         return cls(record["commit"], record["reviewed_tree"], record["sqlite_schema"],
-                   manifest["core_version"], record["artifact_hashes"], record["inputs"])
+                   manifest["core_version"], record["artifact_hashes"], record["inputs"],
+                   private_browser_surface(record))
 
     def verify(self, installation):
         verify_artifacts(installation.release(self.commit), self.commit, self.tree, self.hashes,
@@ -346,7 +351,8 @@ def rehearse_staged(installation, commit, tree, schema):
     require(type(schema) is int and schema > 0, "Expected a positive candidate schema")
     path = installation.release(commit)
     seal = read_stage_seal(installation, commit, tree)
-    release = Release.candidate({**seal, "sqlite_schema": schema})
+    release = Release.candidate({**seal, "sqlite_schema": schema,
+                                 "private_browser_surface": SHARED_PRIVATE_BROWSER_SURFACE})
     verify_published_candidate(release)
     started = monotonic()
     with TemporaryDirectory(prefix="tl-", dir="/tmp") as directory:
@@ -371,7 +377,8 @@ def qualify_staged(installation, source, commit, tree, schema):
     verify_reviewed_source(source, commit, path, exact=False)
 
     rehearsal = rehearse_staged(installation, commit, tree, schema)
-    record = {**seal, "sqlite_schema": schema, "predecessor": installed["commit"]}
+    record = {**seal, "sqlite_schema": schema, "predecessor": installed["commit"],
+              "private_browser_surface": SHARED_PRIVATE_BROWSER_SURFACE}
     release = Release.candidate(record)
     require(read_stage_seal(installation, commit, tree) == seal,
             "First-build seal changed during qualification")
@@ -476,7 +483,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
         activation_attempted = True
         host.boot(installation)
         observed = host.readiness(installation, new_path, new_specs, candidate.hashes,
-                                  activated_identity)
+                                  activated_identity, private_browser_surface=candidate.private_browser_surface)
         updated = live_receipt(receipt, candidate, observed)
         updated.update(previous_commit=installed.commit, previous_database_backup=str(backup), preservation=preserved)
         host.write_json(installation.receipt, updated)
@@ -500,7 +507,8 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
             if retained is None:
                 retained = host.identity(installation.database)
             host.boot(installation)
-            observed = host.readiness(installation, old_path, old_specs, installed.hashes, retained)
+            observed = host.readiness(installation, old_path, old_specs, installed.hashes, retained,
+                                      private_browser_surface=installed.private_browser_surface)
             host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
             record("restored")
         raise
@@ -539,7 +547,8 @@ def start(installation):
     require(retained["dataset"] == expected["dataset"] and retained["schema"] == installed.schema,
             "Stopped database differs from the preflight dataset or schema")
     host.boot(installation)
-    observed = host.readiness(installation, old_path, old_specs, installed.hashes, retained)
+    observed = host.readiness(installation, old_path, old_specs, installed.hashes, retained,
+                              private_browser_surface=installed.private_browser_surface)
     host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
     print(f"Restarted verified Tempo Lean {installed.commit} on schema {installed.schema}")
 
@@ -599,12 +608,14 @@ def repair_captured_puzzles(installation, manifest, *, mate_reversal=False):
         require(all(retained[key] == expected[key] for key in ("dataset", "schema")),
                 "Repair changed the registered dataset or schema")
         host.boot(installation)
-        observed = host.readiness(installation, release, records, installed.hashes, retained)
+        observed = host.readiness(installation, release, records, installed.hashes, retained,
+                                  private_browser_surface=installed.private_browser_surface)
         host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
 
     if current["complete"]:
         if running.keys() == host.EXECUTABLES.keys():
-            host.readiness(installation, release, records, installed.hashes, expected)
+            host.readiness(installation, release, records, installed.hashes, expected,
+                           private_browser_surface=installed.private_browser_surface)
             print("Capture repair is complete. Verified the running managed service.")
         else:
             host.stop(installation, records, release)

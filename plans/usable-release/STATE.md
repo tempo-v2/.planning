@@ -23,6 +23,8 @@ The sealed package passed managed predecessor rehearsal. It checked
 106 tables. Rehearsal log SHA-256
 `8cc10f955221daeb61aec89b55ed8071b304f230c23c238245db1231578c166c`.
 
+The first activation restored the predecessor after a readiness check still expected private Games jobs to be absent. The release now binds the two browser surfaces to their corresponding artifacts and verifies each at activation or recovery. The package was requalified with the corrected check.
+
 Activation is pending managed start and private readback.
 
 ## Installed schema-54 stabilization

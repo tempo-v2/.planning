@@ -125,7 +125,8 @@
     "sqlite_schema": 54,
     "reviewed_tree": "db4f2b9dfc080ce38b2a832c97591624c8ba1ee7",
     "reviewed_head": "a2571b3c7e93bb07ba2c6784f834b9a6f7a7d661",
-    "pull_request": "https://github.com/tempo-v2/tempo/pull/227"
+    "pull_request": "https://github.com/tempo-v2/tempo/pull/227",
+    "private_browser_surface": "study-drill-tactics"
   },
   "candidate": {
     "commit": "1982e4dd78cdc17fb1226e46d62562a5a2754c50",
@@ -205,10 +206,11 @@
           "ui/package-lock.json": "8ac443b4c0004b6e9f4d4117aff873ae4124356f257eed770256092f32eae2d8",
           "ui/vendor/tempo-v2-core-components-0.2.9.tgz": "b4f6a26a8971b5248258f05ac783fa571448168197487d4c54d6a353249d55ce"
         },
+        "private_browser_surface": "shared-browser",
         "planning_scripts": {
-          "check_lean_release.py": "4c5b77696aec00d7af76d2c2283586bfa15b44f53041d3b7bc121f0e2b4769df",
-          "lean_installation.py": "8c4b87965f1101c73b48d70dd171dcbe5f7f0d1df0b74c22d42c5c92d8c67a86",
-          "manage_lean.py": "5baa6b985300a3040aba03a023da2609a2dc6272844447da49a323e1d365b2fe"
+          "check_lean_release.py": "f6984d946f149f6ac396e4689c632b599ca5d696a41a4ffcf3f8275358b4c7e4",
+          "lean_installation.py": "09468f5bd4561ec6805fe514af83658e01ab3d170d2844e502b2c97229f3d000",
+          "manage_lean.py": "a2aa55fd6358109baae16141983ab04245732f0e989d02eb90e7b9339d8de91d"
         }
       },
       "verification": "local",
@@ -219,7 +221,8 @@
         "predecessor_rows": 535922,
         "retained_study_attempt": 2415
       }
-    }
+    },
+    "private_browser_surface": "shared-browser"
   },
   "predecessor_assembly": {
     "role": "One source manifest for the current review assembly and the separate running baseline",
