@@ -1000,11 +1000,19 @@ write budget. Study pins the published version at issuance and the accepted
 branch with the first move. An intermediate move accepts no assessment. The
 terminal replay and Learning effects use the existing receipt transaction.
 
-Schema 57 adds the current fork solution bindings under the stopped migration
-lock. It preserves predecessor Catalog content, active attempts, receipts and
-Learning. The stored route and branch values are independently checked
-through Study before activation. A failed proof aborts the upgrade without
-publishing a partial inventory.
+Schema 57 requalifies the addressed, active, non-quarantined game-derived fork
+cards under the stopped migration lock. A completed proof publishes the full
+solution. A conclusive result with no verified payoff retires the Catalog
+card, invalidates addressed Queue work through its availability projection and
+removes it from future Study. New findings without a verified payoff publish
+no Study card. Games retains its verified move and original occurrence.
+Invalid evidence and deadline failures abort the migration or retry online.
+
+The migration keeps the original Catalog content, accepted receipts, active
+attempts and Learning history. Qualification independently reproduces the
+exact published branches and retired addresses on a disposable copy. The
+predecessor's availability triggers reproduce the allowed Queue effects for
+only those addresses. All unrelated rows are compared unchanged.
 
 Notes owns private text, revision and exact save receipts at an archived
 game and zero-based ply. Games supplies an addressed move anchor. A post-answer Study check uses a completed attempt and Catalog provenance
