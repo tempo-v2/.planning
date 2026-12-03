@@ -4,7 +4,9 @@ This contract governs daily eligibility, ordering and charges. Schema 37 in
 [Tempo #176](https://github.com/tempo-v2/tempo/pull/176) replaces the repeat deck
 and grouped opening execution with Queue-owned pending work and opaque
 completion tickets. Schema 59 adds prepared opening passes with one active
-lease per pass. The
+lease per pass. Schema 60 requires Queue to publish a fresh order using exact
+authored prefixes before selecting unissued work from a retained plan. The
+migration preserves predecessor rows, issued passes, and command receipts. The
 [current Study boundary](lean-operation-contract.md#contextual-opening-study)
 governs exercise construction; selection provenance never chooses a Study path.
 
