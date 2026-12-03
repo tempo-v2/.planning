@@ -17,7 +17,16 @@ The sealed package passed the managed predecessor rehearsal. It checked
 106 tables. Rehearsal log SHA-256
 `773a65f4fc151c94f8e23bad59b35070a1a8b157716f45f22f39e9efd113bb9f`.
 
-Managed activation and installed archive readback are pending.
+[Release selection](https://github.com/tempo-v2/.planning/pull/281) activated through managed start. Live
+readback confirmed the registered server and both workers, the same dataset,
+and all 25 sealed artifacts. Both listeners returned the
+same archive page and basis, then returned 204 with an empty body for that
+basis. Both returned `Cache-Control: no-store`.
+
+The stopped recovery database `20261203T080742.107127Z-before-managed-cutover/tempo.sqlite3`
+passed SQLite integrity and foreign-key checks. SHA-256 `73f3d86b00b8252d9fea0637bf6f615f11142c2c17dd2003e3b09a042523f980`.
+Managed cutover preserved 536,948
+predecessor rows across 106 tables.
 
 ## Private mobile browser parity
 
