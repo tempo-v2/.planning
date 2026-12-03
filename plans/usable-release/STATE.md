@@ -1,5 +1,24 @@
 # Tempo V2 usable release
 
+## Games archive freshness
+
+[Tempo archive freshness](https://github.com/tempo-v2/tempo/pull/230) merged as
+`476feec44396319d6637f2fcbaeadfc339a4810c`. The exact integration tree
+`04df0a9b5fde0efa70a9e5867752c2f52709e52a` was independently reviewed at
+`77eeb4124499349dfe690399db1e752a5e43f6ed`. Lean uses schema 55 and Core Components 0.2.9.
+
+All games refreshes from an opaque archive-owned basis. Unchanged archive
+checks preserve loaded pages. Runner progress and temporary status failures
+leave the archive alone. Archive list and replay read the saved route and
+display fields independently of occurrence and outcome metadata.
+
+The sealed package passed the managed predecessor rehearsal. It checked
+536,948 predecessor rows across
+106 tables. Rehearsal log SHA-256
+`773a65f4fc151c94f8e23bad59b35070a1a8b157716f45f22f39e9efd113bb9f`.
+
+Managed activation and installed archive readback are pending.
+
 ## Private mobile browser parity
 
 [Tempo #229](https://github.com/tempo-v2/tempo/pull/229) merged as `1982e4dd78cdc17fb1226e46d62562a5a2754c50`. The merged tree
