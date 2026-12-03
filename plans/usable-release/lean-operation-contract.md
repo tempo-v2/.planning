@@ -684,10 +684,11 @@ Commands retain the 16 KiB input, 32 KiB receipt and 128 trigger-inclusive write
 limits. Study loads one canonical authored route of at most 32 KiB encoded and
 1,024 plies, and stores one issued exercise of at most 1 MiB. An over-limit
 exercise is unavailable. A prepared opening pass is at most 256 KiB encoded.
-Background preparation shares the existing 32 MiB aggregate capture budget. It
-checks and charges route text from the SQLite row before decoding it and
-returns typed Preparing when a per-route, per-pass or aggregate byte limit
-would be exceeded. Independent ready tactic work can still be published.
+Background preparation shares the existing 32 MiB aggregate capture budget.
+Queue checks route, answer and prerequisite byte lengths in SQL before
+projecting their text and charges admitted bytes to the aggregate budget
+before decoding. It returns typed Preparing if admission or preparation would
+exceed a byte limit. Independent ready tactic work can still be published.
 A pass ends on the last target rather than playing its opponent suffix.
 Neither Study progression nor Queue selection consults Games, optional
 analysis or model readiness.
