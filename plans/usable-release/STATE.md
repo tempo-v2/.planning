@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Recovered exact game mates installation
+
+The registered Tempo Lean service resumed `d0506f11be86233eaeb504962f4bd07eda0df003` on schema 63 after a Study readiness timeout. Readback verified Core 0.2.10, the retained dataset, Study identity, server, both workers and 25 artifact hashes. The stopped backup comparison verified 574,720 rows across 117 tables. The retained mate audit completed; archive backfill continued. Queue publication pacing is a separate follow-up. [Tempo #242](https://github.com/tempo-v2/tempo/pull/242)
+
 ## Exact game mates candidate
 
 The sealed Tempo [#242](https://github.com/tempo-v2/tempo/pull/242) release `d0506f11be86233eaeb504962f4bd07eda0df003` uses schema 63 and Core 0.2.10. The managed predecessor rehearsal verified 574,720 rows across 117 tables and 3,756 exact tactic holds. Real Study checks covered shortest accepted mates, retained feedback and both capture arrival orders.
