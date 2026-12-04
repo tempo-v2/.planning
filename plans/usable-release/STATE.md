@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Installed Marked cards annotations
+
+Managed cutover activated `f504d1971f7ed6fd4970ec8e5f86ae8f54c5dd23` with Core 0.2.10 on schema 60. Readback verified the registered artifacts and retained dataset. The stopped backup comparison covered 547,430 rows across 115 tables.
+
 ## Marked cards annotation candidate
 
 Tempo [#238](https://github.com/tempo-v2/tempo/pull/238) merged as `f504d1971f7ed6fd4970ec8e5f86ae8f54c5dd23` and uses Core 0.2.10 from [Core #14](https://github.com/tempo-v2/tempo-core-components/pull/14). The reviewed tree `4fc8bf5ae439d33cbfa168615d73d43630a39c8c` passed sealed schema 60 rehearsal across 547,429 predecessor rows in 115 tables. The mounted editor verified direct drawing, per-position saving, legacy text retention and exact retry.
