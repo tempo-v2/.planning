@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Opening Study display independence candidate
+
+Tempo [#237](https://github.com/tempo-v2/tempo/pull/237) merged as `bc54128f0a14b6fdd8dad3cdc69fc7262635aa3b` on reviewed tree `23a29df6a878fcb0aa1ff2f683e7a70333a0f297`. A legacy display title cannot block issuing a prepared opening. The sealed package passed the schema 60 predecessor rehearsal, which compared 547,229 rows. The previous release's accepted and undelivered opening commands both recovered on disposable databases.
+
 ## Installed Evans Gambit grouping
 
 Managed cutover activated `7067ea8be2f7f26646b8c18cb6b2bb271a2dfd65` on schema 60 and verified the registered artifacts and retained dataset. The stopped backup comparison covered 544,917 rows across 115 tables.
