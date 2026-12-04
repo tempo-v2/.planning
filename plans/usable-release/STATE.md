@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Linked repertoire variants candidate
+
+The sealed Tempo [#244](https://github.com/tempo-v2/tempo/pull/244) release `a8c5a30f872eaaba8ffb90f076c9c542ac2ca561` uses schema 65 and Core 0.2.10. The managed predecessor rehearsal verified 645,509 rows across 123 tables and retained Study identity. Focused checks verified inherited coverage, transpositions, optional analysis independence, and exact Save recovery.
+
 ## Installed verified fork follow-ups
 
 The registered Tempo Lean service activated `d309e728dd703c72b44130d059f41bd1e7db4921` on schema 64 with Core 0.2.10. Readback matched the retained dataset, Study identity, server, both workers and 25 artifact hashes. The stopped backup comparison verified 620,287 rows across 121 tables. [Tempo #243](https://github.com/tempo-v2/tempo/pull/243)
