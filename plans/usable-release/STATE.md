@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Exact game mates candidate
+
+The sealed Tempo [#242](https://github.com/tempo-v2/tempo/pull/242) release `d0506f11be86233eaeb504962f4bd07eda0df003` uses schema 63 and Core 0.2.10. The managed predecessor rehearsal verified 574,720 rows across 117 tables and 3,756 exact tactic holds. Real Study checks covered shortest accepted mates, retained feedback and both capture arrival orders.
+
 ## Installed Lichess analysis for Study tactics
 
 Managed cutover activated `e427104519b57f80c5a78796ac36c1b542a6a90d` on schema 62 with Core 0.2.10. Readback verified the registered server, workers, dataset and served Study bundle. The stopped backup comparison verified 573,618 rows across 117 tables. [Tempo #241](https://github.com/tempo-v2/tempo/pull/241)
