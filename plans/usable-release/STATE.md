@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Opening Patterns candidate
+
+The sealed Tempo [#248](https://github.com/tempo-v2/tempo/pull/248) build `c253317e4b50967b0a5169eef9bd1f3f4493a384` uses schema 66 and Core 0.2.10. Managed rehearsal verified 646,692 rows across 126 predecessor tables, retained Study identity and a clean stop.
+
 ## Installed color-first Drill
 
 Managed cutover activated `9bea5c8f25c817ea33b7e9d6ade442085a2dc2ef` on schema 65 with Core 0.2.10. The verified backup comparison preserved 646,684 rows across 126 predecessor tables. Readback matched the registered server, both workers, retained dataset and Study, and 25 artifacts. [Tempo #246](https://github.com/tempo-v2/tempo/pull/246)
