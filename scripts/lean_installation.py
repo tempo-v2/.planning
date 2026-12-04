@@ -676,7 +676,7 @@ def stage_game_mate_audit(db, feedback_upgrade):
     db.execute(f"CREATE TEMP TABLE expected_mate_audit AS {scope}")
     equal_rows(db, "SELECT card,NULL AS outcome FROM temp.expected_mate_audit",
                "SELECT card,outcome FROM main.game_mate_audit", "unresolved game mate audits")
-    for table in ("game_mate_cards", "game_mate_findings"):
+    for table in ("game_mate_cards", "game_mate_findings", "archived_game_tactic_content"):
         require(db.execute(f"SELECT 1 FROM main.{table} LIMIT 1").fetchone() is None,
                 f"Migration unexpectedly published {table}")
     db.execute("""CREATE TEMP TABLE expected_mate_jobs AS
