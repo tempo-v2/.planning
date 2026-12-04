@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Installed opening browser arrows
+
+Managed cutover activated `8777df9b76a18427de4dbd74fa1a145d9ed0446a` on schema 66 with Core 0.2.10. The stopped backup comparison preserved 652,192 rows across 130 tables. Readback matched the registered workers, retained dataset and Study state, 25 artifacts and the served Move arrows interface. [Tempo #251](https://github.com/tempo-v2/tempo/pull/251)
+
 ## Opening browser arrows candidate
 
 The sealed Tempo [#251](https://github.com/tempo-v2/tempo/pull/251) release `8777df9b76a18427de4dbd74fa1a145d9ed0446a` uses schema 66 and Core 0.2.10. Managed rehearsal checked 652,192 predecessor rows across 130 tables and retained Study identity.
