@@ -816,6 +816,12 @@ Start accepts color and a random start identity. Its optional repertoire
 list restores a confirmed filter after expiry. The predecessor's single
 repertoire ID decodes to a one-member filter. Applying a filter takes the
 displayed cursor and a list of IDs. An empty list selects all repertoires.
+The client checks the encoded filter command against the request byte limit.
+An oversized draft or a definitive size rejection keeps the current session
+and lets the learner reduce the selection or choose all repertoires. While
+Apply is pending, the filter editor cannot reopen or change its draft. A
+confirmed reply updates the selected filter. An uncertain delivery retains
+the original command for exact retry.
 The filter and its preparation cursor live in the session. A filter change
 starts a fresh repetition, and a retry of an accepted filter returns its
 view while the authored and introduction basis remains valid.
