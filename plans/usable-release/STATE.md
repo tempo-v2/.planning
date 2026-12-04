@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Study readiness during archive maintenance candidate
+
+The sealed Tempo [#245](https://github.com/tempo-v2/tempo/pull/245) schema-63 release `6ee212008d605307d1014497100d38f31e8cf165` protects ready Study offers while the optional mate audit and backfill publish. The exact predecessor rehearsal verified 620,287 rows across 121 tables.
+
 ## Recovered exact game mates installation
 
 The registered Tempo Lean service resumed `d0506f11be86233eaeb504962f4bd07eda0df003` on schema 63 after a Study readiness timeout. Readback verified Core 0.2.10, the retained dataset, Study identity, server, both workers and 25 artifact hashes. The stopped backup comparison verified 574,720 rows across 117 tables. The retained mate audit completed; archive backfill continued. Queue publication pacing is a separate follow-up. [Tempo #242](https://github.com/tempo-v2/tempo/pull/242)
