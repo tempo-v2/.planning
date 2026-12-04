@@ -1085,6 +1085,34 @@ changes on a disposable database and checks unrelated rows unchanged. A
 retained fork with a certified payoff for its qualified root cannot be
 withdrawn.
 
+Schema 64 requires new game-derived fork versions to qualify every graded
+follow-up. Chess retains the all-defense material proof and representative
+defense. At the resulting board, complete depth-10 scores for all legal moves
+select the unique best using the existing ambiguity rule. The selected move must
+be a verified capture by the forking piece or immediate mate. A required final
+retake must also be uniquely best and pass the payoff proof. The original
+target squares describe the fork and do not restrict legal post-defense moves.
+An unproved or ambiguous line is unavailable for new issuance.
+
+Tactics sends the exact next decision FEN for each required search. One worker
+turn has at most three searches and two follow-up frames, with a 25-second turn
+deadline, five-second search limit per position, 64 KiB socket messages and a
+single shared engine slot. The writer retains its two-second delivery and
+128-row apply limits. Missing or failed evidence retries with backoff. Only a
+complete addressed result can change the Catalog or its Queue projection.
+Study and Games acceptance do not wait for the worker.
+
+The stopped migration holds currently eligible published game forks using the
+Catalog retirement projection. A fork still held by the short-mate or
+same-occurrence capture audit waits for that owner to settle. A retained fork
+keeps its hold while the qualification worker rechecks the exact version.
+A mate, capture replacement, or withdrawal closes its fork recheck.
+The worker retains the verified Games root and atomically installs a new version and
+restores availability when the line qualifies. An unsuccessful recheck leaves
+the old card out of future issuance. Issued versions, attempts, receipts, Games
+verdicts and Learning remain available. Preservation verification compares the
+exact held rows and their projections against the predecessor.
+
 Notes owns private text, revision and exact save receipts at an archived
 game and zero-based ply. Games supplies an addressed move anchor. A post-answer Study check uses a completed attempt and Catalog provenance
 to resolve the address. Only opening the note reads its text. Note
