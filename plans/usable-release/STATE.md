@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Tactical Study and game feedback candidate
+
+Tempo [#240](https://github.com/tempo-v2/tempo/pull/240) includes the tactical Study title and Queue isolation repair from #239. The sealed schema 62 package at `e8346540bbcb96f63e4f4c3974edadaaa315a7ad` passed the retained predecessor rehearsal across 567,602 rows. The accepted and undelivered predecessor commands recovered on disposable databases.
+
 ## Installed Marked cards annotations
 
 Managed cutover activated `f504d1971f7ed6fd4970ec8e5f86ae8f54c5dd23` with Core 0.2.10 on schema 60. Readback verified the registered artifacts and retained dataset. The stopped backup comparison covered 547,430 rows across 115 tables.
