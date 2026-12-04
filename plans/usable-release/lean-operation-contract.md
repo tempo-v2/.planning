@@ -1103,14 +1103,15 @@ complete addressed result can change the Catalog or its Queue projection.
 Study and Games acceptance do not wait for the worker.
 
 For a pending material Submit whose writer path can change availability,
-Tactics rechecks Queue's current coherent ready generation in the same writer
-transaction. The same ready generation gets 500 ms before publication. A
-completed empty order counts as ready. Tactics compares only Queue's opaque
-generation identity and readiness. The typed `queue_deferred` reply leaves
-durable work and receipts untouched. The worker retains the exact Submit frame
-and retries after 250 ms. Committed verdicts, stale work, and writer locks use
-their existing dispositions, including exact replay after two seconds for an
-uncertain acknowledgement.
+Tactics rechecks the Queue-owned maintenance state in the same writer
+transaction. `Preparing` defers publication. `Offer(generation)` permits it
+after the same opaque generation has been offered for 500 ms. Queue's
+`NoTacticOffer` permits it immediately, including an independently coherent
+empty tactic lane when opening routes are unavailable. The typed
+`queue_deferred` reply leaves durable work and receipts untouched. The worker
+retains the exact Submit frame and retries after 250 ms. Committed verdicts,
+stale work, and writer locks use their existing dispositions, including exact
+replay after two seconds for an uncertain acknowledgement.
 
 The stopped migration holds currently eligible published game forks using the
 Catalog retirement projection. A fork still held by the short-mate or
