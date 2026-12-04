@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Installed Study readiness during archive maintenance
+
+The registered Tempo Lean service activated `6ee212008d605307d1014497100d38f31e8cf165` on schema 63. Readback matched the three registered processes, 25 artifact hashes, retained dataset and Study activity. The stopped backup covered 620,287 rows across 121 tables. [Tempo #245](https://github.com/tempo-v2/tempo/pull/245)
+
 ## Study readiness during archive maintenance candidate
 
 The sealed Tempo [#245](https://github.com/tempo-v2/tempo/pull/245) schema-63 release `6ee212008d605307d1014497100d38f31e8cf165` protects ready Study offers while the optional mate audit and backfill publish. The exact predecessor rehearsal verified 620,287 rows across 121 tables.
