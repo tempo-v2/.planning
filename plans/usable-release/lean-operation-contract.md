@@ -1030,10 +1030,18 @@ its generic finish rule. Optional comparison scores may be absent.
 Schema 63 holds retained game-derived cards from future issuance, seeds
 an addressed review of those occurrences and queues a frozen archive
 scan. An accepted mate finding or completed material audit resolves
-the corresponding hold. Only applied Catalog versions and eligibility
-change. Issued attempts, accepted effects, old routes, and Learning
-remain addressable. Migration qualification verifies the exact held
-set, seeded jobs, and availability projection before workers run.
+the corresponding hold. After a negative short-mate proof, a retained
+fork with a pending capture evaluation at the same game and ply remains
+held while the Runner continues scanning. Capture acceptance then records
+its verdict and settles that addressed audit in one writer transaction.
+Use qualifying capture scores first, with qualifying fork scores as the
+fallback. A validated learner-mate score still supersedes both. When the
+audit converts a fork, publish the new capture's comparison under its
+single-move exercise identity and preserve feedback for the issued fork.
+Only applied Catalog versions and eligibility change. Issued attempts,
+accepted effects, old routes, and Learning remain addressable. Migration
+qualification verifies the exact held set, seeded jobs, and availability
+projection before workers run.
 
 ### Material payoff and review
 
