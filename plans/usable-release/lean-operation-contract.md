@@ -1039,9 +1039,9 @@ existing qualification. A retained fork with a pending capture evaluation
 at the same game and ply remains held while the Runner continues scanning.
 Capture acceptance records its verdict and settles that addressed audit
 in one writer transaction. When the capture scores yield no qualified
-root, the audit may use qualifying scores already accepted for that
-retained fork. A new hanging-capture publication requires qualifying
-Capture evidence. A validated learner-mate score supersedes either
+root, the retained audit may use qualifying scores already accepted for
+that fork. Outside retained audit conversion, hanging-capture publication
+requires qualifying Capture evidence. A validated learner-mate score supersedes either
 material result. When the audit converts a fork, publish the new capture's
 comparison under its single-move exercise identity and preserve feedback
 for the issued fork.
