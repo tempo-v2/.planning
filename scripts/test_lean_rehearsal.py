@@ -223,6 +223,42 @@ while True:
                     with self.assertRaisesRegex(ValueError, "content differs"):
                         host.stage_game_tactic_feedback(db, witness)
 
+    def test_fork_withdrawal_requires_no_predecessor_payoff_for_the_qualified_root(self):
+        for matching_proof in (False, True):
+            with self.subTest(matching_proof=matching_proof), closing(sqlite3.connect(":memory:")) as db:
+                db.executescript("""
+                  ATTACH ':memory:' AS predecessor;
+                  CREATE TABLE predecessor.tactics(id,game_id,game_ply,retired,name,game_discovery);
+                  CREATE TABLE predecessor.cards(id,fen,played_move,title,quarantined,answers);
+                  CREATE TABLE predecessor.fork_findings(game_id,ply,fen,played_move,verified_move,outcome,evidence,roots);
+                  CREATE TABLE predecessor.lichess_cards(puzzle,version,card);
+                  CREATE TABLE predecessor.lichess_versions(puzzle,version,fen,moves,branches);
+                  INSERT INTO predecessor.tactics VALUES ('fork','game',0,0,'Knight fork',1);
+                  INSERT INTO predecessor.cards VALUES ('fork','root','e1e2','Knight fork',0,'["b1c3"]');
+                  INSERT INTO predecessor.fork_findings VALUES ('game',0,'root','e1e2','b1a3','published',
+                      '{"status":"evaluated","engine":"Stockfish","depth":10,"lines":[
+                        {"first_move":"b1a3","score":{"kind":"centipawns","white":200}},
+                        {"first_move":"b1c3","score":{"kind":"centipawns","white":140}},
+                        {"first_move":"e1e2","score":{"kind":"centipawns","white":50}}]}',
+                      '[{"movement":"b1a3","piece":"knight","targets":["b5","c4"]}]');
+                  INSERT INTO predecessor.lichess_cards VALUES ('exercise:fork','1','fork');
+                  CREATE TABLE game_tactic_feedback(card,fen,best,version,played,depth,scores,targets);
+                  CREATE TABLE game_tactic_feedback_pending(card);
+                  CREATE TABLE lichess_versions(puzzle,version,fen,moves,branches);
+                  CREATE TABLE predecessor.missed_captures(game_id,ply);
+                """)
+                preferred = '{"moves":["b1c3","h8g7","c3d5"],"endings":[]}'
+                best = '{"moves":["b1a3","h8g7","a3b5"],"endings":[]}'
+                branches = f"[{preferred},{best}]" if matching_proof else f"[{preferred}]"
+                db.execute("INSERT INTO predecessor.lichess_versions VALUES ('exercise:fork','1','root',?,?)",
+                           ('["b1c3","h8g7","c3d5"]', branches))
+                witness = host.GameTacticExpectation(("fork",), (), {}, (), (), (), ())
+                if matching_proof:
+                    with self.assertRaisesRegex(ValueError, "certified payoff for its qualified root"):
+                        host.stage_game_tactic_feedback(db, witness)
+                else:
+                    host.stage_game_tactic_feedback(db, witness)
+
     def test_schema52_removes_only_addressed_withdrawn_queue_projections(self):
         before = self.workspace / "schema50.sqlite3"
         published_51 = self.workspace / "schema51.sqlite3"

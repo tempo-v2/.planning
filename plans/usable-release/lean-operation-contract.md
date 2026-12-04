@@ -998,9 +998,10 @@ no new card. Publication commits the versioned exercise, immutable root
 scores and verified fork targets with the verdict under the existing
 background deadline and 128-row write budget.
 
-For a visible miss on the first move, Study authorizes a separate optional
-feedback read from the accepted attempt and issued position and answer.
-Full-line feedback matches the pinned solution version. The read uses one
+For a visible, settled Again on the first step, Study may request a separate
+optional read. Only an accepted wrong move discloses feedback from the issued
+position and answer. Reveal returns empty. Full-line feedback matches the
+pinned solution version. The read uses one
 addressed receipt and one indexed Catalog feedback record under one reader's
 250 ms and 2 million SQLite-step limits. The browser keys the request by
 dataset and attempt and discards obsolete responses. The bounded response
@@ -1015,7 +1016,9 @@ qualified first move of a retained fork and withdraws unqualified cards from
 future Study. Pending captures can publish through ordinary qualification.
 Existing full-line versions, issued attempts, accepted results and Learning
 remain readable. The preservation check reproduces the authorized tactic
-changes on a disposable database and checks unrelated rows unchanged.
+changes on a disposable database and checks unrelated rows unchanged. A
+retained fork with a certified payoff for its qualified root cannot be
+withdrawn.
 
 Notes owns private text, revision and exact save receipts at an archived
 game and zero-based ply. Games supplies an addressed move anchor. A post-answer Study check uses a completed attempt and Catalog provenance

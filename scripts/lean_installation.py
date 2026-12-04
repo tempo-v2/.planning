@@ -601,6 +601,32 @@ def stage_game_tactic_feedback(db, expected):
                   ELSE 0 END
             LIMIT 1
         """).fetchone() is None, "Retired a capture with an accepted unique-best verdict")
+    if forks and any(name == "branches" for _, name, *_ in db.execute("PRAGMA predecessor.table_info(lichess_versions)")):
+        # The pinned predecessor solution is independent proof that the same
+        # qualified root has a payoff. An alternate-only proof permits retirement.
+        require(db.execute("""
+            SELECT 1 FROM temp.fork_retired r JOIN predecessor.tactics t ON t.id=r.card
+            JOIN predecessor.cards c ON c.id=r.card
+            JOIN predecessor.fork_findings k ON k.game_id=t.game_id AND k.ply=t.game_ply
+            JOIN predecessor.lichess_cards p ON p.card=r.card AND p.puzzle='exercise:' || r.card
+            JOIN predecessor.lichess_versions v ON v.puzzle=p.puzzle AND v.version=p.version
+            WHERE t.game_discovery=1 AND k.outcome='published'
+              AND k.fen=c.fen AND v.fen=c.fen AND k.played_move=c.played_move
+              AND k.verified_move<>c.played_move
+              AND CASE WHEN json_valid(k.evidence) THEN
+                   json_extract(k.evidence,'$.status')='evaluated'
+                   AND json_extract(k.evidence,'$.depth')=10
+                   AND length(json_extract(k.evidence,'$.engine')) BETWEEN 1 AND 128
+                   AND json_extract(k.evidence,'$.lines[0].first_move')=k.verified_move
+                   AND EXISTS(SELECT 1 FROM json_each(k.evidence,'$.lines') root
+                       WHERE json_extract(root.value,'$.first_move')=c.played_move)
+                  ELSE 0 END
+              AND EXISTS(SELECT 1 FROM json_each(CASE WHEN json_valid(v.branches) THEN v.branches END) branch
+                  WHERE json_type(branch.value,'$.moves')='array'
+                    AND json_array_length(branch.value,'$.moves')>=3
+                    AND json_extract(branch.value,'$.moves[0]')=k.verified_move)
+            LIMIT 1
+        """).fetchone() is None, "Retired a fork with a certified payoff for its qualified root")
     bindings = "SELECT 'exercise:' || card AS puzzle,version,card FROM temp.feedback_records WHERE version='2'"
     equal_rows(db, bindings, "SELECT * FROM temp.feedback_bindings", "game tactic feedback bindings")
     equal_rows(db, f"SELECT puzzle,version FROM ({bindings})",
