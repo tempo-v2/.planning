@@ -191,6 +191,33 @@ while True:
                 with self.assertRaisesRegex(ValueError, failure):
                     host.compare_database(before, bad, 57, fork_payoffs=witness)
 
+    def test_game_tactic_feedback_accepts_capture_without_fork_schema_and_rejects_baked_in_drift(self):
+        scores = '[{"first_move":"a1a5","score":{"kind":"centipawns","white":90}}]'
+        for title in ("Original capture", "Changed capture title"):
+            with self.subTest(title=title), closing(sqlite3.connect(":memory:")) as db:
+                db.executescript("""
+                  ATTACH ':memory:' AS predecessor;
+                  CREATE TABLE predecessor.tactics(id TEXT, game_id TEXT, game_ply INTEGER, retired INTEGER, name TEXT);
+                  CREATE TABLE predecessor.cards(id TEXT, fen TEXT, played_move TEXT, title TEXT, quarantined INTEGER);
+                  CREATE TABLE predecessor.capture_qualification(game_id TEXT, ply INTEGER, evidence TEXT, outcome TEXT);
+                  INSERT INTO predecessor.tactics VALUES ('capture','game',0,0,'Original capture');
+                  INSERT INTO predecessor.cards VALUES ('capture','root','e1e2','Original capture',0);
+                  CREATE TABLE game_tactic_feedback(card,fen,best,version,played,depth,scores,targets);
+                  CREATE TABLE game_tactic_feedback_pending(card);
+                  CREATE TABLE lichess_versions(puzzle,version,fen,moves,branches);
+                """)
+                db.execute("INSERT INTO predecessor.capture_qualification VALUES ('game',0,json_object('lines',json(?)),'published')",
+                           (scores,))
+                row = ("capture", "root", "a1a5", "", "e1e2", 10, scores, "[]")
+                db.execute("INSERT INTO game_tactic_feedback VALUES (?,?,?,?,?,?,?,?)", row)
+                content = ("capture", '{"fen":"root","moves":["a1a5"]}', title, title, '["a1a5"]', 0)
+                witness = host.GameTacticExpectation((), (), {}, (row,), (), (content,), ())
+                if title == "Original capture":
+                    host.stage_game_tactic_feedback(db, witness)
+                else:
+                    with self.assertRaisesRegex(ValueError, "content differs"):
+                        host.stage_game_tactic_feedback(db, witness)
+
     def test_schema52_removes_only_addressed_withdrawn_queue_projections(self):
         before = self.workspace / "schema50.sqlite3"
         published_51 = self.workspace / "schema51.sqlite3"
