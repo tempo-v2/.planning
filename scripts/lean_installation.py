@@ -571,6 +571,21 @@ def stage_game_tactic_feedback(db, expected):
            ) END
         LIMIT 1
     """).fetchone() is None, "Game tactic content differs from its saved qualification")
+    if capture:
+        require(db.execute(f"""
+            SELECT 1 FROM temp.fork_retired r JOIN predecessor.tactics t ON t.id=r.card
+            JOIN predecessor.cards c ON c.id=r.card
+            JOIN predecessor.capture_qualification q ON q.game_id=t.game_id AND q.ply=t.game_ply
+            WHERE {kind}=0 AND q.outcome IN ('kept','narrowed','published')
+              AND CASE WHEN json_valid(q.evidence) THEN
+                   json_extract(q.evidence,'$.status')='evaluated'
+                   AND json_extract(q.evidence,'$.depth')=10
+                   AND json_extract(q.evidence,'$.lines[0].first_move')<>c.played_move
+                   AND EXISTS(SELECT 1 FROM json_each(c.answers) a
+                       WHERE a.value=json_extract(q.evidence,'$.lines[0].first_move'))
+                  ELSE 0 END
+            LIMIT 1
+        """).fetchone() is None, "Retired a capture with an accepted unique-best verdict")
     bindings = "SELECT 'exercise:' || card AS puzzle,version,card FROM temp.feedback_records WHERE version='2'"
     equal_rows(db, bindings, "SELECT * FROM temp.feedback_bindings", "game tactic feedback bindings")
     equal_rows(db, f"SELECT puzzle,version FROM ({bindings})",
