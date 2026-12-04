@@ -405,6 +405,19 @@ def verify_issued_repertoire_labels(db):
     )
 
 
+def verify_opening_due_projection(db):
+    equal_rows(
+        db,
+        """SELECT p.card_id,n.due_at
+           FROM main.prepared_queue p
+           JOIN main.cards c ON c.id=p.card_id AND c.kind='opening'
+           JOIN main.opening_next_study_day n ON n.card=c.id AND n.version=c.answer_version""",
+        """SELECT card_id,opening_due_at FROM main.prepared_queue
+           WHERE opening_due_at IS NOT NULL""",
+        "versioned opening due projection",
+    )
+
+
 FORK_PAYOFF_SCHEMA = 57
 FORK_ELIGIBLE = """SELECT t.id AS card
                    FROM predecessor.tactics t JOIN predecessor.cards c ON c.id=t.id
@@ -599,6 +612,8 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
             count += rows
         if predecessor["schema"] < 54 <= schema:
             verify_issued_repertoire_labels(db)
+        if schema >= 61:
+            verify_opening_due_projection(db)
         if recovery == "archive":
             source_keys = set(db.execute(
                 "SELECT game_id,ply,detector_version FROM predecessor.missed_captures WHERE fen IS NULL"
