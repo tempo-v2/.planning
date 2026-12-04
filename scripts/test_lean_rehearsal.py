@@ -320,3 +320,40 @@ while True:
             """)
         with self.assertRaisesRegex(ValueError, "Retained rows differ in Catalog head Study labels"):
             host.compare_database(before, after, 54)
+
+    def test_schema61_checks_the_exact_opening_due_projection(self):
+        before = self.workspace / "schema60.sqlite3"
+        after = self.workspace / "schema61.sqlite3"
+        with closing(sqlite3.connect(before)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=60;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES ('retained');
+                CREATE TABLE study(active INTEGER);
+                INSERT INTO study VALUES (NULL);
+                CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
+                CREATE TABLE opening_session_run(id INTEGER,state TEXT,exercise TEXT);
+                CREATE TABLE cards(id TEXT,kind TEXT,answer_version TEXT);
+                INSERT INTO cards VALUES ('active','opening','v2'),('old','opening','v2'),('tactic','tactic','v2');
+                CREATE TABLE opening_next_study_day(card TEXT, version TEXT, due_at INTEGER);
+                INSERT INTO opening_next_study_day VALUES ('active','v2',20),('old','v1',25),('tactic','v2',40);
+                CREATE TABLE prepared_queue(card_id TEXT,due_at INTEGER);
+                INSERT INTO prepared_queue VALUES ('active',20),('old',22),('tactic',30);
+            """)
+        host.sqlite_backup(before, after)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.executescript("""
+                PRAGMA user_version=61;
+                ALTER TABLE prepared_queue ADD COLUMN opening_due_at INTEGER;
+                UPDATE prepared_queue SET opening_due_at=20 WHERE card_id='active';
+            """)
+        self.assertGreater(host.compare_database(before, after, 61)["predecessor_rows"], 0)
+        for card, incorrect, restored in (("active", None, 20), ("old", 25, None), ("tactic", 40, None)):
+            with self.subTest(card=card), closing(sqlite3.connect(after)) as db:
+                with db:
+                    db.execute("UPDATE prepared_queue SET opening_due_at=? WHERE card_id=?", (incorrect, card))
+                with self.assertRaisesRegex(ValueError, "Retained rows differ in versioned opening due projection"):
+                    host.compare_database(before, after, 61)
+                with db:
+                    db.execute("UPDATE prepared_queue SET opening_due_at=? WHERE card_id=?", (restored, card))
