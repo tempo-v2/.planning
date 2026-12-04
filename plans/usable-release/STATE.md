@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Lichess analysis candidate
+
+Tempo [#241](https://github.com/tempo-v2/tempo/pull/241) adds a Lichess analysis action to disclosed desktop Study tactics. The sealed release `e427104519b57f80c5a78796ac36c1b542a6a90d` uses schema 62 and Core 0.2.10. The predecessor rehearsal verified 573,618 rows across 117 tables and a clean shutdown. The mounted Study check verified the exported starting position, complete issued line and blind-result gating.
+
 ## Installed tactical Study and game feedback
 
 Managed cutover activated `e8346540bbcb96f63e4f4c3974edadaaa315a7ad` on schema 62. Live readback verified the server, both workers, retained Study and 25 artifacts on the registered installation. The stopped backup comparison covered 567,659 rows across 115 tables.
