@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Openings analysis candidate
+
+The sealed Tempo [#247](https://github.com/tempo-v2/tempo/pull/247) release `e7da86808105dc4af4334b0521ccdf102a618112` uses schema 66 and Core 0.2.10. Managed rehearsal checked 648,482 predecessor rows across 130 tables and retained Study identity.
+
 ## Installed Opening Patterns
 
 Managed cutover activated `c253317e4b50967b0a5169eef9bd1f3f4493a384` on schema 66 with Core 0.2.10. The stopped backup comparison preserved 646,692 rows across 126 tables. Readback matched the registered server, both workers, retained dataset and Study, and 25 artifacts. [Tempo #248](https://github.com/tempo-v2/tempo/pull/248)
