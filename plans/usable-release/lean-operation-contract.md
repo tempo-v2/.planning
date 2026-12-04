@@ -987,6 +987,56 @@ the PR merge commit differs from GitHub's merged commit.
 
 ## Game tactic payoff and position notes
 
+### Exact short mates
+
+For an archived learner decision, Chess uses the legal position and move
+played to prove the shortest mate within two solver moves. Any immediate
+mate makes the position M1. Otherwise a root qualifies for M2 only if
+every legal defense leaves at least one immediate mate. Stalemate and
+refutable lines produce no proof. Every shortest root is accepted.
+The displayed defense and canonical finish are selected by UCI order.
+The immutable exercise accepts any legal checkmate at its final step.
+
+The scanner walks each game's learner decisions in order. The first
+miss in a continuous run of proved short mates is the lesson start.
+Playing an accepted shortest root leaves the next decision eligible.
+An intervening learner turn without a proved short mate resets coverage.
+Catalog retains each finding and admits one active standalone mate start
+per canonical legal position. An independent miss in a different game
+can publish the same position as a standalone M1 even if it appears
+inside another game's M2. The position's canonical key retains legal
+castling and en passant rights. Game labels and import source play no
+part. Mate distance is stored explicitly for future longer lessons.
+
+Game-tactic qualification chooses M1, M2, hanging piece and fork in
+that order at an occurrence. Material qualification independently
+checks for exact short mates before applying its verdict. A complete
+Stockfish evaluation reporting a learner mate also suppresses
+material publication when the shortest distance exceeds the supported
+range. The existing unique-best and 30 CP rules govern material
+answers. A qualifying hanging capture takes precedence over a fork of
+the same root. A material apply rechecks the addressed Catalog claim
+inside its writer transaction. Games may keep its findings independently
+of publication. Queue introduction and review priority do not change.
+
+The runner owns archive cutoff, game cursor, sealed batch and retry.
+One preparation turn reads one archived mainline and its pending audit
+plies under the existing 60 second, 1,024 ply and 32 MiB bounds. Mate
+apply uses at most eight records and 128 trigger-inclusive writes per
+turn. Proof expiry leaves the job retryable. The mate scanner needs no
+Stockfish slot. Study reads only the normal issued exercise version and
+its generic finish rule. Optional comparison scores may be absent.
+
+Schema 63 holds retained game-derived cards from future issuance, seeds
+an addressed review of those occurrences and queues a frozen archive
+scan. An accepted mate finding or completed material audit resolves
+the corresponding hold. Only applied Catalog versions and eligibility
+change. Issued attempts, accepted effects, old routes, and Learning
+remain addressable. Migration qualification verifies the exact held
+set, seeded jobs, and availability projection before workers run.
+
+### Material payoff and review
+
 Chess qualifies one legal first move from all legal roots in a common
 depth-10 Stockfish evaluation. The 30 CP and same-winner mate ambiguity rules
 apply to every first move. A game-derived Study card requires the unique best

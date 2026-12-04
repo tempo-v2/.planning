@@ -666,6 +666,66 @@ def game_tactic_preserved_rows(db, name, quoted, prior, expected):
     return fork_retirement_projection(db, name, quoted, prior, expected)
 
 
+GAME_MATE_SCHEMA = 63
+
+
+def stage_game_mate_audit(db, feedback_upgrade):
+    scope = game_tactic_scope(db)
+    if feedback_upgrade:
+        scope = f"SELECT card FROM ({scope}) WHERE card NOT IN (SELECT card FROM temp.fork_retired)"
+    db.execute(f"CREATE TEMP TABLE expected_mate_audit AS {scope}")
+    equal_rows(db, "SELECT card,NULL AS outcome FROM temp.expected_mate_audit",
+               "SELECT card,outcome FROM main.game_mate_audit", "unresolved game mate audits")
+    for table in ("game_mate_cards", "game_mate_findings"):
+        require(db.execute(f"SELECT 1 FROM main.{table} LIMIT 1").fetchone() is None,
+                f"Migration unexpectedly published {table}")
+    db.execute("""CREATE TEMP TABLE expected_mate_jobs AS
+                  SELECT * FROM main.jobs WHERE 0""")
+    columns = """id,provider,username,operation,payload,cursor,status,added,existing,rejected,
+                 found,error,parent_id,upload_file,ready_order,window_offset,window_rejected,
+                 replay_upload,detector_game,detector_version,feedback_cursor"""
+    next_id, = db.execute("SELECT coalesce(max(id),0)+1 FROM predecessor.jobs").fetchone()
+    audit_id = None
+    if db.execute("SELECT 1 FROM temp.expected_mate_audit LIMIT 1").fetchone():
+        audit_id = next_id
+        db.execute(f"""INSERT INTO temp.expected_mate_jobs({columns})
+                    VALUES (?,'archive','','mate_audit',NULL,NULL,'queued',0,0,0,0,
+                            NULL,NULL,NULL,0,0,0,0,NULL,1,NULL)""", (audit_id,))
+        next_id += 1
+    through, = db.execute("SELECT coalesce(max(ordinal),0) FROM main.games").fetchone()
+    if through:
+        cursor = json.dumps({"v2": {"after_ordinal": 0, "legacy_after_id": None, "through": through}},
+                            separators=(",", ":"), sort_keys=True)
+        db.execute(f"""INSERT INTO temp.expected_mate_jobs({columns})
+                    VALUES (?,'archive','','mate_backfill',NULL,?,'queued',0,0,0,0,
+                            NULL,NULL,NULL,0,0,0,0,NULL,1,NULL)""", (next_id, cursor))
+    equal_rows(db, f"SELECT {columns} FROM temp.expected_mate_jobs",
+               f"SELECT {columns} FROM main.jobs WHERE operation IN ('mate_audit','mate_backfill')",
+               "game mate jobs and frozen archive cutoff")
+    db.execute("""CREATE TEMP TABLE expected_mate_job_games AS
+                  SELECT DISTINCT ? AS job_id,t.game_id,0 AS scanned
+                  FROM temp.expected_mate_audit a JOIN predecessor.tactics t ON t.id=a.card""",
+               (audit_id,))
+    return db.execute("SELECT count(*) FROM temp.expected_mate_audit").fetchone()[0]
+
+
+def game_mate_preserved_rows(name, quoted, prior):
+    if name in ("cards", "tactics", "prepared_queue"):
+        key, field, value = (("card_id", "active", 0) if name == "prepared_queue"
+                             else ("id", "retired", 1))
+        if f'"{field}"' in quoted:
+            columns = [f"o.{column}" for column in quoted]
+            columns[quoted.index(f'"{field}"')] = (
+                f"CASE WHEN o.{key} IN (SELECT card FROM temp.expected_mate_audit) "
+                f"THEN {value} ELSE o.{field} END"
+            )
+            return f"SELECT {', '.join(columns)} FROM ({prior}) o"
+    extra = {"jobs": "expected_mate_jobs", "job_games": "expected_mate_job_games"}.get(name)
+    if extra:
+        return f"{prior} UNION ALL SELECT {', '.join(quoted)} FROM temp.{extra}"
+    return prior
+
+
 def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
@@ -696,6 +756,8 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
         feedback_upgrade = predecessor["schema"] < GAME_TACTIC_FEEDBACK_SCHEMA <= schema
         if feedback_upgrade:
             stage_game_tactic_feedback(db, fork_payoffs)
+        mate_upgrade = predecessor["schema"] < GAME_MATE_SCHEMA <= schema
+        mate_audit = stage_game_mate_audit(db, feedback_upgrade) if mate_upgrade else 0
         fork_upgrade = predecessor["schema"] < FORK_PAYOFF_SCHEMA <= schema
         fork_retirement = fork_upgrade and predecessor["schema"] >= 46 and not feedback_upgrade
         if fork_upgrade:
@@ -771,6 +833,8 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                 retained = fork_retirement_projection(db, name, quoted, retained, fork_payoffs)
             if feedback_upgrade:
                 retained = game_tactic_preserved_rows(db, name, quoted, retained, fork_payoffs)
+            if mate_upgrade:
+                retained = game_mate_preserved_rows(name, quoted, retained)
             equal_rows(db, retained, new, name)
             if captures_recovered:
                 require(capture_fens is not None and recovered_capture_fens(db) == capture_fens
@@ -797,6 +861,8 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
               "retained_study_attempt": expected["active"]}
     if "opening_line" in expected:
         result["retained_opening_line"] = expected["opening_line"]
+    if mate_upgrade:
+        result["pending_game_mate_audits"] = mate_audit
     if feedback_upgrade:
         result["game_tactic_feedback_cards"] = len(fork_payoffs.feedback)
         result["withdrawn_game_tactics"] = len(fork_payoffs.retired)
@@ -944,9 +1010,15 @@ def tactic_feedback_expectation(binary, before):
         migrate(binary, reference)
         with closing(read_db(reference)) as db:
             db.execute("ATTACH DATABASE ? AS predecessor", (before.as_uri() + "?mode=ro",))
+            mate_holds = db.execute(
+                "SELECT 1 FROM main.sqlite_schema WHERE name='game_mate_audit'"
+            ).fetchone()
+            unaudited = ("AND NOT EXISTS(SELECT 1 FROM game_mate_audit a "
+                         "WHERE a.card=current.id)" if mate_holds else "")
             retired = tuple(card for card, in db.execute(f"""
                 SELECT e.card FROM ({game_tactic_scope(db)}) e
-                JOIN main.tactics t ON t.id=e.card WHERE t.retired=1 ORDER BY e.card
+                JOIN main.tactics current ON current.id=e.card
+                WHERE current.retired=1 {unaudited} ORDER BY e.card
             """))
             feedback = tuple(db.execute("SELECT * FROM game_tactic_feedback ORDER BY card"))
             pending = tuple(db.execute("SELECT * FROM game_tactic_feedback_pending ORDER BY card"))
