@@ -389,6 +389,73 @@ while True:
         with self.assertRaisesRegex(ValueError, "Retained rows differ in Catalog head Study labels"):
             host.compare_database(before, after, 54)
 
+    def test_fork_hold_preserves_pending_mate_and_capture_work(self):
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.executescript("""
+                ATTACH ':memory:' AS predecessor;
+                CREATE TABLE predecessor.tactics(id,game_id,game_ply,game_discovery,retired);
+                INSERT INTO predecessor.tactics VALUES
+                    ('ready','g',1,1,0), ('audit','g',2,1,1), ('capture','g',3,1,1),
+                    ('retired','g',4,1,1), ('mate','g',5,1,0), ('drift','g',6,1,0);
+                CREATE TABLE predecessor.cards(id,retired,quarantined);
+                INSERT INTO predecessor.cards
+                    SELECT id,CASE WHEN id='drift' THEN 1 ELSE retired END,0 FROM predecessor.tactics;
+                CREATE TABLE predecessor.lichess_cards(card,version);
+                INSERT INTO predecessor.lichess_cards SELECT id,'2' FROM predecessor.tactics;
+                CREATE TABLE predecessor.metadata(dataset);
+                INSERT INTO predecessor.metadata VALUES ('saved-dataset');
+                CREATE TABLE predecessor.fork_findings(game_id,ply,detector_version,fen,position_id,played_move,roots,outcome);
+                INSERT INTO predecessor.fork_findings
+                    SELECT game_id,game_ply,1,'fen','position','played','roots','published' FROM predecessor.tactics;
+                INSERT INTO predecessor.fork_findings
+                    VALUES ('g',7,1,'pending-fen','pending-position','pending-played','pending-roots',NULL);
+                CREATE TABLE retained_fork_verdicts(game_id,ply,dataset,detector_version,fen,position_id,
+                                                   played_move,roots,outcome);
+                INSERT INTO retained_fork_verdicts
+                    SELECT game_id,ply,'saved-dataset',1,'fen','position','played','roots','published'
+                    FROM predecessor.fork_findings WHERE ply BETWEEN 1 AND 6;
+                CREATE TABLE predecessor.game_mate_audit(card,outcome);
+                INSERT INTO predecessor.game_mate_audit VALUES
+                    ('audit',NULL),('capture','awaiting_capture'),('retired','withdrawn'),('mate','replaced');
+                CREATE TABLE predecessor.game_mate_findings(game_id,ply);
+                INSERT INTO predecessor.game_mate_findings VALUES ('g',5);
+                CREATE TABLE fork_payoff_recheck(game_id,ply,card,version,awaiting_mate,outcome,
+                                                learner_mate INTEGER NOT NULL DEFAULT 0,
+                                                retry_at,failures,last_error);
+                INSERT INTO fork_payoff_recheck VALUES
+                    ('g',1,'ready','2',0,NULL,0,0,0,NULL),
+                    ('g',2,'audit','2',1,NULL,0,0,0,NULL),
+                    ('g',3,'capture','2',1,NULL,0,0,0,NULL);
+            """)
+            self.assertEqual(host.stage_fork_followup_hold(db, False, False), ('ready',))
+            for column, pending, changed in (
+                ("awaiting_mate", 1, 0),
+                ("learner_mate", 0, 1),
+                ("outcome", None, "superseded"),
+            ):
+                with self.subTest(column=column):
+                    db.execute("DROP TABLE temp.fork_followup_hold")
+                    update = f"UPDATE fork_payoff_recheck SET {column}=? WHERE card='capture'"
+                    db.execute(update, (changed,))
+                    with self.assertRaisesRegex(ValueError, "pending fork payoff rechecks"):
+                        host.stage_fork_followup_hold(db, False, False)
+                    db.execute(update, (pending,))
+
+            db.executescript("""
+                DROP TABLE temp.fork_followup_hold;
+                UPDATE retained_fork_verdicts SET roots='changed-roots' WHERE ply=1;
+            """)
+            with self.assertRaisesRegex(ValueError, "retained fork verdicts"):
+                host.stage_fork_followup_hold(db, False, False)
+            db.executescript("""
+                DROP TABLE temp.fork_followup_hold;
+                UPDATE retained_fork_verdicts SET roots='roots' WHERE ply=1;
+                INSERT INTO retained_fork_verdicts VALUES
+                    ('g',7,'saved-dataset',1,'pending-fen','pending-position','pending-played','pending-roots','published');
+            """)
+            with self.assertRaisesRegex(ValueError, "retained fork verdicts"):
+                host.stage_fork_followup_hold(db, False, False)
+
     def test_opening_due_projection_survives_both_upgrade_paths_to_schema62(self):
         for predecessor, schema in ((60, 61), (60, 62), (61, 62)):
             with self.subTest(predecessor=predecessor, schema=schema):
