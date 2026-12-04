@@ -191,6 +191,74 @@ while True:
                 with self.assertRaisesRegex(ValueError, failure):
                     host.compare_database(before, bad, 57, fork_payoffs=witness)
 
+    def test_game_tactic_feedback_accepts_capture_without_fork_schema_and_rejects_baked_in_drift(self):
+        scores = '[{"first_move":"a1a5","score":{"kind":"centipawns","white":90}}]'
+        for title in ("Original capture", "Changed capture title", None):
+            with self.subTest(title=title), closing(sqlite3.connect(":memory:")) as db:
+                db.executescript("""
+                  ATTACH ':memory:' AS predecessor;
+                  CREATE TABLE predecessor.tactics(id TEXT, game_id TEXT, game_ply INTEGER, retired INTEGER, name TEXT);
+                  CREATE TABLE predecessor.cards(id TEXT, fen TEXT, played_move TEXT, title TEXT, quarantined INTEGER, answers TEXT);
+                  CREATE TABLE predecessor.capture_qualification(game_id TEXT, ply INTEGER, evidence TEXT, outcome TEXT);
+                  INSERT INTO predecessor.tactics VALUES ('capture','game',0,0,'Original capture');
+                  INSERT INTO predecessor.cards VALUES ('capture','root','e1e2','Original capture',0,'["a1a5"]');
+                  CREATE TABLE game_tactic_feedback(card,fen,best,version,played,depth,scores,targets);
+                  CREATE TABLE game_tactic_feedback_pending(card);
+                  CREATE TABLE lichess_versions(puzzle,version,fen,moves,branches);
+                """)
+                db.execute("INSERT INTO predecessor.capture_qualification VALUES ('game',0,json_object('status','evaluated','depth',10,'lines',json(?)),'published')",
+                           (scores,))
+                row = ("capture", "root", "a1a5", "", "e1e2", 10, scores, "[]")
+                if title is None:
+                    with self.assertRaisesRegex(ValueError, "accepted unique-best verdict"):
+                        host.stage_game_tactic_feedback(db, host.GameTacticExpectation(
+                            ("capture",), (), {}, (), (), (), ()))
+                    continue
+                db.execute("INSERT INTO game_tactic_feedback VALUES (?,?,?,?,?,?,?,?)", row)
+                content = ("capture", '{"fen":"root","moves":["a1a5"]}', title, title, '["a1a5"]', 0)
+                witness = host.GameTacticExpectation((), (), {}, (row,), (), (content,), ())
+                if title == "Original capture":
+                    host.stage_game_tactic_feedback(db, witness)
+                else:
+                    with self.assertRaisesRegex(ValueError, "content differs"):
+                        host.stage_game_tactic_feedback(db, witness)
+
+    def test_fork_withdrawal_requires_no_predecessor_payoff_for_the_qualified_root(self):
+        for matching_proof in (False, True):
+            with self.subTest(matching_proof=matching_proof), closing(sqlite3.connect(":memory:")) as db:
+                db.executescript("""
+                  ATTACH ':memory:' AS predecessor;
+                  CREATE TABLE predecessor.tactics(id,game_id,game_ply,retired,name,game_discovery);
+                  CREATE TABLE predecessor.cards(id,fen,played_move,title,quarantined,answers);
+                  CREATE TABLE predecessor.fork_findings(game_id,ply,fen,played_move,verified_move,outcome,evidence,roots);
+                  CREATE TABLE predecessor.lichess_cards(puzzle,version,card);
+                  CREATE TABLE predecessor.lichess_versions(puzzle,version,fen,moves,branches);
+                  INSERT INTO predecessor.tactics VALUES ('fork','game',0,0,'Knight fork',1);
+                  INSERT INTO predecessor.cards VALUES ('fork','root','e1e2','Knight fork',0,'["b1c3"]');
+                  INSERT INTO predecessor.fork_findings VALUES ('game',0,'root','e1e2','b1a3','published',
+                      '{"status":"evaluated","engine":"Stockfish","depth":10,"lines":[
+                        {"first_move":"b1a3","score":{"kind":"centipawns","white":200}},
+                        {"first_move":"b1c3","score":{"kind":"centipawns","white":140}},
+                        {"first_move":"e1e2","score":{"kind":"centipawns","white":50}}]}',
+                      '[{"movement":"b1a3","piece":"knight","targets":["b5","c4"]}]');
+                  INSERT INTO predecessor.lichess_cards VALUES ('exercise:fork','1','fork');
+                  CREATE TABLE game_tactic_feedback(card,fen,best,version,played,depth,scores,targets);
+                  CREATE TABLE game_tactic_feedback_pending(card);
+                  CREATE TABLE lichess_versions(puzzle,version,fen,moves,branches);
+                  CREATE TABLE predecessor.missed_captures(game_id,ply);
+                """)
+                preferred = '{"moves":["b1c3","h8g7","c3d5"],"endings":[]}'
+                best = '{"moves":["b1a3","h8g7","a3b5"],"endings":[]}'
+                branches = f"[{preferred},{best}]" if matching_proof else f"[{preferred}]"
+                db.execute("INSERT INTO predecessor.lichess_versions VALUES ('exercise:fork','1','root',?,?)",
+                           ('["b1c3","h8g7","c3d5"]', branches))
+                witness = host.GameTacticExpectation(("fork",), (), {}, (), (), (), ())
+                if matching_proof:
+                    with self.assertRaisesRegex(ValueError, "certified payoff for its qualified root"):
+                        host.stage_game_tactic_feedback(db, witness)
+                else:
+                    host.stage_game_tactic_feedback(db, witness)
+
     def test_schema52_removes_only_addressed_withdrawn_queue_projections(self):
         before = self.workspace / "schema50.sqlite3"
         published_51 = self.workspace / "schema51.sqlite3"
@@ -321,39 +389,62 @@ while True:
         with self.assertRaisesRegex(ValueError, "Retained rows differ in Catalog head Study labels"):
             host.compare_database(before, after, 54)
 
-    def test_schema61_checks_the_exact_opening_due_projection(self):
-        before = self.workspace / "schema60.sqlite3"
-        after = self.workspace / "schema61.sqlite3"
+    def test_opening_due_projection_survives_both_upgrade_paths_to_schema62(self):
+        for predecessor, schema in ((60, 61), (60, 62), (61, 62)):
+            with self.subTest(predecessor=predecessor, schema=schema):
+                self.check_opening_due_projection(predecessor, schema)
+
+    def check_opening_due_projection(self, predecessor, schema):
+        before = self.workspace / f"before-{predecessor}-to-{schema}.sqlite3"
+        after = self.workspace / f"after-{predecessor}-to-{schema}.sqlite3"
+        opening_due = """
+            ALTER TABLE prepared_queue ADD COLUMN opening_due_at INTEGER;
+            UPDATE prepared_queue SET opening_due_at=20 WHERE card_id='active';
+        """
         with closing(sqlite3.connect(before)) as db, db:
             db.executescript("""
                 PRAGMA application_id=1414352946;
-                PRAGMA user_version=60;
                 CREATE TABLE metadata(dataset TEXT);
                 INSERT INTO metadata VALUES ('retained');
                 CREATE TABLE study(active INTEGER);
                 INSERT INTO study VALUES (NULL);
                 CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
                 CREATE TABLE opening_session_run(id INTEGER,state TEXT,exercise TEXT);
-                CREATE TABLE cards(id TEXT,kind TEXT,answer_version TEXT);
-                INSERT INTO cards VALUES ('active','opening','v2'),('old','opening','v2'),('tactic','tactic','v2');
+                CREATE TABLE cards(id TEXT,kind TEXT,answer_version TEXT,fen TEXT,played_move TEXT,
+                                   answers TEXT,title TEXT);
+                INSERT INTO cards(id,kind,answer_version) VALUES ('active','opening','v2'),
+                    ('old','opening','v2'),('tactic','tactic','v2');
+                CREATE TABLE tactics(id TEXT,game_id TEXT,game_ply INTEGER,name TEXT);
+                CREATE TABLE missed_captures(game_id TEXT,ply INTEGER);
+                CREATE TABLE lichess_cards(puzzle TEXT,version TEXT,card TEXT);
+                CREATE TABLE lichess_versions(puzzle TEXT,version TEXT,fen TEXT,moves TEXT,branches TEXT);
                 CREATE TABLE opening_next_study_day(card TEXT, version TEXT, due_at INTEGER);
                 INSERT INTO opening_next_study_day VALUES ('active','v2',20),('old','v1',25),('tactic','v2',40);
                 CREATE TABLE prepared_queue(card_id TEXT,due_at INTEGER);
                 INSERT INTO prepared_queue VALUES ('active',20),('old',22),('tactic',30);
             """)
+            if predecessor == 61:
+                db.executescript(opening_due)
+            db.execute(f"PRAGMA user_version={predecessor}")
         host.sqlite_backup(before, after)
         with closing(sqlite3.connect(after)) as db, db:
-            db.executescript("""
-                PRAGMA user_version=61;
-                ALTER TABLE prepared_queue ADD COLUMN opening_due_at INTEGER;
-                UPDATE prepared_queue SET opening_due_at=20 WHERE card_id='active';
-            """)
-        self.assertGreater(host.compare_database(before, after, 61)["predecessor_rows"], 0)
+            if predecessor == 60:
+                db.executescript(opening_due)
+            if schema == 62:
+                db.executescript("""
+                    CREATE TABLE game_tactic_feedback(card,fen,best,version,played,depth,scores,targets);
+                    CREATE TABLE game_tactic_feedback_pending(card);
+                """)
+            db.execute(f"PRAGMA user_version={schema}")
+        witness = host.GameTacticExpectation((), (), {}, (), (), (), ()) if schema == 62 else None
+        self.assertGreater(host.compare_database(before, after, schema, fork_payoffs=witness)["predecessor_rows"], 0)
+        message = ("Retained rows differ in prepared_queue" if predecessor == 61
+                   else "Retained rows differ in versioned opening due projection")
         for card, incorrect, restored in (("active", None, 20), ("old", 25, None), ("tactic", 40, None)):
             with self.subTest(card=card), closing(sqlite3.connect(after)) as db:
                 with db:
                     db.execute("UPDATE prepared_queue SET opening_due_at=? WHERE card_id=?", (incorrect, card))
-                with self.assertRaisesRegex(ValueError, "Retained rows differ in versioned opening due projection"):
-                    host.compare_database(before, after, 61)
+                with self.assertRaisesRegex(ValueError, message):
+                    host.compare_database(before, after, schema, fork_payoffs=witness)
                 with db:
                     db.execute("UPDATE prepared_queue SET opening_due_at=? WHERE card_id=?", (restored, card))

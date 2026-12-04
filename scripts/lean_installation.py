@@ -488,7 +488,7 @@ def fork_retirement_projection(db, name, quoted, old, expected):
             "CASE WHEN o.id IN (SELECT card FROM temp.fork_retired) THEN 1 ELSE o.retired END"
         )
         return f"SELECT {', '.join(selectors)} FROM predecessor.{name} o"
-    if name not in FORK_QUEUE_SCOPE or not expected.retired:
+    if name not in expected.queue or not expected.retired:
         return old
     scope = FORK_QUEUE_SCOPE[name]
     columns = ", ".join(quoted)
@@ -498,6 +498,172 @@ def fork_retirement_projection(db, name, quoted, old, expected):
     db.executemany(f"INSERT INTO temp.{stage} VALUES ({placeholders})", expected.queue[name])
     return (f"SELECT {columns} FROM ({old}) AS retained WHERE NOT ({scope}) "
             f"UNION ALL SELECT {columns} FROM temp.{stage}")
+
+
+GAME_TACTIC_FEEDBACK_SCHEMA = 62
+
+
+def game_tactic_scope(db):
+    def column(table, name, default):
+        fields = {row[1] for row in db.execute(f"PRAGMA predecessor.table_info({table})")}
+        return name if name.split(".")[-1] in fields else default
+    return f"""SELECT t.id AS card
+               FROM predecessor.tactics t JOIN predecessor.cards c ON c.id=t.id
+               WHERE t.game_id IS NOT NULL AND {column("tactics", "t.retired", "0")}=0
+                 AND {column("cards", "c.quarantined", "0")}=0"""
+
+
+@dataclass(frozen=True)
+class GameTacticExpectation:
+    retired: tuple
+    solutions: tuple
+    queue: dict
+    feedback: tuple
+    pending: tuple
+    content: tuple
+    bindings: tuple
+
+
+def stage_game_tactic_feedback(db, expected):
+    require(isinstance(expected, GameTacticExpectation), "Missing exact game tactic feedback replay")
+    for table, columns, rows in (
+        ("fork_retired", "card", expected.retired),
+        ("feedback_solutions", "puzzle,version,fen,moves,branches", expected.solutions),
+        ("feedback_records", "card,fen,best,version,played,depth,scores,targets", expected.feedback),
+        ("feedback_pending", "card", expected.pending),
+        ("feedback_content", "card,route,name,title,answers,hidden", expected.content),
+        ("feedback_bindings", "puzzle,version,card", expected.bindings),
+    ):
+        db.execute(f"CREATE TEMP TABLE {table}({columns})")
+        placeholders = ",".join("?" for _ in columns.split(","))
+        db.executemany(f"INSERT INTO temp.{table} VALUES ({placeholders})",
+                       ((card,) for card in rows) if table == "fork_retired" else rows)
+    equal_rows(db, "SELECT * FROM temp.feedback_records", "SELECT * FROM main.game_tactic_feedback",
+               "immutable game tactic feedback")
+    equal_rows(db, "SELECT * FROM temp.feedback_pending",
+               "SELECT * FROM main.game_tactic_feedback_pending", "deferred captures")
+    scope = f"SELECT card FROM temp.fork_retired UNION SELECT card FROM temp.feedback_records"
+    equal_rows(db, f"SELECT card FROM ({game_tactic_scope(db)})", scope, "game tactic migration scope")
+    tables = {table for table, in db.execute("SELECT name FROM predecessor.sqlite_schema WHERE type='table'")}
+    forks = "fork_findings" in tables
+    capture = "capture_qualification" in tables
+    fork_join = ("LEFT JOIN predecessor.fork_findings k ON k.game_id=t.game_id AND k.ply=t.game_ply"
+                 if forks else "LEFT JOIN (SELECT NULL evidence, NULL roots) k ON 0")
+    capture_join = ("LEFT JOIN predecessor.capture_qualification q ON q.game_id=t.game_id AND q.ply=t.game_ply"
+                    if capture else "LEFT JOIN (SELECT NULL evidence, NULL outcome) q ON 0")
+    kind = "t.game_discovery" if forks else "0"
+    hide_title = ("c.title_after_answer" if any(
+        name == "title_after_answer" for _, name, *_ in db.execute("PRAGMA predecessor.table_info(cards)"))
+        else "0")
+    equal_rows(db, "SELECT * FROM temp.feedback_solutions",
+               """SELECT v.puzzle,v.version,v.fen,v.moves,v.branches FROM main.lichess_versions v
+                  JOIN temp.feedback_solutions e USING(puzzle,version)""", "published game tactic solution details")
+    require(db.execute(f"""
+        SELECT 1 FROM temp.feedback_records f
+        JOIN predecessor.tactics t ON t.id=f.card
+        JOIN predecessor.cards c ON c.id=t.id
+        {capture_join}
+        {fork_join}
+        LEFT JOIN temp.feedback_content n ON n.card=f.card
+        LEFT JOIN temp.feedback_solutions v ON v.puzzle='exercise:' || f.card AND v.version=f.version
+        WHERE f.fen IS NOT c.fen OR f.played IS NOT c.played_move OR f.best=f.played
+           OR f.depth<>10 OR json_extract(f.scores,'$[0].first_move') IS NOT f.best
+           OR f.scores IS NOT json_extract(CASE WHEN {kind} THEN k.evidence ELSE q.evidence END,'$.lines')
+           OR n.answers IS NOT json_array(f.best) OR json_extract(n.route,'$.fen') IS NOT f.fen
+           OR json_extract(n.route,'$.moves[0]') IS NOT f.best
+           OR CASE WHEN {kind} THEN (
+               f.version<>'2' OR json_array_length(f.targets)<>2 OR v.fen IS NOT f.fen
+               OR json_array_length(v.branches) IS NOT 1 OR json_extract(v.branches,'$[0].moves') IS NOT v.moves
+               OR json_extract(n.route,'$.moves') IS NOT v.moves OR n.hidden IS NOT 1 OR n.name IS NOT n.title
+               OR NOT EXISTS(SELECT 1 FROM json_each(k.roots) root
+                    WHERE json_extract(root.value,'$.movement')=f.best
+                      AND json_extract(root.value,'$.targets')=f.targets
+                      AND n.title=upper(substr(json_extract(root.value,'$.piece'),1,1))
+                                  || substr(json_extract(root.value,'$.piece'),2) || ' fork')
+           ) ELSE (
+               f.version<>'' OR f.targets<>'[]' OR n.name IS NOT t.name OR n.title IS NOT c.title
+               OR n.hidden IS NOT {hide_title} OR json_array_length(n.route,'$.moves') IS NOT 1
+           ) END
+        LIMIT 1
+    """).fetchone() is None, "Game tactic content differs from its saved qualification")
+    if capture:
+        require(db.execute(f"""
+            SELECT 1 FROM temp.fork_retired r JOIN predecessor.tactics t ON t.id=r.card
+            JOIN predecessor.cards c ON c.id=r.card
+            JOIN predecessor.capture_qualification q ON q.game_id=t.game_id AND q.ply=t.game_ply
+            WHERE {kind}=0 AND q.outcome IN ('kept','narrowed','published')
+              AND CASE WHEN json_valid(q.evidence) THEN
+                   json_extract(q.evidence,'$.status')='evaluated'
+                   AND json_extract(q.evidence,'$.depth')=10
+                   AND json_extract(q.evidence,'$.lines[0].first_move')<>c.played_move
+                   AND EXISTS(SELECT 1 FROM json_each(c.answers) a
+                       WHERE a.value=json_extract(q.evidence,'$.lines[0].first_move'))
+                  ELSE 0 END
+            LIMIT 1
+        """).fetchone() is None, "Retired a capture with an accepted unique-best verdict")
+    if forks and any(name == "branches" for _, name, *_ in db.execute("PRAGMA predecessor.table_info(lichess_versions)")):
+        # The pinned predecessor solution is independent proof that the same
+        # qualified root has a payoff. An alternate-only proof permits retirement.
+        require(db.execute("""
+            SELECT 1 FROM temp.fork_retired r JOIN predecessor.tactics t ON t.id=r.card
+            JOIN predecessor.cards c ON c.id=r.card
+            JOIN predecessor.fork_findings k ON k.game_id=t.game_id AND k.ply=t.game_ply
+            JOIN predecessor.lichess_cards p ON p.card=r.card AND p.puzzle='exercise:' || r.card
+            JOIN predecessor.lichess_versions v ON v.puzzle=p.puzzle AND v.version=p.version
+            WHERE t.game_discovery=1 AND k.outcome='published'
+              AND k.fen=c.fen AND v.fen=c.fen AND k.played_move=c.played_move
+              AND k.verified_move<>c.played_move
+              AND CASE WHEN json_valid(k.evidence) THEN
+                   json_extract(k.evidence,'$.status')='evaluated'
+                   AND json_extract(k.evidence,'$.depth')=10
+                   AND length(json_extract(k.evidence,'$.engine')) BETWEEN 1 AND 128
+                   AND json_extract(k.evidence,'$.lines[0].first_move')=k.verified_move
+                   AND EXISTS(SELECT 1 FROM json_each(k.evidence,'$.lines') root
+                       WHERE json_extract(root.value,'$.first_move')=c.played_move)
+                  ELSE 0 END
+              AND EXISTS(SELECT 1 FROM json_each(CASE WHEN json_valid(v.branches) THEN v.branches END) branch
+                  WHERE json_type(branch.value,'$.moves')='array'
+                    AND json_array_length(branch.value,'$.moves')>=3
+                    AND json_extract(branch.value,'$.moves[0]')=k.verified_move)
+            LIMIT 1
+        """).fetchone() is None, "Retired a fork with a certified payoff for its qualified root")
+    bindings = "SELECT 'exercise:' || card AS puzzle,version,card FROM temp.feedback_records WHERE version='2'"
+    equal_rows(db, bindings, "SELECT * FROM temp.feedback_bindings", "game tactic feedback bindings")
+    equal_rows(db, f"SELECT puzzle,version FROM ({bindings})",
+               "SELECT puzzle,version FROM temp.feedback_solutions", "game tactic feedback solution identities")
+    pending_scope = ("""EXISTS(SELECT 1 FROM predecessor.capture_qualification q
+                       WHERE q.game_id=t.game_id AND q.ply=t.game_ply AND q.outcome IS NULL)"""
+                     if capture else """EXISTS(SELECT 1 FROM predecessor.missed_captures q
+                       WHERE q.game_id=t.game_id AND q.ply=t.game_ply)""")
+    equal_rows(db, f"""SELECT t.id FROM predecessor.tactics t JOIN temp.fork_retired r ON r.card=t.id
+                      WHERE {kind}=0 AND {pending_scope}""", "SELECT * FROM temp.feedback_pending",
+               "deferred capture source scope")
+
+
+def game_tactic_preserved_rows(db, name, quoted, prior, expected):
+    if name in ("cards", "tactics"):
+        changed = ({"title": "title", "answers": "answers", "title_after_answer": "hidden"}
+                   if name == "cards" else {"name": "name", "route": "route"})
+        values = []
+        for column in quoted:
+            key = column.strip('"')
+            if key == "retired":
+                values.append("CASE WHEN r.card IS NOT NULL THEN 1 ELSE o.retired END")
+            elif key in changed:
+                values.append(f"CASE WHEN f.card IS NOT NULL THEN f.{changed[key]} ELSE o.{column} END")
+            else:
+                values.append(f"o.{column}")
+        return (f"SELECT {', '.join(values)} FROM ({prior}) o "
+                "LEFT JOIN temp.feedback_content f ON f.card=o.id "
+                "LEFT JOIN temp.fork_retired r ON r.card=o.id")
+    if name == "lichess_cards":
+        return (f"SELECT * FROM ({prior}) o WHERE o.card NOT IN (SELECT card FROM temp.feedback_bindings) "
+                "UNION ALL SELECT puzzle,version,card FROM temp.feedback_bindings")
+    if name == "lichess_versions":
+        fields = ", ".join(quoted)
+        projected = (f"SELECT {fields} FROM temp.feedback_solutions")
+        return f"{prior} UNION ALL {projected}"
+    return fork_retirement_projection(db, name, quoted, prior, expected)
 
 
 def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None):
@@ -527,8 +693,11 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
         if predecessor["schema"] < 44 <= schema:
             check_initial_line_membership(db)
         fork_rows = {}
+        feedback_upgrade = predecessor["schema"] < GAME_TACTIC_FEEDBACK_SCHEMA <= schema
+        if feedback_upgrade:
+            stage_game_tactic_feedback(db, fork_payoffs)
         fork_upgrade = predecessor["schema"] < FORK_PAYOFF_SCHEMA <= schema
-        fork_retirement = fork_upgrade and predecessor["schema"] >= 46
+        fork_retirement = fork_upgrade and predecessor["schema"] >= 46 and not feedback_upgrade
         if fork_upgrade:
             if fork_retirement:
                 fork_rows = fork_solution_rows(db, fork_payoffs)
@@ -600,6 +769,8 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                 retained = f"{retained} UNION ALL {fork_rows[name]}"
             if fork_retirement:
                 retained = fork_retirement_projection(db, name, quoted, retained, fork_payoffs)
+            if feedback_upgrade:
+                retained = game_tactic_preserved_rows(db, name, quoted, retained, fork_payoffs)
             equal_rows(db, retained, new, name)
             if captures_recovered:
                 require(capture_fens is not None and recovered_capture_fens(db) == capture_fens
@@ -626,6 +797,9 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
               "retained_study_attempt": expected["active"]}
     if "opening_line" in expected:
         result["retained_opening_line"] = expected["opening_line"]
+    if feedback_upgrade:
+        result["game_tactic_feedback_cards"] = len(fork_payoffs.feedback)
+        result["withdrawn_game_tactics"] = len(fork_payoffs.retired)
     if fork_retirement:
         result["retired_fork_cards"] = len(fork_payoffs.retired)
         result["published_fork_solutions"] = len(fork_payoffs.solutions)
@@ -751,7 +925,53 @@ def capture_expectation(binary, before, predecessor, schema):
     return None
 
 
+def disposable_database_copy(source, destination):
+    # Only clone a sealed SQLite backup with no pending WAL frames.
+    wal = source.with_suffix(source.suffix + "-wal")
+    if not wal.exists() or wal.stat().st_size == 0:
+        cloned = command("cp", "-c", source, destination, check=False)
+        if cloned.returncode == 0:
+            return
+        destination.unlink(missing_ok=True)
+    sqlite_backup(source, destination)
+
+
+def tactic_feedback_expectation(binary, before):
+    with TemporaryDirectory(prefix="tl-tactic-feedback-", dir="/tmp") as directory:
+        reference = Path(directory).resolve() / "reference.sqlite3"
+        disposable_database_copy(before, reference)
+        enable_wal(reference)
+        migrate(binary, reference)
+        with closing(read_db(reference)) as db:
+            db.execute("ATTACH DATABASE ? AS predecessor", (before.as_uri() + "?mode=ro",))
+            retired = tuple(card for card, in db.execute(f"""
+                SELECT e.card FROM ({game_tactic_scope(db)}) e
+                JOIN main.tactics t ON t.id=e.card WHERE t.retired=1 ORDER BY e.card
+            """))
+            feedback = tuple(db.execute("SELECT * FROM game_tactic_feedback ORDER BY card"))
+            pending = tuple(db.execute("SELECT * FROM game_tactic_feedback_pending ORDER BY card"))
+            content = tuple(db.execute("""
+                SELECT f.card,t.route,t.name,c.title,c.answers,c.title_after_answer
+                FROM game_tactic_feedback f JOIN tactics t ON t.id=f.card JOIN cards c ON c.id=f.card
+                ORDER BY f.card
+            """))
+            bindings = tuple(db.execute("""
+                SELECT c.puzzle,c.version,c.card FROM game_tactic_feedback f
+                JOIN lichess_cards c ON c.card=f.card AND c.version=f.version WHERE f.version<>''
+                ORDER BY c.card
+            """))
+            solutions = tuple(db.execute("""
+                SELECT v.puzzle,v.version,v.fen,v.moves,v.branches FROM game_tactic_feedback f
+                JOIN lichess_cards c ON c.card=f.card AND c.version=f.version
+                JOIN lichess_versions v USING(puzzle,version) ORDER BY v.puzzle
+            """))
+    queue = expected_tactic_retirement_queue(before, retired)
+    return GameTacticExpectation(retired, solutions, queue, feedback, pending, content, bindings)
+
+
 def fork_payoff_expectation(binary, before, predecessor, schema):
+    if predecessor < GAME_TACTIC_FEEDBACK_SCHEMA <= schema:
+        return tactic_feedback_expectation(binary, before)
     if not 46 <= predecessor < FORK_PAYOFF_SCHEMA <= schema:
         return None
     with TemporaryDirectory(prefix="tl-fork-", dir="/tmp") as directory:
@@ -765,13 +985,17 @@ def fork_payoff_expectation(binary, before, predecessor, schema):
             solutions = tuple(db.execute(
                 "SELECT puzzle,version,fen,moves,branches FROM main.lichess_versions "
                 "WHERE puzzle GLOB 'exercise:*' ORDER BY puzzle,version"))
+    return ForkPayoffExpectation(retired, solutions, expected_tactic_retirement_queue(before, retired))
+
+
+def expected_tactic_retirement_queue(before, retired):
     queue = {}
     if retired:
         # Reapply just the authorized flag changes to the unchanged predecessor
         # schema. This independently checks availability and its trigger fanout.
         with TemporaryDirectory(prefix="tl-projection-", dir="/tmp") as directory:
             projection = Path(directory).resolve() / "projection.sqlite3"
-            sqlite_backup(before, projection)
+            disposable_database_copy(before, projection)
             with closing(sqlite3.connect(projection)) as db:
                 db.execute("PRAGMA foreign_keys=ON")
                 db.execute("CREATE TEMP TABLE fork_retired(card TEXT PRIMARY KEY)")
@@ -780,9 +1004,10 @@ def fork_payoff_expectation(binary, before, predecessor, schema):
                     db.execute("UPDATE tactics SET retired=1 WHERE id=?", (card,))
                     db.execute("DELETE FROM queue_pending WHERE card_id=?", (card,))
                     db.execute("DELETE FROM queue_issued WHERE card_id=?", (card,))
+                tables = {name for name, in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
                 queue = {name: tuple(db.execute(f"SELECT * FROM main.{name} WHERE {scope}"))
-                         for name, scope in FORK_QUEUE_SCOPE.items()}
-    return ForkPayoffExpectation(retired, solutions, queue)
+                         for name, scope in FORK_QUEUE_SCOPE.items() if name in tables}
+    return queue
 
 
 def stop_rehearsal_server(server, output, diagnostics):
@@ -822,7 +1047,7 @@ def rehearse(installation, binary, schema, directory):
     predecessor = identity(before)["schema"]
     capture_fens = capture_expectation(binary, before, predecessor, schema)
     fork_payoffs = fork_payoff_expectation(binary, before, predecessor, schema)
-    sqlite_backup(before, trial)
+    disposable_database_copy(before, trial)
     enable_wal(trial)
     migrate(binary, trial)
     result = compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs)

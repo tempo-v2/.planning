@@ -987,41 +987,38 @@ the PR merge commit differs from GitHub's merged commit.
 
 ## Game tactic payoff and position notes
 
-The existing unique-best gate first requires complete depth-10 scores for
-all legal roots, an unambiguous best move and membership in the fork detector's
-candidates. The existing 30 CP and same-winner mate ambiguity rules still
-apply. Only then may the publisher consider an alternate lesson root. An
-alternate centipawn root must be within 150 CP inclusive of the scored best.
-A mate root is comparable only when both scores establish mate for the
-learner. The publisher uses the same saved evaluation frame for both decisions.
+Chess qualifies one legal first move from all legal roots in a common
+depth-10 Stockfish evaluation. The 30 CP and same-winner mate ambiguity rules
+apply to every first move. A game-derived Study card requires the unique best
+detector move and a different move played in the game. The fork publisher
+uses that exact root and requires a connected material payoff against every
+legal defense. Certified endings on the displayed payoff line still apply.
+If that root has no proved payoff, Games keeps the finding and Study receives
+no new card. Publication commits the versioned exercise, immutable root
+scores and verified fork targets with the verdict under the existing
+background deadline and 128-row write budget.
 
-Chess verifies a connected conversion against every legal defense. It
-subtracts immediate legal counterplay when proving the retained net material
-gain, including the effect of a connected retake when needed. The guaranteed
-gain is the minimum over the defenses. A safe direct capture can be preferred
-when its guaranteed retained net material is positive and at least as large
-as the best proved fork conversion. A connected forced mate may establish an
-ending. An unrelated mating move cannot supply the proof. The pictured knight
-lesson remains Nxf3+ through Nxg5, and the pictured queen lesson prefers Qxd4.
-Publication uses one
-bounded solution payload within the existing background deadline and 128-row
-write budget. Study pins the published version at issuance and the accepted
-branch with the first move. An intermediate move accepts no assessment. The
-terminal replay and Learning effects use the existing receipt transaction.
+For a visible, settled Again on the first step, Study may request a separate
+optional read. Only an accepted wrong move discloses feedback from the issued
+position and answer. Reveal returns empty. Full-line feedback matches the
+pinned solution version. The read uses one
+addressed receipt and one indexed Catalog feedback record under one reader's
+250 ms and 2 million SQLite-step limits. The browser keys the request by
+dataset and attempt and discards obsolete responses. The bounded response
+contains the best score, the game move and score, a distinct tried move and
+score, and up to two target squares. This read has no Games, job, engine,
+Queue, Learning or write dependencies. It never changes the result or delays
+continuation.
 
-Schema 57 requalifies the addressed, active, non-quarantined game-derived fork
-cards under the stopped migration lock. A completed proof publishes the full
-solution. A conclusive result with no verified payoff retires the Catalog
-card, invalidates addressed Queue work through its availability projection and
-removes it from future Study. New findings without a verified payoff publish
-no Study card. Games retains its verified move and original occurrence.
-Invalid evidence and deadline failures abort the migration or retry online.
-
-The migration keeps the original Catalog content, accepted receipts, active
-attempts and Learning history. Qualification independently reproduces the
-exact published branches and retired addresses on a disposable copy. The
-predecessor's availability triggers reproduce the allowed Queue effects for
-only those addresses. All unrelated rows are compared unchanged.
+Schema 62 evaluates retained game tactic eligibility from saved evidence
+under the stopped migration lock. It publishes a new version for the
+qualified first move of a retained fork and withdraws unqualified cards from
+future Study. Pending captures can publish through ordinary qualification.
+Existing full-line versions, issued attempts, accepted results and Learning
+remain readable. The preservation check reproduces the authorized tactic
+changes on a disposable database and checks unrelated rows unchanged. A
+retained fork with a certified payoff for its qualified root cannot be
+withdrawn.
 
 Notes owns private text, revision and exact save receipts at an archived
 game and zero-based ply. Games supplies an addressed move anchor. A post-answer Study check uses a completed attempt and Catalog provenance
