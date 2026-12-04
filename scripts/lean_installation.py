@@ -500,7 +500,9 @@ def fork_retirement_projection(db, name, quoted, old, expected):
             f"UNION ALL SELECT {columns} FROM temp.{stage}")
 
 
-GAME_TACTIC_FEEDBACK_SCHEMA = 61
+GAME_TACTIC_FEEDBACK_SCHEMA = 62
+
+
 def game_tactic_scope(db):
     def column(table, name, default):
         fields = {row[1] for row in db.execute(f"PRAGMA predecessor.table_info({table})")}

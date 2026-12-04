@@ -353,39 +353,62 @@ while True:
         with self.assertRaisesRegex(ValueError, "Retained rows differ in Catalog head Study labels"):
             host.compare_database(before, after, 54)
 
-    def test_schema61_checks_the_exact_opening_due_projection(self):
-        before = self.workspace / "schema60.sqlite3"
-        after = self.workspace / "schema61.sqlite3"
+    def test_opening_due_projection_survives_both_upgrade_paths_to_schema62(self):
+        for predecessor, schema in ((60, 61), (60, 62), (61, 62)):
+            with self.subTest(predecessor=predecessor, schema=schema):
+                self.check_opening_due_projection(predecessor, schema)
+
+    def check_opening_due_projection(self, predecessor, schema):
+        before = self.workspace / f"before-{predecessor}-to-{schema}.sqlite3"
+        after = self.workspace / f"after-{predecessor}-to-{schema}.sqlite3"
+        opening_due = """
+            ALTER TABLE prepared_queue ADD COLUMN opening_due_at INTEGER;
+            UPDATE prepared_queue SET opening_due_at=20 WHERE card_id='active';
+        """
         with closing(sqlite3.connect(before)) as db, db:
             db.executescript("""
                 PRAGMA application_id=1414352946;
-                PRAGMA user_version=60;
                 CREATE TABLE metadata(dataset TEXT);
                 INSERT INTO metadata VALUES ('retained');
                 CREATE TABLE study(active INTEGER);
                 INSERT INTO study VALUES (NULL);
                 CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
                 CREATE TABLE opening_session_run(id INTEGER,state TEXT,exercise TEXT);
-                CREATE TABLE cards(id TEXT,kind TEXT,answer_version TEXT);
-                INSERT INTO cards VALUES ('active','opening','v2'),('old','opening','v2'),('tactic','tactic','v2');
+                CREATE TABLE cards(id TEXT,kind TEXT,answer_version TEXT,fen TEXT,played_move TEXT,
+                                   answers TEXT,title TEXT);
+                INSERT INTO cards(id,kind,answer_version) VALUES ('active','opening','v2'),
+                    ('old','opening','v2'),('tactic','tactic','v2');
+                CREATE TABLE tactics(id TEXT,game_id TEXT,game_ply INTEGER,name TEXT);
+                CREATE TABLE missed_captures(game_id TEXT,ply INTEGER);
+                CREATE TABLE lichess_cards(puzzle TEXT,version TEXT,card TEXT);
+                CREATE TABLE lichess_versions(puzzle TEXT,version TEXT,fen TEXT,moves TEXT,branches TEXT);
                 CREATE TABLE opening_next_study_day(card TEXT, version TEXT, due_at INTEGER);
                 INSERT INTO opening_next_study_day VALUES ('active','v2',20),('old','v1',25),('tactic','v2',40);
                 CREATE TABLE prepared_queue(card_id TEXT,due_at INTEGER);
                 INSERT INTO prepared_queue VALUES ('active',20),('old',22),('tactic',30);
             """)
+            if predecessor == 61:
+                db.executescript(opening_due)
+            db.execute(f"PRAGMA user_version={predecessor}")
         host.sqlite_backup(before, after)
         with closing(sqlite3.connect(after)) as db, db:
-            db.executescript("""
-                PRAGMA user_version=61;
-                ALTER TABLE prepared_queue ADD COLUMN opening_due_at INTEGER;
-                UPDATE prepared_queue SET opening_due_at=20 WHERE card_id='active';
-            """)
-        self.assertGreater(host.compare_database(before, after, 61)["predecessor_rows"], 0)
+            if predecessor == 60:
+                db.executescript(opening_due)
+            if schema == 62:
+                db.executescript("""
+                    CREATE TABLE game_tactic_feedback(card,fen,best,version,played,depth,scores,targets);
+                    CREATE TABLE game_tactic_feedback_pending(card);
+                """)
+            db.execute(f"PRAGMA user_version={schema}")
+        witness = host.GameTacticExpectation((), (), {}, (), (), (), ()) if schema == 62 else None
+        self.assertGreater(host.compare_database(before, after, schema, fork_payoffs=witness)["predecessor_rows"], 0)
+        message = ("Retained rows differ in prepared_queue" if predecessor == 61
+                   else "Retained rows differ in versioned opening due projection")
         for card, incorrect, restored in (("active", None, 20), ("old", 25, None), ("tactic", 40, None)):
             with self.subTest(card=card), closing(sqlite3.connect(after)) as db:
                 with db:
                     db.execute("UPDATE prepared_queue SET opening_due_at=? WHERE card_id=?", (incorrect, card))
-                with self.assertRaisesRegex(ValueError, "Retained rows differ in versioned opening due projection"):
-                    host.compare_database(before, after, 61)
+                with self.assertRaisesRegex(ValueError, message):
+                    host.compare_database(before, after, schema, fork_payoffs=witness)
                 with db:
                     db.execute("UPDATE prepared_queue SET opening_due_at=? WHERE card_id=?", (restored, card))

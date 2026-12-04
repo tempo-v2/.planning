@@ -1009,7 +1009,7 @@ score, and up to two target squares. This read has no Games, job, engine,
 Queue, Learning or write dependencies. It never changes the result or delays
 continuation.
 
-Schema 61 evaluates retained game tactic eligibility from saved evidence
+Schema 62 evaluates retained game tactic eligibility from saved evidence
 under the stopped migration lock. It publishes a new version for the
 qualified first move of a retained fork and withdraws unqualified cards from
 future Study. Pending captures can publish through ordinary qualification.
