@@ -1106,7 +1106,12 @@ The stopped migration holds currently eligible published game forks using the
 Catalog retirement projection. A fork still held by the short-mate or
 same-occurrence capture audit waits for that owner to settle. A retained fork
 keeps its hold while the qualification worker rechecks the exact version.
-A mate, capture replacement, or withdrawal closes its fork recheck.
+A learner-mate fact accepted during that recheck remains authoritative for later
+material publication at the same occurrence. The historical fork evidence
+remains available with its prior verdict. Mate replacement, capture replacement
+or mate-audit withdrawal closes a pending fork recheck as superseded. Later
+submissions for that obsolete work return stale work. Previously accepted verdicts
+still replay exactly.
 The worker retains the verified Games root and atomically installs a new version and
 restores availability when the line qualifies. An unsuccessful recheck leaves
 the old card out of future issuance. Issued versions, attempts, receipts, Games

@@ -410,19 +410,26 @@ while True:
                 CREATE TABLE predecessor.game_mate_findings(game_id,ply);
                 INSERT INTO predecessor.game_mate_findings VALUES ('g',5);
                 CREATE TABLE fork_payoff_recheck(game_id,ply,card,version,awaiting_mate,outcome,
+                                                learner_mate INTEGER NOT NULL DEFAULT 0,
                                                 retry_at,failures,last_error);
                 INSERT INTO fork_payoff_recheck VALUES
-                    ('g',1,'ready','2',0,NULL,0,0,NULL),
-                    ('g',2,'audit','2',1,NULL,0,0,NULL),
-                    ('g',3,'capture','2',1,NULL,0,0,NULL);
+                    ('g',1,'ready','2',0,NULL,0,0,0,NULL),
+                    ('g',2,'audit','2',1,NULL,0,0,0,NULL),
+                    ('g',3,'capture','2',1,NULL,0,0,0,NULL);
             """)
             self.assertEqual(host.stage_fork_followup_hold(db, False, False), ('ready',))
-            db.executescript("""
-                DROP TABLE temp.fork_followup_hold;
-                UPDATE fork_payoff_recheck SET awaiting_mate=0 WHERE card='capture';
-            """)
-            with self.assertRaisesRegex(ValueError, "pending fork payoff rechecks"):
-                host.stage_fork_followup_hold(db, False, False)
+            for column, pending, changed in (
+                ("awaiting_mate", 1, 0),
+                ("learner_mate", 0, 1),
+                ("outcome", None, "superseded"),
+            ):
+                with self.subTest(column=column):
+                    db.execute("DROP TABLE temp.fork_followup_hold")
+                    update = f"UPDATE fork_payoff_recheck SET {column}=? WHERE card='capture'"
+                    db.execute(update, (changed,))
+                    with self.assertRaisesRegex(ValueError, "pending fork payoff rechecks"):
+                        host.stage_fork_followup_hold(db, False, False)
+                    db.execute(update, (pending,))
 
     def test_opening_due_projection_survives_both_upgrade_paths_to_schema62(self):
         for predecessor, schema in ((60, 61), (60, 62), (61, 62)):

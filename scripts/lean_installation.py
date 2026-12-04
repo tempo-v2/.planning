@@ -759,8 +759,9 @@ def stage_fork_followup_hold(db, feedback_upgrade, mate_upgrade):
             WHERE t.game_discovery=1 AND t.retired=c.retired AND c.quarantined=0
               AND (t.retired=0 OR a.card IS NOT NULL)
               AND f.outcome='published' {mate_outcome}""")
-    equal_rows(db, "SELECT game_id,ply,card,version,awaiting_mate,NULL,0,0,NULL FROM temp.fork_followup_hold",
-               "SELECT game_id,ply,card,version,awaiting_mate,outcome,retry_at,failures,last_error FROM main.fork_payoff_recheck",
+    equal_rows(db, "SELECT game_id,ply,card,version,awaiting_mate,NULL,0,0,0,NULL FROM temp.fork_followup_hold",
+               "SELECT game_id,ply,card,version,awaiting_mate,outcome,learner_mate,retry_at,failures,last_error "
+               "FROM main.fork_payoff_recheck",
                "pending fork payoff rechecks")
     return tuple(card for card, in db.execute(
         "SELECT card FROM temp.fork_followup_hold WHERE awaiting_mate=0 ORDER BY card"))
