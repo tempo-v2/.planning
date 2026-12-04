@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Installed Opening Study display repair
+
+Managed cutover activated `bc54128f0a14b6fdd8dad3cdc69fc7262635aa3b` on schema 60. Readback verified the registered artifacts and retained dataset. The stopped backup comparison covered 547,237 rows across 115 tables.
+
 ## Opening Study display independence candidate
 
 Tempo [#237](https://github.com/tempo-v2/tempo/pull/237) merged as `bc54128f0a14b6fdd8dad3cdc69fc7262635aa3b` on reviewed tree `23a29df6a878fcb0aa1ff2f683e7a70333a0f297`. A legacy display title cannot block issuing a prepared opening. The sealed package passed the schema 60 predecessor rehearsal, which compared 547,229 rows. The previous release's accepted and undelivered opening commands both recovered on disposable databases.
