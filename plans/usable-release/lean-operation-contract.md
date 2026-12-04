@@ -795,12 +795,15 @@ the explicit failed-and-archived cutover above; no legacy worker remains.
 
 ### Introduced repertoire Drill
 
-Both the desktop and private mobile Drill pages list repertoires through
-Openings' paged choice operation. While mounted and visible, Drill reads the
-saved opening move pause on entry and focus. The picker cancels an in-flight
-page read on hide or unmount. The private router applies its existing owner
-and origin checks to each Drill request.
-A repetition is disposable and scoped to one repertoire and learner color.
+Both desktop and private mobile Drill start by learner color. In a running
+session, the optional multi-select filter uses Openings' paged choice
+operation with the session color and last displayed repertoire ID. The filter
+reads choice labels when opened. It cancels that read on close, hide or
+unmount. Choice failure affects only the filter list. While mounted and
+visible, Drill reads the saved opening move pause on entry and focus. The
+private router applies its existing owner and origin checks to each request.
+A session starts with all repertoires for the chosen color. One repetition
+is disposable and scoped to one repertoire and learner color.
 Drill owns its cursor and random draws. Chess validates board positions and
 moves. A session pins the authored route, reply revisions and the introduction
 high-water mark at its root. An invalidating edit or reset starts a fresh
@@ -809,10 +812,23 @@ prefix. An opponent continuation requires an introduced learner reply after
 it. A miss holds the board. Reveal returns one eligible move. Completion
 automatically restarts while the page is active.
 
-Only start, continue, move, restart, reveal and stop may change session state.
-Start and continue inspect up to four distinct authored roots per call and
-choose uniformly among eligible roots across pages. The
-client supplies a random start identity. The server assigns a fresh incarnation
+Start accepts color and a random start identity. Its optional repertoire
+list restores a confirmed filter after expiry. The predecessor's single
+repertoire ID decodes to a one-member filter. Applying a filter takes the
+displayed cursor and a list of IDs. An empty list selects all repertoires.
+The filter and its preparation cursor live in the session. A filter change
+starts a fresh repetition, and a retry of an accepted filter returns its
+view while the authored and introduction basis remains valid.
+
+After completion, the next repetition starts at the next eligible repertoire
+in ID order and wraps once. A manual restart during play tries the current
+repertoire first. Each preparation call checks one repertoire and up to four
+distinct authored roots, choosing uniformly among eligible roots in that
+repertoire across pages. A keyset seek reads only Openings repertoire IDs
+for the selected color. A filtered search uses the submitted IDs and attempts
+only the addressed color's current authored roots. An exhausted search
+returns an empty result. Start, filter, continue, move, restart, reveal and
+stop change session state. The server assigns a fresh incarnation
 when it creates the session. Each subsequent command, including stop, carries
 that incarnation and the displayed revision. A stale command cannot move or
 close a replacement session. Retrying the latest accepted move returns the
@@ -832,8 +848,8 @@ pending delivery settles. A session whose response was lost can expire. A hidden
 page owns no polling or autonomous repetitions.
 
 The Drill reader admits one operation with zero queue wait, a 250 ms
-deadline from HTTP body admission, the serving SQL work limit, and 1 KiB
-maximum request bodies. An admitted reader retains its slot through physical
+deadline from HTTP body admission and the serving SQL work limit. Start and
+filter accept up to 64 KiB per request. Other commands accept up to 1 KiB. An admitted reader retains its slot through physical
 completion. It checks cancellation and deadline before publishing cursor state.
 The service retains at most 32 sessions with 30 minutes of idle lifetime.
 A step is bounded by the chess legal moves and the published route ply cap.
