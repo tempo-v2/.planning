@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Installed verified fork follow-ups
+
+The registered Tempo Lean service activated `d309e728dd703c72b44130d059f41bd1e7db4921` on schema 64 with Core 0.2.10. Readback matched the retained dataset, Study identity, server, both workers and 25 artifact hashes. The stopped backup comparison verified 620,287 rows across 121 tables. [Tempo #243](https://github.com/tempo-v2/tempo/pull/243)
+
 ## Verified fork follow-up candidate
 
 The sealed Tempo [#243](https://github.com/tempo-v2/tempo/pull/243) release `d309e728dd703c72b44130d059f41bd1e7db4921` uses schema 64 and Core 0.2.10. The managed predecessor rehearsal verified 620,287 rows across 121 tables. Real Study checks accepted the rook and queen captures and replayed the previous results.
