@@ -999,7 +999,7 @@ The immutable exercise accepts any legal checkmate at its final step.
 
 The scanner walks each game's learner decisions in order. The first
 miss in a continuous run of proved short mates is the lesson start.
-Playing an accepted shortest root leaves the next decision eligible.
+Before that first miss, playing an accepted shortest root leaves the next decision eligible.
 An intervening learner turn without a proved short mate resets coverage.
 Catalog retains each finding and admits one active standalone mate start
 per canonical legal position. An independent miss in a different game
@@ -1015,14 +1015,14 @@ Stockfish evaluation reporting a learner mate also suppresses
 material publication when the shortest distance exceeds the supported
 range. The existing unique-best and 30 CP rules govern material
 answers. A qualifying hanging capture takes precedence over a fork of
-the same root. A material apply rechecks the addressed Catalog claim
+the same root. A material apply rechecks the addressed Catalog claim and accepted material scores
 inside its writer transaction. Games may keep its findings independently
 of publication. Queue introduction and review priority do not change.
 
 The runner owns archive cutoff, game cursor, sealed batch and retry.
 One preparation turn reads one archived mainline and its pending audit
 plies under the existing 60 second, 1,024 ply and 32 MiB bounds. Mate
-apply uses at most eight records and 128 trigger-inclusive writes per
+apply uses at most four records and 128 trigger-inclusive writes per
 turn. Proof expiry leaves the job retryable. The mate scanner needs no
 Stockfish slot. Study reads only the normal issued exercise version and
 its generic finish rule. Optional comparison scores may be absent.
@@ -1039,7 +1039,7 @@ set, seeded jobs, and availability projection before workers run.
 
 Chess qualifies one legal first move from all legal roots in a common
 depth-10 Stockfish evaluation. The 30 CP and same-winner mate ambiguity rules
-apply to every first move. A game-derived Study card requires the unique best
+apply to every first move. A game-derived material card requires the unique best
 detector move and a different move played in the game. The fork publisher
 uses that exact root and requires a connected material payoff against every
 legal defense. Certified endings on the displayed payoff line still apply.
