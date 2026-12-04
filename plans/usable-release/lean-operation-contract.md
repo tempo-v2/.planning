@@ -1111,7 +1111,10 @@ material publication at the same occurrence. The historical fork evidence
 remains available with its prior verdict. Mate replacement, capture replacement
 or mate-audit withdrawal closes a pending fork recheck as superseded. Later
 submissions for that obsolete work return stale work. Previously accepted verdicts
-still replay exactly.
+still replay exactly. The schema-64 migration freezes the original address and
+verdict of each already committed fork finding. Submit can recover that verdict
+read-only with the exact predecessor token, position and depth. Older unfinished
+work must be issued with a current token.
 The worker retains the verified Games root and atomically installs a new version and
 restores availability when the line qualifies. An unsuccessful recheck leaves
 the old card out of future issuance. Issued versions, attempts, receipts, Games

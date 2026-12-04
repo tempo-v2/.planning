@@ -763,6 +763,13 @@ def stage_fork_followup_hold(db, feedback_upgrade, mate_upgrade):
                "SELECT game_id,ply,card,version,awaiting_mate,outcome,learner_mate,retry_at,failures,last_error "
                "FROM main.fork_payoff_recheck",
                "pending fork payoff rechecks")
+    archived = ("SELECT game_id,ply,dataset,detector_version,fen,position_id,played_move,roots,outcome "
+                "FROM main.retained_fork_verdicts")
+    expected = """SELECT f.game_id,f.ply,m.dataset,f.detector_version,f.fen,f.position_id,
+                         f.played_move,f.roots,f.outcome
+                  FROM predecessor.fork_findings f CROSS JOIN predecessor.metadata m
+                  WHERE f.outcome IS NOT NULL""" if "fork_findings" in tables else f"{archived} WHERE 0"
+    equal_rows(db, expected, archived, "retained fork verdicts")
     return tuple(card for card, in db.execute(
         "SELECT card FROM temp.fork_followup_hold WHERE awaiting_mate=0 ORDER BY card"))
 
