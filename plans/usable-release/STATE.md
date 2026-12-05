@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Installed compact mobile navigation
+
+Managed cutover activated `bf4d94a3a1f6e17d184b3a39d2c0a29807d9c442` on schema 67 with Core 0.2.10. The stopped backup comparison preserved 657,209 rows across 130 tables. Readback matched the registered server, both workers, retained dataset and Study, and 25 artifacts. [Tempo #253](https://github.com/tempo-v2/tempo/pull/253)
+
 ## Compact mobile navigation candidate
 
 The sealed Tempo [#253](https://github.com/tempo-v2/tempo/pull/253) build `bf4d94a3a1f6e17d184b3a39d2c0a29807d9c442` uses schema 67 and Core 0.2.10. Managed rehearsal verified 657,209 rows across 130 predecessor tables, retained Study identity and a clean stop.
