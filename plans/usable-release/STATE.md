@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Installed Study board fit
+
+Managed cutover activated `9a72141bcdbd56920b1f8177dae400264031a5d8` on schema 67 with Core 0.2.10. The stopped backup comparison preserved 657,122 rows across 130 tables. Readback matched the registered server, both workers, retained dataset and Study, and 25 artifacts. [Tempo #252](https://github.com/tempo-v2/tempo/pull/252)
+
 ## Study board fit candidate
 
 The sealed Tempo [#252](https://github.com/tempo-v2/tempo/pull/252) build `9a72141bcdbd56920b1f8177dae400264031a5d8` uses schema 67 and Core 0.2.10. Managed rehearsal verified 657,122 rows across 130 predecessor tables, retained Study identity and a clean stop.
