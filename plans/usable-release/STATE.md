@@ -1,5 +1,9 @@
 # Tempo V2 usable release
 
+## Tactics backlogs candidate
+
+The sealed Tempo [#250](https://github.com/tempo-v2/tempo/pull/250) build `c356030c199f903137302ccd3e1da0eb496f6567` uses schema 67 and Core 0.2.10. Managed rehearsal verified 652,631 rows across 130 predecessor tables, retained Study identity and a clean stop.
+
 ## Installed opening browser arrows
 
 Managed cutover activated `8777df9b76a18427de4dbd74fa1a145d9ed0446a` on schema 66 with Core 0.2.10. The stopped backup comparison preserved 652,192 rows across 130 tables. Readback matched the registered workers, retained dataset and Study state, 25 artifacts and the served Move arrows interface. [Tempo #251](https://github.com/tempo-v2/tempo/pull/251)
