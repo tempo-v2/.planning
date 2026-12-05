@@ -1081,9 +1081,48 @@ detector move and a different move played in the game. The fork publisher
 uses that exact root and requires a connected material payoff against every
 legal defense. Certified endings on the displayed payoff line still apply.
 If that root has no proved payoff, Games keeps the finding and Study receives
-no new card. Publication commits the versioned exercise, immutable root
-scores and verified fork targets with the verdict under the existing
-background deadline and 128-row write budget.
+no new card.
+
+For a fork that attacks a piece the learner could take immediately, Chess
+finds legal direct captures of the attacked piece, including the move
+played. A direct capture must take at least a minor piece and allow no
+immediate recapture, equal-or-larger countercapture, mate against the
+learner, or stalemate. When such a capture exists, the tactic worker returns
+one common depth-14 frame for the fork and all qualifying direct captures,
+from the same starting FEN and engine as the initial frame. A direct
+capture within 30 CP of the fork or stronger takes precedence. If the
+learner already played that capture, no missed-fork exercise is created.
+An independently qualified capture remains eligible through Capture's
+existing publication path. Retained or fresh learner mate evidence takes
+precedence once accepted, regardless of material submission order. An
+occurrence already owned by another exercise can skip new fork analysis.
+A missing, stale, incomplete or timed-out comparison cannot publish a fork.
+Once the fork clears this comparison it still needs the same proved payoff.
+
+One background worker turn handles the root frame, up to one comparison
+frame and at most two payoff frames within 30 seconds, using the existing
+one-slot Stockfish admission, five-second engine deadline and 64 KiB
+worker frame limit. Authority stays with tactic publication. Study, Games
+acceptance, and Queue continue through their existing interfaces while
+analysis is absent or waiting. Publication commits the versioned exercise,
+immutable root scores and verified fork targets with the verdict within
+the existing 128-row write budget.
+
+Schema 68 holds currently active, published game-derived forks from future
+issuance and requeues them through the existing addressed fork recheck.
+Pending rechecks use the new rule and retain their retry state. Superseded
+mate and unrelated cards are excluded. Cleared forks issue a new immutable
+content version, and the previous content and comparison remain readable
+for issued attempts. Already accepted older worker tokens resolve through
+the archived receipt with zero new effects. Older unaccepted tokens are
+stale. Learning and accepted Study results retain their existing identity.
+
+Schema 68 also moves tactic-source initialization to the Catalog card
+publication and the addressed Queue reseed. The Catalog card insert
+projects only the newly published source. Only Queue's tactic reseed reads
+an existing tactic's availability hold, and later hold changes continue
+to project through the existing owner. Opening saves and restores do not
+prepare a tactic-only hold lookup through a shared Queue insert trigger.
 
 For a visible, settled Again on the first step, Study may request a separate
 optional read. Only an accepted wrong move discloses feedback from the issued

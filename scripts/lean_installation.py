@@ -738,6 +738,7 @@ def game_mate_preserved_rows(db, name, quoted, prior, queue):
 
 
 FORK_FOLLOWUP_SCHEMA = 64
+FORK_CAPTURE_PRECEDENCE_SCHEMA = 68
 
 
 def stage_fork_followup_hold(db, feedback_upgrade, mate_upgrade):
@@ -772,6 +773,51 @@ def stage_fork_followup_hold(db, feedback_upgrade, mate_upgrade):
     equal_rows(db, expected, archived, "retained fork verdicts")
     return tuple(card for card, in db.execute(
         "SELECT card FROM temp.fork_followup_hold WHERE awaiting_mate=0 ORDER BY card"))
+
+
+def stage_fork_capture_precedence(db):
+    db.execute("""CREATE TEMP TABLE precedence_reopened AS
+        SELECT t.game_id,t.game_ply AS ply,t.id AS card,l.version,
+               EXISTS(SELECT 1 FROM predecessor.game_mate_audit a
+                      WHERE a.card=t.id AND (a.outcome IS NULL OR a.outcome='awaiting_capture'))
+               AS awaiting_mate
+        FROM predecessor.tactics t
+        JOIN predecessor.cards c ON c.id=t.id
+        JOIN predecessor.lichess_cards l ON l.card=t.id
+        JOIN predecessor.fork_findings f ON f.game_id=t.game_id AND f.ply=t.game_ply
+        WHERE t.game_discovery=1 AND t.retired=0 AND c.retired=0 AND c.quarantined=0
+          AND f.outcome='published'
+          AND NOT EXISTS(SELECT 1 FROM predecessor.game_mate_findings m
+                         WHERE m.game_id=t.game_id AND m.ply=t.game_ply)
+          AND NOT EXISTS(SELECT 1 FROM predecessor.fork_payoff_recheck r
+                         WHERE r.game_id=t.game_id AND r.ply=t.game_ply AND r.outcome IS NULL)
+    """)
+    db.execute("""CREATE TEMP TABLE expected_precedence_rechecks AS
+        SELECT r.game_id,r.ply,r.card,r.version,r.awaiting_mate,r.outcome,
+               r.learner_mate,r.retry_at,r.failures,r.last_error
+        FROM predecessor.fork_payoff_recheck r
+        WHERE NOT EXISTS(SELECT 1 FROM temp.precedence_reopened h
+                         WHERE h.game_id=r.game_id AND h.ply=r.ply)
+        UNION ALL
+        SELECT game_id,ply,card,version,awaiting_mate,NULL,0,0,0,NULL
+        FROM temp.precedence_reopened
+    """)
+    equal_rows(db, """SELECT f.game_id,f.ply,m.dataset,f.detector_version,f.fen,f.position_id,
+                             f.played_move,f.roots,r.version,coalesce(r.outcome,f.outcome)
+                      FROM predecessor.fork_findings f CROSS JOIN predecessor.metadata m
+                      LEFT JOIN predecessor.fork_payoff_recheck r USING(game_id,ply)
+                      WHERE (r.card IS NULL AND f.outcome IS NOT NULL)
+                         OR r.outcome IN ('kept','published')""",
+               """SELECT game_id,ply,dataset,detector_version,fen,position_id,
+                         played_move,roots,recheck_version,outcome
+                  FROM main.retained_fork_precedence_verdicts""",
+               "pre-precedence accepted fork verdicts")
+    db.execute("""CREATE TEMP TABLE fork_followup_hold AS
+        SELECT r.card FROM temp.expected_precedence_rechecks r
+        JOIN predecessor.cards c ON c.id=r.card
+        WHERE r.outcome IS NULL AND r.awaiting_mate=0 AND c.retired=0 AND c.quarantined=0
+    """)
+    return tuple(card for card, in db.execute("SELECT card FROM temp.fork_followup_hold ORDER BY card"))
 
 
 def fork_followup_hold_projection(db, name, columns, prior, queue):
@@ -842,8 +888,18 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                 require(db.execute(f"SELECT 1 FROM main.{table} LIMIT 1").fetchone() is None,
                         f"Migration unexpectedly populated {table}")
         fork_followup_upgrade = predecessor["schema"] < FORK_FOLLOWUP_SCHEMA <= schema
+        precedence_upgrade = predecessor["schema"] < FORK_CAPTURE_PRECEDENCE_SCHEMA <= schema
+        if precedence_upgrade:
+            require(db.execute("SELECT 1 FROM main.fork_findings WHERE learner_mate IS NOT 0 LIMIT 1").fetchone() is None,
+                    "Migration fabricated a learner mate verdict")
         if fork_followup_upgrade:
             held = stage_fork_followup_hold(db, feedback_upgrade, mate_upgrade)
+            if precedence_upgrade:
+                require(db.execute("SELECT 1 FROM main.retained_fork_precedence_verdicts LIMIT 1").fetchone() is None,
+                        "Migration fabricated pre-precedence fork verdicts")
+        elif precedence_upgrade:
+            held = stage_fork_capture_precedence(db)
+        if fork_followup_upgrade or precedence_upgrade:
             retired = fork_payoffs.retired if feedback_upgrade else ()
             affected = (*retired, *mate_audit, *held)
             db.execute("CREATE TEMP TABLE fork_combined_retired(card PRIMARY KEY)")
@@ -909,7 +965,9 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                 retained = game_tactic_preserved_rows(db, name, quoted, retained, fork_payoffs)
             if mate_upgrade and not (fork_followup_upgrade and name in FORK_QUEUE_SCOPE):
                 retained = game_mate_preserved_rows(db, name, quoted, retained, mate_queue)
-            if fork_followup_upgrade:
+            if name == "fork_payoff_recheck" and precedence_upgrade and not fork_followup_upgrade:
+                retained = f"SELECT {columns} FROM temp.expected_precedence_rechecks"
+            if fork_followup_upgrade or precedence_upgrade:
                 retained = fork_followup_hold_projection(db, name, quoted, retained, hold_queue)
             equal_rows(db, retained, new, name)
             if captures_recovered:
@@ -945,6 +1003,8 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
     if fork_retirement:
         result["retired_fork_cards"] = len(fork_payoffs.retired)
         result["published_fork_solutions"] = len(fork_payoffs.solutions)
+    if precedence_upgrade:
+        result["held_for_fork_capture_precedence"] = len(held) if not fork_followup_upgrade else 0
     return result
 
 

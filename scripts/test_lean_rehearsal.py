@@ -456,6 +456,91 @@ while True:
             with self.assertRaisesRegex(ValueError, "retained fork verdicts"):
                 host.stage_fork_followup_hold(db, False, False)
 
+    def test_schema68_revalidates_only_active_forks_and_preserves_accepted_effects(self):
+        before = self.workspace / "schema67.sqlite3"
+        after = self.workspace / "schema68.sqlite3"
+        with closing(sqlite3.connect(before)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=67;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES ('retained');
+                CREATE TABLE study(active INTEGER);
+                INSERT INTO study VALUES (9);
+                CREATE TABLE opening_session_current(singleton,run);
+                CREATE TABLE opening_session_run(id,state);
+                CREATE TABLE attempts(id,card_id,result);
+                INSERT INTO attempts VALUES (9,'recheck','accepted');
+                CREATE TABLE learning(card_id,due_at);
+                INSERT INTO learning VALUES ('recheck',1000);
+                CREATE TABLE tactics(id,game_id,game_ply,game_discovery,retired);
+                INSERT INTO tactics VALUES ('new','g',1,1,0),('recheck','g',2,1,0),
+                    ('pending','g',3,1,1),('mate','g',4,1,0),('quarantined','g',5,1,0);
+                CREATE TABLE cards(id,retired,quarantined,kind,answer_version);
+                INSERT INTO cards SELECT id,retired,id='quarantined','tactic','old' FROM tactics;
+                CREATE TABLE prepared_queue(card_id,active,opening_due_at);
+                INSERT INTO prepared_queue SELECT id,NOT (retired OR quarantined),NULL FROM cards;
+                CREATE TABLE opening_next_study_day(card,version,due_at);
+                CREATE TRIGGER project_retirement AFTER UPDATE OF retired ON tactics BEGIN
+                    UPDATE cards SET retired=new.retired WHERE id=new.id;
+                    UPDATE prepared_queue SET active=NOT new.retired WHERE card_id=new.id;
+                END;
+                CREATE TABLE lichess_cards(card,version);
+                INSERT INTO lichess_cards SELECT id,'3' FROM tactics;
+                CREATE TABLE game_mate_findings(game_id,ply);
+                INSERT INTO game_mate_findings VALUES ('g',4);
+                CREATE TABLE game_mate_audit(card,outcome);
+                CREATE TABLE fork_findings(game_id,ply,detector_version,fen,position_id,played_move,roots,outcome);
+                INSERT INTO fork_findings
+                    SELECT game_id,game_ply,1,'fen','position','played','roots','published' FROM tactics;
+                CREATE TABLE fork_payoff_recheck(game_id,ply,card,version,awaiting_mate,outcome,
+                                                learner_mate,retry_at,failures,last_error);
+                INSERT INTO fork_payoff_recheck VALUES
+                    ('g',2,'recheck','2',0,'published',0,0,0,NULL),
+                    ('g',3,'pending','2',0,NULL,0,777,2,'timeout');
+            """)
+        host.sqlite_backup(before, after)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.executescript("""
+                PRAGMA user_version=68;
+                ALTER TABLE fork_findings ADD COLUMN learner_mate INTEGER NOT NULL DEFAULT 0;
+                CREATE TABLE retained_fork_precedence_verdicts
+                    (game_id,ply,dataset,detector_version,fen,position_id,played_move,roots,recheck_version,outcome);
+                INSERT INTO retained_fork_precedence_verdicts
+                    SELECT game_id,ply,'retained',detector_version,fen,position_id,played_move,roots,
+                           CASE WHEN ply=2 THEN '2' END,outcome
+                    FROM fork_findings WHERE ply<>3;
+                INSERT INTO fork_payoff_recheck VALUES ('g',1,'new','3',0,NULL,0,0,0,NULL);
+                UPDATE fork_payoff_recheck SET version='3',outcome=NULL WHERE card='recheck';
+                UPDATE tactics SET retired=1 WHERE game_ply IN (1,2);
+            """)
+        result = host.compare_database(before, after, 68)
+        self.assertEqual(result["held_for_fork_capture_precedence"], 2)
+        self.assertEqual(result["retained_study_attempt"], 9)
+
+        mutations = (
+            ("DELETE FROM fork_payoff_recheck WHERE card='new'", "fork_payoff_recheck"),
+            ("UPDATE fork_payoff_recheck SET retry_at=0 WHERE card='pending'", "fork_payoff_recheck"),
+            ("UPDATE tactics SET retired=0 WHERE id='recheck'", "tactics"),
+            ("UPDATE prepared_queue SET active=1 WHERE card_id='recheck'", "prepared_queue"),
+            ("UPDATE retained_fork_precedence_verdicts SET recheck_version=NULL WHERE ply=2",
+             "pre-precedence accepted fork verdicts"),
+            ("UPDATE attempts SET result='changed'", "attempts"),
+            ("UPDATE learning SET due_at=0", "learning"),
+        )
+        for change, guard in mutations:
+            with self.subTest(guard=guard), TemporaryDirectory(dir=self.workspace) as directory:
+                broken = Path(directory) / "broken.sqlite3"
+                host.sqlite_backup(after, broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute(change)
+                with self.assertRaisesRegex(ValueError, f"Retained rows differ in {guard}"):
+                    host.compare_database(before, broken, 68)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.execute("UPDATE fork_findings SET learner_mate=1 WHERE ply=2")
+        with self.assertRaisesRegex(ValueError, "fabricated a learner mate verdict"):
+            host.compare_database(before, after, 68)
+
     def test_opening_due_projection_survives_both_upgrade_paths_to_schema62(self):
         for predecessor, schema in ((60, 61), (60, 62), (61, 62)):
             with self.subTest(predecessor=predecessor, schema=schema):
