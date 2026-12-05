@@ -1088,7 +1088,7 @@ finds legal direct captures of the attacked piece, including the move
 played. A direct capture must take at least a minor piece and allow no
 immediate recapture, equal-or-larger countercapture, mate against the
 learner, or stalemate. When such a capture exists, the tactic worker returns
-one common depth-18 frame for the fork and all qualifying direct captures,
+one common depth-14 frame for the fork and all qualifying direct captures,
 from the same starting FEN and engine as the initial frame. A direct
 capture within 30 CP of the fork or stronger takes precedence. If the
 learner already played that capture, no missed-fork exercise is created.
