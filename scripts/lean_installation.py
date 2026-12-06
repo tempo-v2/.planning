@@ -1725,10 +1725,6 @@ def private_environment(records):
 def verify_registered_profile(records, receipt):
     origin, _ = private_environment(records)
     require(origin == receipt["private_web"]["origin"], "The registered private Lean origin differs from its receipt")
-    engine = plistlib.loads(records[TACTICS])["ProgramArguments"][6]
-    lines = command(engine, input="uci\nquit\n", timeout=5).stdout.splitlines()
-    require(lines and lines[0] == receipt["tactic_worker"]["engine"] and "uciok" in lines,
-            "The registered Stockfish engine differs from its receipt")
 
 
 def verify_private(records, hashes, surface):

@@ -32,8 +32,10 @@ build does not select managed artifacts. A stale candidate, conflicting
 listener or mismatched registration stops preflight before shutdown.
 Keep the workspace's Planning checkout current with
 `git -C .planning pull --ff-only`. Preflight verifies published Planning
-main and checks that the registered services can boot. It confirms the
-private web profile and Stockfish engine against the retained installation.
+main and checks that the registered services can boot. It verifies the
+private web profile against the retained receipt and validates the worker
+commands and configured Stockfish path. Engine readiness belongs to the
+tactic worker. Managed preflight launches zero engine processes.
 Before shutdown and after activation, it verifies lock ownership for the
 database writer, tactic worker, and daily queue worker. When a registered
 process is down, another process holding its lock blocks startup before

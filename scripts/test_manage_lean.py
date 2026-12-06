@@ -633,6 +633,57 @@ while True:
         verify_locks.assert_called_with(self.installation.database, self.running)
         self.assertFalse(self.installation.journal.exists())
 
+    def test_managed_restart_and_cutover_preflight_do_not_probe_stockfish(self):
+        verify_profile = host.verify_registered_profile
+        registrations = host.registrations
+        stockfish = self.workspace / "stockfish"
+        stockfish.write_text("#!/bin/sh\nexit 42\n")
+        stockfish.chmod(0o700)
+        origin = "https://study.example"
+        self.receipt["private_web"] = {"origin": origin}
+        database = str(self.installation.database)
+        arguments = {
+            host.SERVER: [str(self.old / "bin/tempo"), "serve", database, str(host.PORT)],
+            host.TACTICS: ["/usr/bin/nice", "-n", "10", str(self.old / "bin/tempo-tactic-worker"),
+                           "watch", database, str(stockfish)],
+            host.QUEUE: [str(self.old / "bin/tempo"), "daily-queue-worker",
+                         str(self.installation.database.with_suffix(".dq"))],
+        }
+        self.installation.agents.mkdir()
+        self.old_specs = {}
+        for label, args in arguments.items():
+            spec = {"Label": label, "WorkingDirectory": str(self.old), "ProgramArguments": args,
+                    "RunAtLoad": True, "KeepAlive": True}
+            if label == host.SERVER:
+                spec["EnvironmentVariables"] = {
+                    "TEMPO_LEAN_WEB_ORIGIN": origin, "TEMPO_LEAN_WEB_TAILSCALE_LOGIN": "fixture",
+                }
+            record = plistlib.dumps(spec)
+            self.old_specs[label] = record
+            self.installation.registration(label).write_bytes(record)
+        launchctl = ("/bin/launchctl", "print-disabled", host.domain())
+
+        def command(*args, **options):
+            if args[0] == str(stockfish):
+                raise subprocess.TimeoutExpired(args, options.get("timeout"))
+            self.assertEqual(args, launchctl)
+            return SimpleNamespace(stdout="")
+
+        for candidate in (None, self.candidate):
+            with self.subTest(candidate=candidate), ExitStack() as stack:
+                host.write_json(self.installation.receipt, self.receipt)
+                if candidate is not None:
+                    self.cutover_mocks(stack)
+                mocked = self.start_mocks(stack, candidate)
+                stack.enter_context(patch.object(host, "verify_registered_profile", wraps=verify_profile))
+                stack.enter_context(patch.object(host, "registrations", wraps=registrations))
+                stack.enter_context(patch.object(host, "verify_runtime_locks"))
+                checked = stack.enter_context(patch.object(host, "command", side_effect=command))
+                manage.start(self.installation)
+                mocked["stop"].assert_called_once()
+                mocked["boot"].assert_called_once()
+                self.assertEqual(checked.call_args_list, [call(*launchctl)] * (1 if candidate is None else 2))
+
     def test_foreign_lock_blocks_start_with_registered_process_down(self):
         self.running.clear()
         for role, path in self.lock_cases():
@@ -1081,20 +1132,17 @@ while True:
                 with self.assertRaisesRegex(ValueError, "Lean registration cannot boot"):
                     host.registrations(self.installation, self.old)
 
-    def test_registered_private_profile_and_engine_match_receipt(self):
+    def test_registered_private_profile_matches_receipt(self):
         origin = "https://study.example"
-        banner = "Stockfish 19 by the Stockfish developers"
-        receipt = {"private_web": {"origin": origin}, "tactic_worker": {"engine": banner}}
+        receipt = {"private_web": {"origin": origin}}
         env = {"TEMPO_LEAN_WEB_ORIGIN": origin, "TEMPO_LEAN_WEB_TAILSCALE_LOGIN": "fixture"}
-        for saved, output, error in (
-            (env, banner + "\nuciok\n", None),
-            ({"TEMPO_LEAN_WEB_ORIGIN": origin}, "", "private Lean profile"),
-            ({**env, "TEMPO_LEAN_WEB_ORIGIN": "https://different.example"}, "", "private Lean origin"),
-            (env, "Stockfish 18\nuciok\n", "Stockfish engine"),
+        for saved, error in (
+            (env, None),
+            ({"TEMPO_LEAN_WEB_ORIGIN": origin}, "private Lean profile"),
+            ({**env, "TEMPO_LEAN_WEB_ORIGIN": "https://different.example"}, "private Lean origin"),
         ):
-            with self.subTest(error=error), patch.object(host, "command", return_value=SimpleNamespace(stdout=output)):
-                records = {host.SERVER: plistlib.dumps({"EnvironmentVariables": saved}),
-                           host.TACTICS: plistlib.dumps({"ProgramArguments": [""] * 6 + ["/opt/stockfish"]})}
+            with self.subTest(error=error):
+                records = {host.SERVER: plistlib.dumps({"EnvironmentVariables": saved})}
                 if error is None:
                     host.verify_registered_profile(records, receipt)
                 else:
