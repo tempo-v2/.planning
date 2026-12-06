@@ -909,6 +909,7 @@ def personal_tactic_order_projection(name, columns, prior):
 
 
 GAME_PUZZLE_RECENCY_SCHEMA = 70
+STUDY_ORDER_FENCE_SCHEMA = 74
 
 
 def archived_game_day(display, utc, date):
@@ -942,7 +943,7 @@ def archived_game_day(display, utc, date):
 
 
 def stage_game_puzzle_recency(db):
-    """Verify new dates and derive only the permitted schema-69 projection changes."""
+    """Verify new dates and derive only the permitted schema-70 projection changes."""
     db.execute("CREATE TEMP TABLE expected_game_puzzle_day(card TEXT PRIMARY KEY, played_day TEXT)")
     sources = db.execute("""SELECT c.id,substr(g.played_on,1,64),
                   CASE WHEN json_valid(g.occurrence) THEN json_extract(g.occurrence,'$[0]') END,
@@ -974,14 +975,12 @@ def stage_game_puzzle_recency(db):
     # due head and the final unreserved-game check each offer one more. Only
     # a consecutive match to existing published or captured tokens advances it.
     fences = dated + int(clear_due) + int(unreserved > 0)
-    revision, basis, captured = db.execute("""SELECT revision,basis,captured_revision
-        FROM predecessor.study_order_state WHERE singleton=1""").fetchone()
-    advance = int(fences > 0 and revision in (basis, captured))
-    if advance and fences > 1 and revision + 1 in (basis, captured):
-        advance += 1
-
+    order_revision = f"""o.revision + CASE
+        WHEN {fences}>0 AND o.revision IN (o.basis,o.captured_revision) THEN 1 + CASE
+            WHEN {fences}>1 AND o.revision+1 IN (o.basis,o.captured_revision) THEN 1 ELSE 0 END
+        ELSE 0 END"""
     changes = {"daily_clock": {"coverage": f"o.coverage+{dated_due}"},
-               "study_order_state": {"revision": f"o.revision+{advance}"}}
+               "study_order_state": {"revision": order_revision}}
     if clear_due:
         changes["daily_day"] = {column: f"CASE WHEN o.day={current_day} THEN NULL ELSE o.{column} END"
                                 for column in ("due_head", "due_coverage")}
@@ -1068,7 +1067,8 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
         if personal_tactic_upgrade:
             stage_personal_tactic_order(db, predecessor["schema"], {name for name, in tables})
         recency_projection = {}
-        if predecessor["schema"] == PERSONAL_TACTIC_ORDER_SCHEMA and schema == GAME_PUZZLE_RECENCY_SCHEMA:
+        # Schema 69 leaves the recency witness's prepared membership and due head intact.
+        if 68 <= predecessor["schema"] < GAME_PUZZLE_RECENCY_SCHEMA <= schema:
             recency_projection = stage_game_puzzle_recency(db)
         recovery = capture_recovery_kind(predecessor["schema"], schema)
         count = 0
@@ -1135,8 +1135,19 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                 retained = fork_followup_hold_projection(db, name, quoted, retained, hold_queue)
             if personal_tactic_upgrade:
                 retained = personal_tactic_order_projection(name, quoted, retained)
-            if name in recency_projection:
-                changes = recency_projection[name]
+            changes = recency_projection.get(name, {})
+            # Older predecessors acquire authored_prefix_ready with a zero default.
+            if (name == "study_order_state"
+                    and 60 <= predecessor["schema"] < STUDY_ORDER_FENCE_SCHEMA <= schema):
+                fence = ("o.singleton=1 AND o.authored_prefix_ready=1 "
+                         "AND (o.basis IS NOT NULL OR o.captured_revision IS NOT NULL)")
+                revision = changes.get("revision", "o.revision")
+                changes = {
+                    "revision": f"({revision}) + CASE WHEN {fence} THEN 1 ELSE 0 END",
+                    **{column: f"CASE WHEN {fence} THEN NULL ELSE o.{column} END"
+                       for column in ("basis", "captured_revision")},
+                }
+            if changes:
                 selectors = [f"{changes.get(column, f'o.{quoted_column}')} AS {quoted_column}"
                              for column, quoted_column in zip(column_names, quoted)]
                 retained = f"SELECT {', '.join(selectors)} FROM ({retained}) o"

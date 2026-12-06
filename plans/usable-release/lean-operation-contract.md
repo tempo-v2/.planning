@@ -154,9 +154,12 @@ analysis do not participate.
 
 Each visible exercise has at most one 800 ms completion timer and one
 continuation in flight. Capture and hidden tabs suspend
-timers. Navigation cancels them. Study retries the same addressed Next
-after queue preparation at 300, 900 and 1800 ms, then exposes an explicit
-retry. It retains its opening Leave identity through Next. Packs use the
+timers. Navigation cancels them. While Next returns Preparing, Study retries
+the same addressed Next at 300, 900 and 1800 ms, then every two seconds within
+60 seconds of the first Preparing response. It keeps at most one Next in flight,
+pauses automatic retries while hidden or covered and cancels them on navigation
+or dataset change. Manual retry remains available. Study retains the accepted
+result or opening Leave identity through Next. Packs use the
 existing indexed Start journal and save the accepted play before resolving
 the matching command. After Start is accepted, read the exact play by dataset
 and the accepted play identity before enabling input. Retry an unavailable
