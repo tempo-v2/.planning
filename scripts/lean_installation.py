@@ -1075,12 +1075,19 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
         count = 0
         canonical_route_upgrade = predecessor["schema"] < CANONICAL_OPENING_ROUTE_SCHEMA <= schema
         unavailable_repertoires = "SELECT NULL AS repertoire_id WHERE 0"
-        if canonical_route_upgrade and db.execute(
-            "SELECT 1 FROM main.sqlite_schema WHERE type='view' AND name='active_opening_routes'"
-        ).fetchone():
-            unavailable_repertoires = (
-                "SELECT DISTINCT repertoire_id FROM main.active_opening_routes WHERE route IS NULL"
-            )
+        if canonical_route_upgrade:
+            for view, route in (("active_opening_routes", "route"), ("authored_openings", "route"),
+                                ("saved_opening_versions", "route"), ("published_opening_payloads", "canonical_route")):
+                require(not db.execute(
+                    f"SELECT 1 FROM main.{view} v LEFT JOIN main.openings o ON o.id=v.id "
+                    f"WHERE o.id IS NULL OR v.{route} IS NOT o.canonical_route LIMIT 1"
+                ).fetchone(), f"Noncanonical payload in {view}")
+            if predecessor["schema"] >= 18:
+                membership = "active_opening_routes" if predecessor["schema"] >= 50 else "authored_openings"
+                unavailable_repertoires = (
+                    f"SELECT DISTINCT a.repertoire_id FROM predecessor.{membership} a "
+                    "JOIN predecessor.openings o ON o.id=a.id WHERE o.canonical_route IS NULL"
+                )
         unavailable_count = f"(SELECT count(*) FROM ({unavailable_repertoires}))"
         for (name,) in tables:
             table = '"' + name.replace('"', '""') + '"'

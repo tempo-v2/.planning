@@ -805,9 +805,15 @@ while True:
                         CREATE TABLE study_order_state(singleton,revision,authored_prefix_ready,
                             basis,captured_revision);
                         INSERT INTO study_order_state VALUES (1,7,1,7,NULL);
-                        CREATE TABLE routes(repertoire_id,route);
-                        INSERT INTO routes VALUES ('existing',NULL),('first-revision',NULL),('healthy','canonical');
-                        CREATE VIEW active_opening_routes AS SELECT repertoire_id,route FROM routes;
+                        CREATE TABLE openings(id,repertoire_id,route,canonical_route);
+                        INSERT INTO openings VALUES (1,'existing','original',NULL),
+                            (2,'first-revision','original',NULL),(3,'healthy','original','canonical');
+                        CREATE VIEW active_opening_routes AS
+                            SELECT id,repertoire_id,coalesce(canonical_route,route) AS route FROM openings;
+                        CREATE VIEW authored_openings AS SELECT * FROM active_opening_routes;
+                        CREATE VIEW saved_opening_versions AS SELECT * FROM active_opening_routes;
+                        CREATE VIEW published_opening_payloads AS
+                            SELECT id,route AS canonical_route FROM active_opening_routes;
                         CREATE TABLE opening_line_revision(repertoire,revision);
                         INSERT INTO opening_line_revision VALUES ('existing',10),('healthy',25);
                         CREATE TABLE opening_study_branch_basis(source,ready);
@@ -817,7 +823,12 @@ while True:
                     """)
                 host.sqlite_backup(before, after)
                 with closing(sqlite3.connect(after)) as db, db:
-                    db.execute("PRAGMA user_version=75")
+                    db.executescript("""
+                        PRAGMA user_version=75;
+                        DROP VIEW active_opening_routes;
+                        CREATE VIEW active_opening_routes AS SELECT id,repertoire_id,canonical_route AS route
+                            FROM openings;
+                    """)
                     db.execute("UPDATE daily_clock SET openings=6, authoring=7")
                     db.execute("UPDATE opening_line_revision SET revision=11 WHERE repertoire='existing'")
                     db.execute("INSERT INTO opening_line_revision VALUES ('first-revision',1)")
@@ -827,6 +838,18 @@ while True:
                 with closing(sqlite3.connect(after)) as db, db:
                     db.execute("UPDATE daily_clock SET openings=3")
                 with self.assertRaisesRegex(ValueError, "Retained rows differ in daily_clock"):
+                    host.compare_database(before, after, 75)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.executescript("""
+                        UPDATE daily_clock SET openings=4,authoring=5;
+                        UPDATE opening_study_branch_basis SET source=20;
+                        UPDATE opening_line_revision SET revision=10 WHERE repertoire='existing';
+                        DELETE FROM opening_line_revision WHERE repertoire='first-revision';
+                        DROP VIEW active_opening_routes;
+                        CREATE VIEW active_opening_routes AS
+                            SELECT id,repertoire_id,coalesce(canonical_route,route) AS route FROM openings;
+                    """)
+                with self.assertRaisesRegex(ValueError, "Noncanonical payload in active_opening_routes"):
                     host.compare_database(before, after, 75)
 
     def test_schema74_fences_only_authored_prepared_order_tokens(self):
