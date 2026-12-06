@@ -1261,3 +1261,8 @@ route, fencing older Games, Patterns, variant Coverage and Study branch
 evidence. It preserves committed work, issued snapshots, Learning and receipts.
 An exact accepted route-edit retry returns its retained receipt before checking
 whether its canonical route is still available.
+
+Indexed browse and Drill paths require an available canonical route. A route
+edit reads at most 32 KiB of its addressed saved route. Repertoire replacement
+planning reads at most 4 MiB of saved route text across its bounded scope. It
+checks each payload against the remaining allowance before materializing it.

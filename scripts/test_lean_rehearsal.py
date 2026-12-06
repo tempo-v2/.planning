@@ -805,9 +805,19 @@ while True:
                         CREATE TABLE study_order_state(singleton,revision,authored_prefix_ready,
                             basis,captured_revision);
                         INSERT INTO study_order_state VALUES (1,7,1,7,NULL);
-                        CREATE TABLE openings(id,repertoire_id,route,canonical_route);
-                        INSERT INTO openings VALUES (1,'existing','original',NULL),
-                            (2,'first-revision','original',NULL),(3,'healthy','original','canonical');
+                        CREATE TABLE openings(id,repertoire_id,route,canonical_route,alias_of,draft_payload);
+                        INSERT INTO openings VALUES (1,'existing','original',NULL,NULL,0),
+                            (2,'first-revision','original',NULL,NULL,0),
+                            (3,'healthy','original','canonical',NULL,0);
+                        CREATE TABLE opening_catalog_head(repertoire,color,generation);
+                        INSERT INTO opening_catalog_head VALUES ('existing','white',1),
+                            ('first-revision','white',2),('healthy','white',3);
+                        CREATE TABLE opening_catalog_line(repertoire,color,generation,line);
+                        INSERT INTO opening_catalog_line VALUES ('existing','white',1,1),
+                            ('first-revision','white',2,2),('healthy','white',3,3);
+                        CREATE TABLE opening_line_label(line);
+                        CREATE TABLE opening_catalog_route_label(line,generation);
+                        CREATE TABLE opening_catalog_publication(generation);
                         CREATE VIEW active_opening_routes AS
                             SELECT id,repertoire_id,coalesce(canonical_route,route) AS route FROM openings;
                         CREATE VIEW authored_openings AS SELECT * FROM active_opening_routes;
@@ -828,6 +838,8 @@ while True:
                         DROP VIEW active_opening_routes;
                         CREATE VIEW active_opening_routes AS SELECT id,repertoire_id,canonical_route AS route
                             FROM openings;
+                        CREATE VIEW opening_available_paths AS
+                            SELECT id FROM openings WHERE canonical_route IS NOT NULL;
                     """)
                     db.execute("UPDATE daily_clock SET openings=6, authoring=7")
                     db.execute("UPDATE opening_line_revision SET revision=11 WHERE repertoire='existing'")
@@ -841,6 +853,16 @@ while True:
                     host.compare_database(before, after, 75)
                 with closing(sqlite3.connect(after)) as db, db:
                     db.executescript("""
+                        UPDATE daily_clock SET openings=6,authoring=7;
+                        DROP VIEW saved_opening_versions;
+                        CREATE VIEW saved_opening_versions AS SELECT * FROM active_opening_routes WHERE 0;
+                    """)
+                with self.assertRaisesRegex(ValueError, "Retained rows differ in saved_opening_versions"):
+                    host.compare_database(before, after, 75)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.executescript("""
+                        DROP VIEW saved_opening_versions;
+                        CREATE VIEW saved_opening_versions AS SELECT * FROM active_opening_routes;
                         UPDATE daily_clock SET openings=4,authoring=5;
                         UPDATE opening_study_branch_basis SET source=20;
                         UPDATE opening_line_revision SET revision=10 WHERE repertoire='existing';
@@ -849,7 +871,7 @@ while True:
                         CREATE VIEW active_opening_routes AS
                             SELECT id,repertoire_id,coalesce(canonical_route,route) AS route FROM openings;
                     """)
-                with self.assertRaisesRegex(ValueError, "Noncanonical payload in active_opening_routes"):
+                with self.assertRaisesRegex(ValueError, "Retained rows differ in active_opening_routes"):
                     host.compare_database(before, after, 75)
 
     def test_schema74_fences_only_authored_prepared_order_tokens(self):

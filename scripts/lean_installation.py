@@ -1076,12 +1076,28 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
         canonical_route_upgrade = predecessor["schema"] < CANONICAL_OPENING_ROUTE_SCHEMA <= schema
         unavailable_repertoires = "SELECT NULL AS repertoire_id WHERE 0"
         if canonical_route_upgrade:
-            for view, route in (("active_opening_routes", "route"), ("authored_openings", "route"),
-                                ("saved_opening_versions", "route"), ("published_opening_payloads", "canonical_route")):
-                require(not db.execute(
-                    f"SELECT 1 FROM main.{view} v LEFT JOIN main.openings o ON o.id=v.id "
-                    f"WHERE o.id IS NULL OR v.{route} IS NOT o.canonical_route LIMIT 1"
-                ).fetchone(), f"Noncanonical payload in {view}")
+            published = """
+                SELECT o.id,o.canonical_route FROM main.openings o
+                WHERE o.alias_of IS NULL AND (
+                    o.draft_payload=0
+                    OR EXISTS(SELECT 1 FROM main.opening_line_label WHERE line=o.id)
+                    OR EXISTS(SELECT 1 FROM main.opening_catalog_route_label l
+                        JOIN main.opening_catalog_publication p USING(generation) WHERE l.line=o.id)
+                )"""
+            active = """
+                SELECT o.id,o.canonical_route FROM main.opening_catalog_head h
+                JOIN main.opening_catalog_line m USING(repertoire,color,generation)
+                JOIN main.openings o ON o.id=m.line"""
+            authored = f"SELECT a.id,a.canonical_route FROM ({active}) a JOIN ({published}) p USING(id)"
+            for view, route, expected in (
+                ("active_opening_routes", "route", active),
+                ("authored_openings", "route", authored),
+                ("saved_opening_versions", "route", published),
+                ("published_opening_payloads", "canonical_route", published),
+            ):
+                equal_rows(db, expected, f"SELECT id,{route} FROM main.{view}", view)
+            equal_rows(db, "SELECT id FROM main.openings WHERE canonical_route IS NOT NULL",
+                       "SELECT id FROM main.opening_available_paths", "opening_available_paths")
             if predecessor["schema"] >= 18:
                 membership = "active_opening_routes" if predecessor["schema"] >= 50 else "authored_openings"
                 unavailable_repertoires = (
