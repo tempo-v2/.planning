@@ -861,6 +861,7 @@ while True:
         private = b"private"
         hashes = {"ui/dist/private.html": hashlib.sha256(private).hexdigest(),
                   **{name: hashlib.sha256(b"artifact").hexdigest() for name in self.hashes}}
+        hashes["bin/tempo-tactic-worker"] = hashlib.sha256(b"tactic binary").hexdigest()
         predecessor = replace(self.previous, hashes=hashes)
         candidate = replace(self.candidate, hashes=hashes)
         origin = "https://study.example"
@@ -939,6 +940,7 @@ while True:
                 "activation_phase": entry["phase"], "qualification_revision": "d" * 40})
             self.assertNotIn("preservation", result)
             self.assertNotIn("activation_counts", result["tactic_worker"])
+            candidate.verify_receipt(result)
             self.assertEqual(json.loads(self.installation.journal.read_bytes()), {**entry, "phase": "verified"})
 
     def test_recovery_retries_after_receipt_lands_before_the_journal(self):

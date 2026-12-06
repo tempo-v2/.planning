@@ -403,7 +403,7 @@ def qualify_staged(installation, source, commit, tree, schema):
 def live_receipt(receipt, release, observed):
     pids, private, study = observed
     tactic_worker = dict(receipt["tactic_worker"], release=release.commit,
-                         binary_sha256=release.hashes["bin/tempo"], verified_pid=pids[host.TACTICS])
+                         binary_sha256=release.hashes["bin/tempo-tactic-worker"], verified_pid=pids[host.TACTICS])
     tactic_worker.pop("activation_counts", None)
     return dict(receipt, commit=release.commit, schema=release.schema, verified_pid=pids[host.SERVER],
                 binary_sha256=release.hashes["bin/tempo"], assets=release.entries(),
