@@ -1167,12 +1167,12 @@ an existing tactic's availability hold, and later hold changes continue
 to project through the existing owner. Opening saves and restores do not
 prepare a tactic-only hold lookup through a shared Queue insert trigger.
 
-Through schema 73, a visible, settled Again on the first step may disclose
+Through schema 74, a visible, settled Again on the first step may disclose
 the saved game comparison for an accepted wrong move. Reveal returns empty.
 The optional read matches the issued position and answer, including the
 pinned full-line solution version.
 
-For schema 74 card glyphs, a visible settled tactic result may disclose the
+For schema 75 card glyphs, a visible settled tactic result may disclose the
 saved comparison for the issued root, including a correct solve, explicit
 reveal, and a later miss. Study authorizes this from the settled attempt or
 play and supplies the exact issued version and normalized root to Catalog.
@@ -1195,8 +1195,10 @@ issued plies and temporarily hold success continuation. Its cursor is
 browser presentation state and issues no Move, Answer or other durable
 command. Leaving that review resumes the existing automatic continuation
 for a correct result. A blind puzzle has no solution cursor or glyph read.
-On repertoire cards, a badge requires a settled learner play or reveal
-at the exact revision, never automatic replay or a still-blind next step.
+On repertoire cards, a badge requires the opening owner's settled learner
+play or reveal at the exact revision, never automatic replay or a
+still-blind next step. This disclosure distinction survives a retained
+Current read. Previous serialized command receipts stay unchanged.
 
 Checkmate is a deterministic chess fact and needs no engine. Engine
 judgments are optional and use one complete comparable root frame.
