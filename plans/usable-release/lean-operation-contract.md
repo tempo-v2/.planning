@@ -1108,7 +1108,11 @@ predecessor verdict and score frame retain their own identities and remain
 replayable. Recheck applies the same-piece exception when proved and preserves
 other verdicts. Catalog retains prior issued content and optional feedback.
 An accepted mate and an exercise that superseded the capture retain ownership
-of the occurrence. A permanent Study hold survives a Catalog revision.
+of the occurrence. An unsettled mate audit leaves the capture recheck pending
+with ordinary backoff. If the audit withdraws a capture for lack of verified
+material, a complete later recheck can establish its eligibility. A recheck
+that leaves Catalog unchanged settles without Queue admission. A permanent
+Study hold survives a Catalog revision.
 
 For a fork that attacks a piece the learner could take immediately, Chess
 finds legal direct captures of the attacked piece, including the move
