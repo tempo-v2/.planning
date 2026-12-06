@@ -4,10 +4,10 @@
   "core_version": "0.2.10",
   "installed": {
     "artifact_hashes": {
-      "bin/tempo": "97685b7af92af1c6e58d7679ada9067732ce348e609add51cfef9ce6e39be9d8",
+      "bin/tempo": "9dc4d4d9f2b429624766bf1b0380361fede0652aaf5f184b48ea0225f9df1ab6",
       "bin/tempo-tactic-worker": "2d9c2e59c718f17c8970bfc90309f714860a87adbb3ee14924e96854ce669146",
-      "ui/dist/assets/app.css": "8fa92b149aea3be8466b3174dac53bce1b4576ae8135d250b220d711c9e33733",
-      "ui/dist/assets/app.js": "061983634988c026df02fd59ae4cc638a0a2135efecbf33a7c76d8d206df90dc",
+      "ui/dist/assets/app.css": "1e3db0f1bbf10c064d9ae61ae1b091b919ff43cdbe94ee53d2ecfd056d1b15e1",
+      "ui/dist/assets/app.js": "1db3d98dd5e5c3807816ac035840e5860839bf20cd2f86e62dbe0561aea95416",
       "ui/dist/assets/bB-GT5SSGJP.svg": "a5d2ee9100f3b0b74beb3c95f88e3b43a46a790a00d41aa1db8ca9a0905568f1",
       "ui/dist/assets/bK-675NAWJZ.svg": "d74cd8e5e49ca921e765c6c0c3a87ce7f5f437ca95bca44948b92771f7bdd65c",
       "ui/dist/assets/bN-JOUYBUTG.svg": "f1f4e2a1eed37dd366b61b38f857ea8fd0b890b8f02215ceb99f0e710a7950fa",
@@ -27,15 +27,15 @@
       "ui/dist/assets/wP-63DUNQX4.svg": "0c77297b4870b95653edaf7514d3b8f36816d1a7f05c718f4c0f7f0dff016d50",
       "ui/dist/assets/wQ-6YL7MNW5.svg": "b05f4b8902f333d4e7eeb5475af4c6015a91fb7fdd3266bdd0adc84ad1f7076c",
       "ui/dist/assets/wR-IQNXS3HT.svg": "494fff9b13a24122b4fa6df1fd1070b0470a7cf8d603ac14f4290d00a149bec3",
-      "ui/dist/index.html": "cb394493fd5d07d0ce50494310f1f2e24313d2d88135c3c0a1b514f443e1546e",
-      "ui/dist/private.html": "5b1d2a695828a004441fbe1d222e3ae90faa6707d61fdba6965c254f673853e3"
+      "ui/dist/index.html": "8f706b2a8ecb1dd15c469bb2251da8d7448b463fb9bf97b38f98f1850b41cf0c",
+      "ui/dist/private.html": "8111c1bc4d7cb0af3bd99c824ecf56ca9dd2e43f7d0bee1f52f3a8011984fc98"
     },
     "assets": {
-      "index.html": "cb394493fd5d07d0ce50494310f1f2e24313d2d88135c3c0a1b514f443e1546e",
-      "assets/app.js": "061983634988c026df02fd59ae4cc638a0a2135efecbf33a7c76d8d206df90dc",
-      "assets/app.css": "8fa92b149aea3be8466b3174dac53bce1b4576ae8135d250b220d711c9e33733"
+      "index.html": "8f706b2a8ecb1dd15c469bb2251da8d7448b463fb9bf97b38f98f1850b41cf0c",
+      "assets/app.js": "1db3d98dd5e5c3807816ac035840e5860839bf20cd2f86e62dbe0561aea95416",
+      "assets/app.css": "1e3db0f1bbf10c064d9ae61ae1b091b919ff43cdbe94ee53d2ecfd056d1b15e1"
     },
-    "binary_sha256": "97685b7af92af1c6e58d7679ada9067732ce348e609add51cfef9ce6e39be9d8",
+    "binary_sha256": "9dc4d4d9f2b429624766bf1b0380361fede0652aaf5f184b48ea0225f9df1ab6",
     "board_audio_assets": {
       "move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
       "move-opponent.mp3": "0931855637e50e4edbc7916ec7a66cca2f0eee763e1c791ff774a9945517ea61",
@@ -45,7 +45,7 @@
       "promote.mp3": "69219212aa2dce6031d6a641f8813779809bdff33562a8418d8e003eea465815",
       "illegal.mp3": "3224eb7a6d93e52229ddcb49c62e584764d1474c123d25c91ecb2c74aa6291f9"
     },
-    "commit": "e43bb621a3898728eb0b28a4d896a56761d86edd",
+    "commit": "304ae498baa57992e3adb946a2e9c1dc587bf28a",
     "coverage_model": {
       "name": "Maia-3 5M",
       "ratings": [
@@ -56,9 +56,9 @@
     },
     "daily_queue_worker": {
       "label": "com.tempo-v2.lean.daily-queue",
-      "release": "e43bb621a3898728eb0b28a4d896a56761d86edd",
-      "verified_pid": 43128,
-      "binary_sha256": "97685b7af92af1c6e58d7679ada9067732ce348e609add51cfef9ce6e39be9d8"
+      "release": "304ae498baa57992e3adb946a2e9c1dc587bf28a",
+      "verified_pid": 60708,
+      "binary_sha256": "9dc4d4d9f2b429624766bf1b0380361fede0652aaf5f184b48ea0225f9df1ab6"
     },
     "inputs": {
       "Cargo.lock": "48703e5b8087f13f99aeb0e31fbe4ab5a3f0bbccd0d76f8d6c2c9b59e929bf1f",
@@ -86,24 +86,24 @@
     },
     "preservation": {
       "predecessor_tables": 132,
-      "predecessor_rows": 694438,
-      "retained_study_attempt": 3361
+      "predecessor_rows": 699325,
+      "retained_study_attempt": 3518
     },
-    "previous_commit": "9fddfb827e34ca4fb160f7762c7c6cdabd098f87",
-    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261206T015721.573709Z-before-managed-cutover/tempo.sqlite3",
+    "previous_commit": "e43bb621a3898728eb0b28a4d896a56761d86edd",
+    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261206T112240.735548Z-before-managed-cutover/tempo.sqlite3",
     "private_browser_surface": "shared-browser",
     "private_web": {
       "origin": "https://andrews-macbook-air.tail925a84.ts.net:10000",
       "listener": "127.0.0.1:41824",
-      "html_sha256": "5b1d2a695828a004441fbe1d222e3ae90faa6707d61fdba6965c254f673853e3"
+      "html_sha256": "8111c1bc4d7cb0af3bd99c824ecf56ca9dd2e43f7d0bee1f52f3a8011984fc98"
     },
-    "pull_request": "https://github.com/tempo-v2/tempo/pull/258",
-    "reviewed_head": "f64f285e6eac5143ddac08df3d7f9a1f131b474c",
-    "reviewed_tree": "362645904a17ede98cee11c2dd3cc74d2da409bf",
-    "sqlite_schema": 70,
+    "pull_request": "https://github.com/tempo-v2/tempo/pull/260",
+    "reviewed_head": "4078c8aa1622cdfc6d75bb0d3c1ac70863750500",
+    "reviewed_tree": "1f13bb7c222d64c7965ba8d77bd5e984571963c8",
+    "sqlite_schema": 71,
     "study_readback": {
-      "retained_attempt": 3361,
-      "observed_active_attempt": 3361
+      "retained_attempt": 3518,
+      "observed_active_attempt": 3518
     },
     "tactic_worker": {
       "label": "com.tempo-v2.lean.tactics",
@@ -111,7 +111,7 @@
       "engine": "Stockfish 19 by the Stockfish developers (see AUTHORS file)",
       "activation_counts": {
         "forks": {
-          "found": 22506,
+          "found": 22512,
           "published": 2889,
           "unresolved": 24
         },
@@ -123,10 +123,10 @@
         "retrying": 3,
         "unresolved": 3
       },
-      "verified_pid": 43126,
-      "release": "e43bb621a3898728eb0b28a4d896a56761d86edd"
+      "verified_pid": 60706,
+      "release": "304ae498baa57992e3adb946a2e9c1dc587bf28a"
     },
-    "verified_pid": 43124
+    "verified_pid": 60704
   },
   "candidate": null,
   "predecessor_assembly": {
