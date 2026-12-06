@@ -819,11 +819,14 @@ while True:
                         CREATE TABLE opening_catalog_route_label(line,generation);
                         CREATE TABLE opening_catalog_publication(generation);
                         CREATE VIEW active_opening_routes AS
-                            SELECT id,repertoire_id,coalesce(canonical_route,route) AS route FROM openings;
+                            SELECT id,repertoire_id,coalesce(canonical_route,route) AS route,
+                                   'white' AS color,'Saved line' AS name,2 AS start_at,0 AS archived
+                            FROM openings;
                         CREATE VIEW authored_openings AS SELECT * FROM active_opening_routes;
                         CREATE VIEW saved_opening_versions AS SELECT * FROM active_opening_routes;
                         CREATE VIEW published_opening_payloads AS
-                            SELECT id,route AS canonical_route FROM active_opening_routes;
+                            SELECT id,repertoire_id,color,name,start_at,route AS canonical_route
+                            FROM active_opening_routes;
                         CREATE TABLE opening_line_revision(repertoire,revision);
                         INSERT INTO opening_line_revision VALUES ('existing',10),('healthy',25);
                         CREATE TABLE opening_study_branch_basis(source,ready);
@@ -836,7 +839,8 @@ while True:
                     db.executescript("""
                         PRAGMA user_version=75;
                         DROP VIEW active_opening_routes;
-                        CREATE VIEW active_opening_routes AS SELECT id,repertoire_id,canonical_route AS route
+                        CREATE VIEW active_opening_routes AS SELECT id,repertoire_id,canonical_route AS route,
+                            'white' AS color,'Saved line' AS name,2 AS start_at,0 AS archived
                             FROM openings;
                         CREATE VIEW opening_available_paths AS
                             SELECT id FROM openings WHERE canonical_route IS NOT NULL;
@@ -869,7 +873,9 @@ while True:
                         DELETE FROM opening_line_revision WHERE repertoire='first-revision';
                         DROP VIEW active_opening_routes;
                         CREATE VIEW active_opening_routes AS
-                            SELECT id,repertoire_id,coalesce(canonical_route,route) AS route FROM openings;
+                            SELECT id,repertoire_id,coalesce(canonical_route,route) AS route,
+                                   'white' AS color,'Saved line' AS name,2 AS start_at,0 AS archived
+                            FROM openings;
                     """)
                 with self.assertRaisesRegex(ValueError, "Retained rows differ in active_opening_routes"):
                     host.compare_database(before, after, 75)

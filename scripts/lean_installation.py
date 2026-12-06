@@ -1098,6 +1098,15 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                 equal_rows(db, expected_rows, f"SELECT id,{route} FROM main.{view}", view)
             equal_rows(db, "SELECT id FROM main.openings WHERE canonical_route IS NOT NULL",
                        "SELECT id FROM main.opening_available_paths", "opening_available_paths")
+            if predecessor["schema"] >= 73:
+                for view, fields in (
+                    ("active_opening_routes", "id,repertoire_id,color,start_at"),
+                    ("authored_openings", "id,repertoire_id,name,color,start_at"),
+                    ("saved_opening_versions", "id,repertoire_id,name,color,start_at,archived"),
+                    ("published_opening_payloads", "id,repertoire_id,name,color,start_at"),
+                ):
+                    equal_rows(db, f"SELECT {fields} FROM predecessor.{view}",
+                               f"SELECT {fields} FROM main.{view}", view)
             if predecessor["schema"] >= 18:
                 membership = "active_opening_routes" if predecessor["schema"] >= 50 else "authored_openings"
                 unavailable_repertoires = (
