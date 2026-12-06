@@ -41,10 +41,10 @@ shutdown or a journal write.
 
 The published release record pins `private_browser_surface`. Current
 candidates qualify `shared-browser` and activation verifies that the
-admitted owner's book-miss Settings read returns 200. The shared Games jobs
-read may return 200 or a 503 with the typed `view_unavailable` response. A
-retained `study-drill-tactics` predecessor requires 404 for both reads on
-restart or rollback. Both surfaces verify the private HTML and require 403
+admitted owner's Games jobs and book-miss Settings routes respond with 200
+or a 503 with the typed view_unavailable response. A retained
+study-drill-tactics predecessor requires 404 for both reads on restart or
+rollback. Both surfaces verify the private HTML and require 403
 for unauthenticated requests to that entry and the two routes. Opening-miss
 backfill remains a host-only route and must return 404 even for the admitted
 private owner. Verification performs seven local GETs with a four-second
@@ -83,8 +83,7 @@ installation lock and reads the current published selection from Planning
 main. It requires the same still-selected candidate on Tempo main, the sealed
 package, the qualification from the Planning revision identified by the
 published proof's log digest, and the stopped predecessor database, receipt
-and registrations. It verifies the
-running candidate and retained Study activity through the normal activation
+and registrations. It verifies the running candidate and retained Study activity through the normal activation
 readback. The operation writes only the installed receipt and cutover journal.
 It records the receipt first and can finish the journal on retry if
 interrupted between those atomic writes.
