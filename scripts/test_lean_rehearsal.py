@@ -782,6 +782,104 @@ while True:
                         with self.assertRaisesRegex(ValueError, f"Retained rows differ in {table}"):
                             host.compare_database(predecessor, broken, 74)
 
+    def test_schema75_preserves_work_while_fencing_opening_readiness(self):
+        for schema in (73, 74):
+            with self.subTest(schema=schema):
+                before = self.workspace / f"canonical-{schema}-before.sqlite3"
+                after = self.workspace / f"canonical-{schema}-after.sqlite3"
+                with closing(sqlite3.connect(before)) as db, db:
+                    db.executescript(f"""
+                        PRAGMA application_id=1414352946;
+                        PRAGMA user_version={schema};
+                        CREATE TABLE metadata(dataset TEXT);
+                        INSERT INTO metadata VALUES ('retained');
+                        CREATE TABLE study(active INTEGER);
+                        INSERT INTO study VALUES (9);
+                        CREATE TABLE opening_session_current(singleton,run);
+                        CREATE TABLE opening_session_run(id,state);
+                        CREATE TABLE cards(id,kind,answer_version);
+                        CREATE TABLE opening_next_study_day(card,version,due_at);
+                        CREATE TABLE prepared_queue(card_id,opening_due_at);
+                        CREATE TABLE daily_clock(openings, authoring, tactics);
+                        INSERT INTO daily_clock VALUES (3,4,5);
+                        CREATE TABLE study_order_state(singleton,revision,authored_prefix_ready,
+                            basis,captured_revision);
+                        INSERT INTO study_order_state VALUES (1,7,1,7,NULL);
+                        CREATE TABLE openings(id,repertoire_id,route,canonical_route,alias_of,draft_payload);
+                        INSERT INTO openings VALUES (1,'existing','original',NULL,NULL,0),
+                            (2,'first-revision','original',NULL,NULL,0),
+                            (3,'healthy','original','canonical',NULL,0);
+                        CREATE TABLE opening_catalog_head(repertoire,color,generation);
+                        INSERT INTO opening_catalog_head VALUES ('existing','white',1),
+                            ('first-revision','white',2),('healthy','white',3);
+                        CREATE TABLE opening_catalog_line(repertoire,color,generation,line);
+                        INSERT INTO opening_catalog_line VALUES ('existing','white',1,1),
+                            ('first-revision','white',2,2),('healthy','white',3,3);
+                        CREATE TABLE opening_line_label(line);
+                        CREATE TABLE opening_catalog_route_label(line,generation);
+                        CREATE TABLE opening_catalog_publication(generation);
+                        CREATE VIEW active_opening_routes AS
+                            SELECT id,repertoire_id,coalesce(canonical_route,route) AS route,
+                                   'white' AS color,'Saved line' AS name,2 AS start_at,0 AS archived
+                            FROM openings;
+                        CREATE VIEW authored_openings AS SELECT * FROM active_opening_routes;
+                        CREATE VIEW saved_opening_versions AS SELECT * FROM active_opening_routes;
+                        CREATE VIEW published_opening_payloads AS
+                            SELECT id,repertoire_id,color,name,start_at,route AS canonical_route
+                            FROM active_opening_routes;
+                        CREATE TABLE opening_line_revision(repertoire,revision);
+                        INSERT INTO opening_line_revision VALUES ('existing',10),('healthy',25);
+                        CREATE TABLE opening_study_branch_basis(source,ready);
+                        INSERT INTO opening_study_branch_basis VALUES (20,20);
+                        CREATE TABLE queue_issued(card_id,obligation);
+                        INSERT INTO queue_issued VALUES ('opening',11);
+                    """)
+                host.sqlite_backup(before, after)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.executescript("""
+                        PRAGMA user_version=75;
+                        DROP VIEW active_opening_routes;
+                        CREATE VIEW active_opening_routes AS SELECT id,repertoire_id,canonical_route AS route,
+                            'white' AS color,'Saved line' AS name,2 AS start_at,0 AS archived
+                            FROM openings;
+                        CREATE VIEW opening_available_paths AS
+                            SELECT id FROM openings WHERE canonical_route IS NOT NULL;
+                    """)
+                    db.execute("UPDATE daily_clock SET openings=6, authoring=7")
+                    db.execute("UPDATE opening_line_revision SET revision=11 WHERE repertoire='existing'")
+                    db.execute("INSERT INTO opening_line_revision VALUES ('first-revision',1)")
+                    db.execute("UPDATE opening_study_branch_basis SET source=22")
+                    db.execute("UPDATE study_order_state SET revision=8,basis=NULL")
+                self.assertEqual(host.compare_database(before, after, 75)["retained_study_attempt"], 9)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.execute("UPDATE daily_clock SET openings=3")
+                with self.assertRaisesRegex(ValueError, "Retained rows differ in daily_clock"):
+                    host.compare_database(before, after, 75)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.executescript("""
+                        UPDATE daily_clock SET openings=6,authoring=7;
+                        DROP VIEW saved_opening_versions;
+                        CREATE VIEW saved_opening_versions AS SELECT * FROM active_opening_routes WHERE 0;
+                    """)
+                with self.assertRaisesRegex(ValueError, "Retained rows differ in saved_opening_versions"):
+                    host.compare_database(before, after, 75)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.executescript("""
+                        DROP VIEW saved_opening_versions;
+                        CREATE VIEW saved_opening_versions AS SELECT * FROM active_opening_routes;
+                        UPDATE daily_clock SET openings=4,authoring=5;
+                        UPDATE opening_study_branch_basis SET source=20;
+                        UPDATE opening_line_revision SET revision=10 WHERE repertoire='existing';
+                        DELETE FROM opening_line_revision WHERE repertoire='first-revision';
+                        DROP VIEW active_opening_routes;
+                        CREATE VIEW active_opening_routes AS
+                            SELECT id,repertoire_id,coalesce(canonical_route,route) AS route,
+                                   'white' AS color,'Saved line' AS name,2 AS start_at,0 AS archived
+                            FROM openings;
+                    """)
+                with self.assertRaisesRegex(ValueError, "Retained rows differ in active_opening_routes"):
+                    host.compare_database(before, after, 75)
+
     def test_schema74_fences_only_authored_prepared_order_tokens(self):
         cases = (
             (73, 1, 7, 8, (8, None, None)),

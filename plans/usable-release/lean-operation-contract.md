@@ -1242,3 +1242,27 @@ to resolve the address. Only opening the note reads its text. Note
 loading has one addressed optional read, and saves use one addressed note and
 receipt through the application writer with a 4 KiB text budget. Notes are
 absent from blind payloads and require no calls during Study progression.
+
+## Published opening route availability
+
+Catalog supplies published canonical routes to the bounded Games, Openings,
+Queue and Study readers. The historical original payload remains available to
+the stopped identity migration. Missing canonical context returns the consuming
+operation's unavailable result. Draft conflicts preserve saved and proposed
+moves without an optional witness. Reply context can return limited results.
+Queue marks the opening scan unavailable and can publish the separate tactic
+prefix. Study revalidates the published route for an issued opening and replays
+an accepted command before checking current content.
+
+Schema 75 replaces the published views and advances the opening and authoring
+clocks. It invalidates the prepared and captured order identities. It advances
+the Catalog line revision of each repertoire with an active missing canonical
+route, fencing older Games, Patterns, variant Coverage and Study branch
+evidence. It preserves committed work, issued snapshots, Learning and receipts.
+An exact accepted route-edit retry returns its retained receipt before checking
+whether its canonical route is still available.
+
+Indexed browse and Drill paths require an available canonical route. A route
+edit reads at most 32 KiB of its addressed saved route. Repertoire replacement
+planning reads at most 4 MiB of saved route text across its bounded scope. It
+checks each payload against the remaining allowance before materializing it.
