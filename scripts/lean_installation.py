@@ -1073,6 +1073,15 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
             recency_projection = stage_game_puzzle_recency(db)
         recovery = capture_recovery_kind(predecessor["schema"], schema)
         count = 0
+        canonical_route_upgrade = predecessor["schema"] < CANONICAL_OPENING_ROUTE_SCHEMA <= schema
+        unavailable_repertoires = "SELECT NULL AS repertoire_id WHERE 0"
+        if canonical_route_upgrade and db.execute(
+            "SELECT 1 FROM main.sqlite_schema WHERE type='view' AND name='active_opening_routes'"
+        ).fetchone():
+            unavailable_repertoires = (
+                "SELECT DISTINCT repertoire_id FROM main.active_opening_routes WHERE route IS NULL"
+            )
+        unavailable_count = f"(SELECT count(*) FROM ({unavailable_repertoires}))"
         for (name,) in tables:
             table = '"' + name.replace('"', '""') + '"'
             column_names = [col[1] for col in db.execute(f"PRAGMA predecessor.table_info({table})")]
@@ -1148,16 +1157,32 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                     **{column: f"CASE WHEN {fence} THEN NULL ELSE o.{column} END"
                        for column in ("basis", "captured_revision")},
                 }
-            if predecessor["schema"] < CANONICAL_OPENING_ROUTE_SCHEMA <= schema:
+            if canonical_route_upgrade:
                 if name == "daily_clock":
-                    changes = {**changes, "openings": "o.openings+1", "authoring": "o.authoring+1"}
+                    changes = {**changes, **{column: f"o.{column}+1+{unavailable_count}"
+                                             for column in ("openings", "authoring")}}
                 elif name == "study_order_state":
                     revision = changes.get("revision", "o.revision")
                     basis = changes.get("basis", "o.basis")
                     captured = changes.get("captured_revision", "o.captured_revision")
-                    changes = {**changes, "revision":
-                               f"({revision}) + CASE WHEN ({basis})=({revision}) OR "
-                               f"({captured})=({revision}) THEN 1 ELSE 0 END"}
+                    changes = {
+                        **changes,
+                        "basis": "NULL",
+                        "captured_revision": "NULL",
+                        "revision": f"({revision}) + "
+                                    f"CASE WHEN ({basis}) IS NOT NULL OR ({captured}) IS NOT NULL "
+                                    "THEN 1 ELSE 0 END",
+                    }
+                elif name == "opening_line_revision":
+                    retained = (
+                        f"SELECT o.repertoire, o.revision + "
+                        f"(o.repertoire IN ({unavailable_repertoires})) FROM ({retained}) o "
+                        f"UNION ALL SELECT repertoire_id, 1 FROM ({unavailable_repertoires}) missing "
+                        "WHERE NOT EXISTS (SELECT 1 FROM predecessor.opening_line_revision prior "
+                        "WHERE prior.repertoire=missing.repertoire_id)"
+                    )
+                elif name == "opening_study_branch_basis":
+                    changes = {**changes, "source": f"o.source+{unavailable_count}"}
             if changes:
                 selectors = [f"{changes.get(column, f'o.{quoted_column}')} AS {quoted_column}"
                              for column, quoted_column in zip(column_names, quoted)]

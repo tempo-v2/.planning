@@ -1255,6 +1255,9 @@ prefix. Study revalidates the published route for an issued opening and replays
 an accepted command before checking current content.
 
 Schema 75 replaces the published views and advances the opening and authoring
-clocks. The existing Queue trigger invalidates a current prepared or captured
-order revision. The migration preserves committed work, issued pass snapshots,
-Learning and command receipts.
+clocks. It invalidates the prepared and captured order identities. It advances
+the Catalog line revision of each repertoire with an active missing canonical
+route, fencing older Games, Patterns, variant Coverage and Study branch
+evidence. It preserves committed work, issued snapshots, Learning and receipts.
+An exact accepted route-edit retry returns its retained receipt before checking
+whether its canonical route is still available.

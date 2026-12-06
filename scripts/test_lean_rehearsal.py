@@ -783,7 +783,7 @@ while True:
                             host.compare_database(predecessor, broken, 74)
 
     def test_schema75_preserves_work_while_fencing_opening_readiness(self):
-        for schema, expected_basis in ((73, None), (74, 7)):
+        for schema in (73, 74):
             with self.subTest(schema=schema):
                 before = self.workspace / f"canonical-{schema}-before.sqlite3"
                 after = self.workspace / f"canonical-{schema}-after.sqlite3"
@@ -805,14 +805,24 @@ while True:
                         CREATE TABLE study_order_state(singleton,revision,authored_prefix_ready,
                             basis,captured_revision);
                         INSERT INTO study_order_state VALUES (1,7,1,7,NULL);
+                        CREATE TABLE routes(repertoire_id,route);
+                        INSERT INTO routes VALUES ('existing',NULL),('first-revision',NULL),('healthy','canonical');
+                        CREATE VIEW active_opening_routes AS SELECT repertoire_id,route FROM routes;
+                        CREATE TABLE opening_line_revision(repertoire,revision);
+                        INSERT INTO opening_line_revision VALUES ('existing',10),('healthy',25);
+                        CREATE TABLE opening_study_branch_basis(source,ready);
+                        INSERT INTO opening_study_branch_basis VALUES (20,20);
                         CREATE TABLE queue_issued(card_id,obligation);
                         INSERT INTO queue_issued VALUES ('opening',11);
                     """)
                 host.sqlite_backup(before, after)
                 with closing(sqlite3.connect(after)) as db, db:
                     db.execute("PRAGMA user_version=75")
-                    db.execute("UPDATE daily_clock SET openings=4, authoring=5")
-                    db.execute("UPDATE study_order_state SET revision=8,basis=?", (expected_basis,))
+                    db.execute("UPDATE daily_clock SET openings=6, authoring=7")
+                    db.execute("UPDATE opening_line_revision SET revision=11 WHERE repertoire='existing'")
+                    db.execute("INSERT INTO opening_line_revision VALUES ('first-revision',1)")
+                    db.execute("UPDATE opening_study_branch_basis SET source=22")
+                    db.execute("UPDATE study_order_state SET revision=8,basis=NULL")
                 self.assertEqual(host.compare_database(before, after, 75)["retained_study_attempt"], 9)
                 with closing(sqlite3.connect(after)) as db, db:
                     db.execute("UPDATE daily_clock SET openings=3")
