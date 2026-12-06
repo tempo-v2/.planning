@@ -60,9 +60,13 @@ while True:
 
                 study = None if case == "no_retained_study" else self.study_readback
                 wait_for = host.wait_for
+                def check_until(probe, message, seconds):
+                    timeout = .8 if case in ("no_readiness", "wrong_context", "no_retained_study") else seconds
+                    return wait_for(probe, message, timeout)
+
                 mocks = dict(rehearsal_backup={}, sqlite_backup={}, enable_wal={}, migrate={},
                            identity={"return_value": self.identity}, compare_database={"return_value": {}},
-                           wait_for={"side_effect": lambda probe, message, seconds: wait_for(probe, message, .8)},
+                           wait_for={"side_effect": check_until},
                            get_json={"side_effect": api}, observed_study={"return_value": study})
                 for name, options in mocks.items():
                     stack.enter_context(patch.object(host, name, **options))
