@@ -1167,17 +1167,60 @@ an existing tactic's availability hold, and later hold changes continue
 to project through the existing owner. Opening saves and restores do not
 prepare a tactic-only hold lookup through a shared Queue insert trigger.
 
-For a visible, settled Again on the first step, Study may request a separate
-optional read. Only an accepted wrong move discloses feedback from the issued
-position and answer. Reveal returns empty. Full-line feedback matches the
-pinned solution version. The read uses one
-addressed receipt and one indexed Catalog feedback record under one reader's
-250 ms and 2 million SQLite-step limits. The browser keys the request by
-dataset and attempt and discards obsolete responses. The bounded response
-contains the best score, the game move and score, a distinct tried move and
-score, and up to two target squares. This read has no Games, job, engine,
-Queue, Learning or write dependencies. It never changes the result or delays
-continuation.
+Through schema 75, a visible, settled Again on the first step may disclose
+the saved game comparison for an accepted wrong move. Reveal returns empty.
+The optional read matches the issued position and answer, including the
+pinned full-line solution version.
+
+Starting with schema 76, a visible settled tactic result may disclose the
+saved comparison for the issued root, including a correct solve, explicit
+reveal, and a later miss. Study authorizes this from the settled attempt or
+play and supplies the exact issued version and normalized root to Catalog.
+A compared learner move must come from that exact root decision's accepted
+action. A later move uses its own positioned evidence. Unavailable pinned
+facts or a missing comparison return empty. A blind attempt, partial
+solution, or pending command supplies no disclosure.
+
+The comparison read returns saved scores and their display glyphs, with
+game and attempted moves distinguished by exact root and UCI. Existing
+root-miss target arrows require the learner's accepted root miss and a
+matching displayed answer. Requests key on dataset and accepted attempt
+identity, use one optional reader with the 250 ms and 2 million SQLite-step
+limits, and discard obsolete responses. Neither glyphs nor comparisons
+change the accepted outcome or hold continuation. Their reads do not
+consult Games jobs, the engine, Queue or Learning.
+
+An explicit review of an already disclosed solution can step over its
+issued plies and temporarily hold success continuation. Its cursor is
+browser presentation state and issues no Move, Answer or other durable
+command. Leaving that review resumes the existing automatic continuation
+for a correct result. A blind puzzle has no solution cursor or glyph read.
+On repertoire cards, a badge requires the opening owner's settled learner
+play or reveal at the exact revision, never automatic replay or a
+still-blind next step. This disclosure distinction survives a retained
+Current read. Previous serialized command receipts stay unchanged.
+
+Checkmate is a deterministic chess fact and needs no engine. Engine
+judgments are optional and use one complete comparable root frame.
+Tempo marks a blunder at a 30-percentage-point drop against the best
+move, using mover-relative winning chances with cp clamped to ±1,000 and
+forced mate mapped to 0 or 100. A slower mate for the same winning side
+does not receive a blunder marker merely for being slower. Only-move
+and sacrifice labels describe the shown move and cannot change
+published answer policy. A sacrifice proof requires a best or equivalent
+defense that accepts the material offered by the shown move. The defense
+must capture the moved piece or use a newly opened attack on a different
+friendly piece. A pre-existing attack on an unrelated piece supplies no
+proof.
+
+The host batch reads bounded normalized moves through the owning Catalog
+and full-line interfaces. It does not participate in publication or
+acceptance. It has separate admission and a bounded engine turn, writes
+only its optional evidence and resumable progress through the application
+writer, and retries unresolved sacrifice proof. A refreshed engine
+assessment may supersede display evidence; root and defense scores from
+different engine identities cannot make a proof. Installing the schema
+creates storage without launching the optional batch.
 
 Schema 62 evaluates retained game tactic eligibility from saved evidence
 under the stopped migration lock. It publishes a new version for the
@@ -1254,7 +1297,7 @@ Queue marks the opening scan unavailable and can publish the separate tactic
 prefix. Study revalidates the published route for an issued opening and replays
 an accepted command before checking current content.
 
-Schema 76 replaces the published views and advances the opening and authoring
+Schema 77 replaces the published views and advances the opening and authoring
 clocks. It invalidates the prepared and captured order identities. It advances
 the Catalog line revision of each repertoire with an active missing or over-budget
 canonical route, fencing older Games, Patterns, variant Coverage and Study branch
@@ -1271,7 +1314,7 @@ canonical context yields unavailable preparation or availability, leaving
 focus status and Stop usable.
 
 Catalog stores a NULL indexed root and path for a route with no canonical payload
-within 32 KiB. Schema 76 repairs that derived membership across current and
+within 32 KiB. Schema 77 repairs that derived membership across current and
 staged generations without changing route payloads, identity or line visibility.
 Indexed browse and Drill paths, including the selected line and its cursor
 check, seek available roots directly. Focus availability finds incomplete

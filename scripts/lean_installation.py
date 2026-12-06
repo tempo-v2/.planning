@@ -910,7 +910,7 @@ def personal_tactic_order_projection(name, columns, prior):
 
 GAME_PUZZLE_RECENCY_SCHEMA = 70
 STUDY_ORDER_FENCE_SCHEMA = 74
-CANONICAL_OPENING_ROUTE_SCHEMA = 76
+CANONICAL_OPENING_ROUTE_SCHEMA = 77
 
 
 def archived_game_day(display, utc, date):
