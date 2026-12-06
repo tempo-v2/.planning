@@ -1167,12 +1167,12 @@ an existing tactic's availability hold, and later hold changes continue
 to project through the existing owner. Opening saves and restores do not
 prepare a tactic-only hold lookup through a shared Queue insert trigger.
 
-Through schema 74, a visible, settled Again on the first step may disclose
+Through schema 75, a visible, settled Again on the first step may disclose
 the saved game comparison for an accepted wrong move. Reveal returns empty.
 The optional read matches the issued position and answer, including the
 pinned full-line solution version.
 
-For schema 75 card glyphs, a visible settled tactic result may disclose the
+Starting with schema 76, a visible settled tactic result may disclose the
 saved comparison for the issued root, including a correct solve, explicit
 reveal, and a later miss. Study authorizes this from the settled attempt or
 play and supplies the exact issued version and normalized root to Catalog.
