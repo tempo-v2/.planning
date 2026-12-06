@@ -360,7 +360,8 @@ admission and apply budgets continue to cover the resumed work.
 | Operation | Owner and permitted facts | Independence, limits and lifetime |
 | --- | --- | --- |
 | Qualify one suggested solution | Chess accepts the validated position, proposed legal roots and scores for all legal moves from a single depth-10 search. An alternative at most 30 CP worse, or preserving the same forced mate, makes the position ambiguous. The best move must be a detector candidate. | The outcome is independent of the motif and display data. Incomplete, terminal or inconsistent evidence cannot establish a verdict. The same rule can serve other generated tactics. |
-| Apply one game finding | Games supplies the original game occurrence and move. The catalog may publish one qualifying capture or direct fork that differs from the played move. The existing writer validates the exact dataset, detector finding and rule identity, then commits evidence and the catalog or queue change together. | Fresh findings wait for evidence. Fork discovery preserves any existing card at the same occurrence. Capture-owned cards keep eligibility until evaluated. Retirement excludes future issuance and repeats, while narrowing preserves identity and old issued answers. Accepted receipts are replayable. An exact re-delivery or archive rescan retains the committed verdict. |
+| Qualify a missed same-piece capture | Chess receives the same legal position, detector candidates and complete depth-10 score frame, plus the actual game move. The same-piece rule below can return an ordered set of accepted captures for one lesson. | The answer set is product policy for missed-capture publication. It uses neither Study nor Queue state. The ordinary unique-solution rule still applies outside this exception. |
+| Apply one game finding | Games supplies the original game occurrence and move. The catalog may publish one qualifying capture lesson or direct fork that differs from the played move. The existing writer validates the exact dataset, detector finding and rule identity, then commits evidence and the catalog or queue change together. | Fresh findings wait for evidence. Fork discovery preserves any existing card at the same occurrence. Capture-owned cards keep eligibility until evaluated. Retirement excludes future issuance and repeats, while answer-set changes preserve identity and old issued answers. Accepted receipts are replayable. An exact re-delivery or archive rescan retains the committed verdict. |
 | Supply analysis | A separately launched worker shares one admitted engine slot with a five-second search deadline per position. Tempo exposes a private owner-only Unix socket with 64 KiB messages and background writer admission. | The server never launches Stockfish. Worker loss does not block Games acceptance or Study. A transient failure requeues with backoff, and late results are checked against the addressed work token. |
 
 ### Fork detection and retained capture positions
@@ -1074,14 +1075,40 @@ projection before workers run.
 
 ### Material payoff and review
 
-Chess qualifies one legal first move from all legal roots in a common
-depth-10 Stockfish evaluation. The 30 CP and same-winner mate ambiguity rules
-apply to every first move. A game-derived material card requires the unique best
-detector move and a different move played in the game. The fork publisher
-uses that exact root and requires a connected material payoff against every
-legal defense. Certified endings on the displayed payoff line still apply.
-If that root has no proved payoff, Games keeps the finding and Study receives
-no new card.
+Chess qualifies material answers from all legal roots in a common depth-10
+Stockfish evaluation. The ordinary rule uses the 30 CP and same-winner mate
+ambiguity checks and requires a qualifying detector move missed in the game.
+The fork publisher uses that exact root and requires a connected material
+payoff against every legal defense. Certified endings on the displayed payoff
+line still apply. If that root has no proved payoff, Games keeps the finding and
+Study receives no new card.
+
+A missed-capture card teaches the learner to spot and safely take one hanging
+piece. When the top move is a clean detector capture and its mover-relative
+score is at least +300 CP, Chess forms the set of clean legal captures of
+that same piece scoring at least +300 CP. A clean capture takes at least a
+minor piece and has no immediate recapture, equal-or-greater countercapture,
+or reply that checkmates the learner. The set qualifies when it contains at
+least two moves, includes every root within 30 CP of the top move, and the
+game move fails to take the piece with a qualifying capture. A forced learner
+mate takes precedence. In other positions the ordinary rule applies.
+
+Catalog publishes the accepted roots as one versioned single-move exercise.
+The preferred root supplies the displayed solution and optional comparison.
+Study grades any member of the issued set as correct and reveals the valid
+moves only after an answer. A later publication cannot change the issued set,
+a grade or an accepted receipt.
+
+The schema-71 migration seeds one finite recheck of committed capture findings.
+The tactic worker reuses a complete saved score frame for its exact occurrence,
+or obtains a new all-root frame through ordinary engine admission. Each turn
+loads one addressed finding, applies at most one Catalog revision and commits
+its recheck verdict within the existing deadline and 128-row budget. The
+predecessor verdict and score frame retain their own identities and remain
+replayable. Recheck applies the same-piece exception when proved and preserves
+other verdicts. Catalog retains prior issued content and optional feedback.
+An accepted mate and an exercise that superseded the capture retain ownership
+of the occurrence. A permanent Study hold survives a Catalog revision.
 
 For a fork that attacks a piece the learner could take immediately, Chess
 finds legal direct captures of the attacked piece, including the move
