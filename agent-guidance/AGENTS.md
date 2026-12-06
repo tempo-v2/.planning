@@ -72,6 +72,12 @@ Analysis, explanations, provenance, reports and provider/model refresh cannot ga
 
 Keep one durable write owner and short transactions. Declare input/output byte limits, queue capacity/wait, physical worker slots and total deadlines as well as SQL/row budgets. Reject new work before durable acceptance when capacity is unavailable; never discard an already accepted command because its delivery timed out. Do not hide broad work behind a mutex, an unbounded thread, a status poll, an invalidation callback or startup reconciliation. Optional startup work must not prevent basic health/context from being available.
 
+### Host resource starvation
+
+A single process, including a Chrome renderer, can saturate the host and make Tempo's bounded reads or verification time out while health still responds. Capture a short baseline and identify the exact process by PID, executable and start time. When host contention plausibly explains the failure, pause the identified process briefly and repeat the same Tempo probe. This is a controlled comparison, not a substitute for diagnosing the Tempo path.
+
+Agents always have standing authorization to temporarily pause any process that is blocking or plausibly blocking Tempo from functioning. Do not ask for separate confirmation. Verify its identity immediately before pausing it, use the shortest useful pause, and arrange automatic resumption even if the diagnostic fails or is interrupted. Verify that the process resumed. This authority covers reversible suspension. Preserve live data and accepted effects, respect explicit user holds, and use the managed lifecycle for Tempo cutovers.
+
 Each UI page/controller declares its endpoint/source set, query identity, invalidation topics, visibility/polling rule and cleanup. Dataset identity comes from the small application context operation. Hidden optional panels do not start engines/providers merely by mounting. Test permitted calls and maximum in-flight deliveries through the mounted consumer; cancel or coalesce obsolete disposable reads while preserving unresolved durable commands.
 
 A failed optional view projection must not turn a known accepted write into an ambiguous command. Carry acceptance identity separately from loading the next activity or enrichment. Keep required blind-test secrets server-side and use issued content versions for retained attempts.
