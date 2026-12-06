@@ -1,5 +1,6 @@
 """macOS registration, backup and verification for the managed Lean installation."""
 
+from calendar import monthrange
 from contextlib import ExitStack, closing
 from dataclasses import dataclass
 import fcntl
@@ -907,6 +908,86 @@ def personal_tactic_order_projection(name, columns, prior):
     return f"SELECT {', '.join(values)} FROM ({prior}) o {join}"
 
 
+GAME_PUZZLE_RECENCY_SCHEMA = 70
+
+
+def archived_game_day(display, utc, date):
+    require(all(value is None or isinstance(value, str) for value in (display, utc, date)),
+            "Unexpected archived game date type")
+    recorded = utc if utc is not None else date
+    value = display if recorded is None else recorded
+    if value is None:
+        return None
+
+    # Match the migration's Chrono calendar formats. Only the recorded ISO
+    # format permits whitespace immediately before separators or at the end.
+    space = r"[^\S\x1c-\x1f]*"
+    gap = space if recorded is not None else ""
+    separator = "-" if recorded is not None else r"[.-]"
+    match = re.fullmatch(rf"{space}([+-][0-9]+|[0-9]{{1,4}}){gap}({separator})"
+                         rf"{space}([0-9]{{1,2}}){gap}\2{space}([0-9]{{1,2}}){gap}", value)
+    if not match:
+        return None
+    year, _, month, day = match.groups()
+    digits = year.lstrip("+-0") or "0"
+    if len(digits) > 6:
+        return None
+    year = -int(digits) if year.startswith("-") else int(digits)
+    month, day = int(month), int(day)
+    if not (-262143 <= year <= 262142 and 1 <= month <= 12
+            and 1 <= day <= monthrange(year, month)[1]):
+        return None
+    iso_year = f"{year:04d}" if 0 <= year <= 9999 else f"{year:+05d}"
+    return f"{iso_year}-{month:02d}-{day:02d}"
+
+
+def stage_game_puzzle_recency(db):
+    """Verify new dates and derive only the permitted schema-69 projection changes."""
+    db.execute("CREATE TEMP TABLE expected_game_puzzle_day(card TEXT PRIMARY KEY, played_day TEXT)")
+    sources = db.execute("""SELECT c.id,substr(g.played_on,1,64),
+                  CASE WHEN json_valid(g.occurrence) THEN json_extract(g.occurrence,'$[0]') END,
+                  CASE WHEN json_valid(g.occurrence) THEN json_extract(g.occurrence,'$[2]') END
+              FROM predecessor.cards c LEFT JOIN predecessor.games g ON g.id=c.source_game_id
+              WHERE c.kind='tactic' AND c.source_game_id IS NOT NULL AND c.source_ply IS NOT NULL""")
+    db.executemany("INSERT INTO temp.expected_game_puzzle_day VALUES (?,?)",
+                   ((card, archived_game_day(display, utc, date)) for card, display, utc, date in sources))
+    equal_rows(db, "SELECT card,played_day FROM temp.expected_game_puzzle_day",
+               "SELECT card,played_day FROM main.game_puzzle_day", "game_puzzle_day")
+    equal_rows(db, """SELECT p.card_id,g.played_day FROM predecessor.prepared_queue p
+                     LEFT JOIN temp.expected_game_puzzle_day g ON g.card=p.card_id""",
+               "SELECT card_id,game_played_day FROM main.prepared_queue", "prepared game day")
+
+    dated, dated_due, unreserved, unreserved_due = db.execute("""
+        SELECT count(*) FILTER (WHERE g.played_day IS NOT NULL),
+               count(*) FILTER (WHERE g.played_day IS NOT NULL AND p.due_at IS NOT NULL),
+               count(*) FILTER (WHERE p.reserved=0),
+               count(*) FILTER (WHERE p.reserved=0 AND p.due_at IS NOT NULL)
+        FROM predecessor.prepared_queue p
+        LEFT JOIN temp.expected_game_puzzle_day g ON g.card=p.card_id
+        WHERE p.active=1 AND p.tactic_source='games'""").fetchone()
+    current_day = "(SELECT current_day FROM predecessor.daily_clock WHERE singleton=1)"
+    clear_due = bool(dated_due or unreserved_due) and db.execute(f"""
+        SELECT 1 FROM predecessor.daily_day WHERE day={current_day} AND due_head IS NOT NULL
+    """).fetchone() is not None
+
+    # Each dated active row offers a revision fence. Clearing the current
+    # due head and the final unreserved-game check each offer one more. Only
+    # a consecutive match to existing published or captured tokens advances it.
+    fences = dated + int(clear_due) + int(unreserved > 0)
+    revision, basis, captured = db.execute("""SELECT revision,basis,captured_revision
+        FROM predecessor.study_order_state WHERE singleton=1""").fetchone()
+    advance = int(fences > 0 and revision in (basis, captured))
+    if advance and fences > 1 and revision + 1 in (basis, captured):
+        advance += 1
+
+    changes = {"daily_clock": {"coverage": f"o.coverage+{dated_due}"},
+               "study_order_state": {"revision": f"o.revision+{advance}"}}
+    if clear_due:
+        changes["daily_day"] = {column: f"CASE WHEN o.day={current_day} THEN NULL ELSE o.{column} END"
+                                for column in ("due_head", "due_coverage")}
+    return changes
+
+
 def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
@@ -986,6 +1067,9 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
         personal_tactic_upgrade = predecessor["schema"] < PERSONAL_TACTIC_ORDER_SCHEMA <= schema
         if personal_tactic_upgrade:
             stage_personal_tactic_order(db, predecessor["schema"], {name for name, in tables})
+        recency_projection = {}
+        if predecessor["schema"] == PERSONAL_TACTIC_ORDER_SCHEMA and schema == GAME_PUZZLE_RECENCY_SCHEMA:
+            recency_projection = stage_game_puzzle_recency(db)
         recovery = capture_recovery_kind(predecessor["schema"], schema)
         count = 0
         for (name,) in tables:
@@ -1051,6 +1135,11 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                 retained = fork_followup_hold_projection(db, name, quoted, retained, hold_queue)
             if personal_tactic_upgrade:
                 retained = personal_tactic_order_projection(name, quoted, retained)
+            if name in recency_projection:
+                changes = recency_projection[name]
+                selectors = [f"{changes.get(column, f'o.{quoted_column}')} AS {quoted_column}"
+                             for column, quoted_column in zip(column_names, quoted)]
+                retained = f"SELECT {', '.join(selectors)} FROM ({retained}) o"
             equal_rows(db, retained, new, name)
             if captures_recovered:
                 require(capture_fens is not None and recovered_capture_fens(db) == capture_fens
