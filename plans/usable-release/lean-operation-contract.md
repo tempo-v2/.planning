@@ -1254,7 +1254,7 @@ Queue marks the opening scan unavailable and can publish the separate tactic
 prefix. Study revalidates the published route for an issued opening and replays
 an accepted command before checking current content.
 
-Schema 75 replaces the published views and advances the opening and authoring
+Schema 76 replaces the published views and advances the opening and authoring
 clocks. It invalidates the prepared and captured order identities. It advances
 the Catalog line revision of each repertoire with an active missing canonical
 route, fencing older Games, Patterns, variant Coverage and Study branch
@@ -1262,7 +1262,16 @@ evidence. It preserves committed work, issued snapshots, Learning and receipts.
 An exact accepted route-edit retry returns its retained receipt before checking
 whether its canonical route is still available.
 
-Indexed browse and Drill paths require an available canonical route. A route
+Queue preserves an already accepted focus request and its independently
+addressed Stop. A new exact-line Start checks one bounded canonical publication
+before changing focus. Exact-line preparation and availability use the same
+published route and Catalog's exact lead-in witness. A withdrawn exact line
+has no available moves. A still-published line with missing or over-budget
+canonical context yields unavailable preparation or availability, leaving
+focus status and Stop usable.
+
+Indexed browse and Drill paths, including the selected line and its cursor
+check, require an available canonical route. A route
 edit reads at most 32 KiB of its addressed saved route. Repertoire replacement
 planning reads at most 4 MiB of saved route text across its bounded scope. It
 checks each payload against the remaining allowance before materializing it.

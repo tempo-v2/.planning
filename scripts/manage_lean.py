@@ -1,4 +1,4 @@
-"""Stage, activate, restart or maintain the qualified Tempo Lean release."""
+"""Stage, activate, recover, restart or maintain the qualified Tempo Lean release."""
 
 import argparse
 from dataclasses import dataclass
@@ -20,7 +20,7 @@ from time import monotonic
 
 from check_lean_release import (MANIFEST, artifact_inventory, regular_file, require, verify_artifact_bytes,
                                 verify_artifacts)
-from check_lean_release import (QUALIFICATION_MARKER, QUALIFICATION_SCOPE, qualification_identity,
+from check_lean_release import (QUALIFICATION_MARKER, QUALIFICATION_SCOPE, QUALIFICATION_SCRIPTS, qualification_identity,
                                 verify_candidate, verify_installed_identity, verify_qualification)
 from check_lean_release import (SHARED_PRIVATE_BROWSER_SURFACE, candidate_private_browser_surface,
                                 private_browser_surface)
@@ -112,21 +112,24 @@ def remote_main(url):
     return value[0]
 
 
-def published_planning():
+def published_planning(*, recovery=False):
     planning = MANIFEST.parents[2]
-    require(not host.command("git", "--no-replace-objects", "-C", planning, "status", "--porcelain").stdout,
-            "Use a clean published Planning checkout for managed start")
+    if not recovery:
+        require(not host.command("git", "--no-replace-objects", "-C", planning, "status", "--porcelain").stdout,
+                "Use a clean published Planning checkout for managed start")
     require(host.command("git", "-C", planning, "remote", "get-url", "origin").stdout.strip()
             in (PLANNING_REMOTE, "git@github.com:tempo-v2/.planning.git"),
             "Planning does not identify its published repository")
-    head = host.command("git", "--no-replace-objects", "-C", planning, "rev-parse", "HEAD").stdout.strip()
-    require(head == remote_main(PLANNING_REMOTE),
-            "Planning main advanced. Run git -C .planning pull --ff-only origin main before retrying make start")
-    manifest = MANIFEST.read_bytes()
-    tracked = host.command("git", "--no-replace-objects", "-C", planning, "show", f"{head}:{MANIFEST.relative_to(planning)}")
-    require(manifest == tracked.stdout.encode(), "The assembly manifest changed during preflight")
-    return head, manifest
-
+    published = remote_main(PLANNING_REMOTE)
+    if not recovery:
+        head = host.command("git", "--no-replace-objects", "-C", planning, "rev-parse", "HEAD").stdout.strip()
+        require(head == published,
+                "Planning main advanced. Run git -C .planning pull --ff-only origin main before retrying make start")
+    tracked = host.command("git", "--no-replace-objects", "-C", planning, "show",
+                           f"{published}:{MANIFEST.relative_to(planning)}").stdout.encode()
+    if not recovery:
+        require(MANIFEST.read_bytes() == tracked, "The assembly manifest changed during preflight")
+    return published, tracked
 
 def verify_published_candidate(candidate):
     require(remote_main(TEMPO_REMOTE) == candidate.commit, "Tempo main differs from the qualified candidate")
@@ -180,9 +183,12 @@ def build(source, target, *, release):
     subprocess.run(["npm", "--prefix", "ui", "ci"], cwd=source, check=True, timeout=240)
     subprocess.run(["npm", "--prefix", "ui", "run", "build"], cwd=source, check=True, timeout=120)
     bins = ["--workspace", "--bins"] if release else ["--bin", "tempo"]
+    # A sealed optimized build can make progress slowly when the machine is busy.
+    # Development keeps its shorter invocation budget.
+    compile_timeout = 2700 if release else 600
     env = {**os.environ, "CARGO_TARGET_DIR": str(target), "CARGO_INCREMENTAL": "0"}
     subprocess.run(["cargo", "build", "--locked", "--release", *bins],
-                   cwd=source, env=env, check=True, timeout=600)
+                   cwd=source, env=env, check=True, timeout=compile_timeout)
     print(f"Build completed in {monotonic() - started:.1f}s (UI setup/build and Rust build; target {target})", file=sys.stderr)
     return target / "release"
 
@@ -398,16 +404,17 @@ def qualify_staged(installation, source, commit, tree, schema):
 
 
 def live_receipt(receipt, release, observed):
-    pids, status, private, study = observed
+    pids, private, study = observed
+    tactic_worker = dict(receipt["tactic_worker"], release=release.commit,
+                         binary_sha256=release.hashes["bin/tempo-tactic-worker"], verified_pid=pids[host.TACTICS])
+    tactic_worker.pop("activation_counts", None)
     return dict(receipt, commit=release.commit, schema=release.schema, verified_pid=pids[host.SERVER],
                 binary_sha256=release.hashes["bin/tempo"], assets=release.entries(),
                 ui_assets=release.entries(), ui_sha256=release.entries()["assets/app.js"],
                 artifact_hashes=release.hashes, private_web=private, study_readback=study,
                 board_audio_assets={name: release.hashes[f"ui/dist/assets/{name}"]
                                     for name in receipt["board_audio_assets"]},
-                tactic_worker=dict(receipt["tactic_worker"], release=release.commit,
-                                   binary_sha256=release.hashes["bin/tempo-tactic-worker"],
-                                   verified_pid=pids[host.TACTICS], activation_counts=status),
+                tactic_worker=tactic_worker,
                 daily_queue_worker=dict(receipt["daily_queue_worker"], release=release.commit,
                                         binary_sha256=release.hashes["bin/tempo"], verified_pid=pids[host.QUEUE]))
 
@@ -452,8 +459,11 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
         host.atomic_write(directory / f"{label}.plist", data)
 
     def record(phase):
-        host.write_json(installation.journal, {"phase": phase, "backup": str(backup),
-                                              "candidate": candidate.commit, "predecessor": installed.commit})
+        entry = {"phase": phase, "backup": str(backup),
+                 "candidate": candidate.commit, "predecessor": installed.commit}
+        if phase in ("candidate_may_accept_writes", "retained_after_possible_acceptance", "verified"):
+            entry["preservation"] = preserved
+        host.write_json(installation.journal, entry)
 
     migration_attempted = False
     activation_attempted = False
@@ -488,6 +498,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
         observed = host.readiness(installation, new_path, new_specs, candidate.hashes,
                                   activated_identity, private_browser_surface=candidate.private_browser_surface)
         updated = live_receipt(receipt, candidate, observed)
+        updated.pop("cutover_recovery", None)
         updated.update(previous_commit=installed.commit, previous_database_backup=str(backup), preservation=preserved)
         host.write_json(installation.receipt, updated)
         record("verified")
@@ -519,13 +530,127 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     print(f"Installed Tempo Lean {candidate.commit} on schema {candidate.schema}. Backup {backup}")
 
 
+def verify_recovery_qualification(publication, candidate, backup_receipt, release):
+    """Read the immutable gate associated with the still-published selection."""
+    planning = MANIFEST.parents[2]
+    revision, manifest = publication
+    relative = MANIFEST.relative_to(planning)
+    git = ("git", "--no-replace-objects", "-C", planning)
+    selected = json.loads(manifest)["candidate"]
+    log_digest = selected["qualification"]["log_sha256"]
+    require(re.fullmatch(r"[0-9a-f]{64}", log_digest), "The selected qualification has an invalid log digest")
+    gate = host.command(*git, "log", "-1", "--format=%H", "-S", log_digest, revision, "--", relative).stdout.strip()
+    require(re.fullmatch(r"[0-9a-f]{40}", gate), "The published candidate qualification revision is missing")
+    original = host.command(*git, "show", f"{gate}:{relative}").stdout.encode()
+    require(json.loads(original)["candidate"] == selected,
+            "The published candidate qualification revision has a different candidate")
+    with TemporaryDirectory(prefix="tl-qualification-") as work:
+        root = Path(work)
+        path = root / relative
+        path.parent.mkdir(parents=True)
+        path.write_bytes(original)
+        scripts = root / "scripts"
+        scripts.mkdir()
+        for name in QUALIFICATION_SCRIPTS:
+            data = host.command(*git, "show", f"{gate}:scripts/{name}").stdout.encode()
+            (scripts / name).write_bytes(data)
+        check = host.command(sys.executable, "-IB", scripts / "check_lean_release.py",
+                             release, backup_receipt, candidate.commit, candidate.tree, check=False)
+        require(check.returncode == 0, check.stderr.strip() or "Published candidate qualification did not verify")
+    return gate
+
+
+def finalize_cutover(installation):
+    """Record the verified running candidate after an interrupted schema cutover."""
+    require(not any(os.environ.get(key) for key in ("TEMPO_DB", "TEMPO_PORT", "TEMPO_SOURCE")),
+            "Managed cutover recovery accepts only the registered database")
+    journal = regular_file(installation.state, installation.journal.name)
+    journal_bytes = journal.read_bytes()
+    entry = json.loads(journal_bytes)
+    phase = entry["phase"]
+    require(phase in ("candidate_may_accept_writes", "retained_after_possible_acceptance", "verified"),
+            "The managed journal does not identify a verifiable candidate activation")
+    publication = published_planning(recovery=True)
+    manifest = json.loads(publication[1])
+    require(manifest["profile"] == "lean" and isinstance(manifest["candidate"], dict),
+            "Planning has no pending Lean candidate")
+    installed, candidate = Release.installed(manifest), Release.candidate(manifest["candidate"])
+    require(entry["predecessor"] == installed.commit and entry["candidate"] == candidate.commit
+            and candidate.schema > installed.schema,
+            "Cutover journal differs from the published schema upgrade")
+    backup = Path(entry["backup"])
+    require(backup.name == installation.database.name
+            and backup.parent.parent == installation.state / "backups"
+            and re.fullmatch(r"\d{8}T\d{6}\.\d{6}Z-before-managed-cutover", backup.parent.name),
+            "Cutover journal does not identify a managed stopped backup")
+    backup = regular_file(backup.parent, backup.name)
+    backup_receipt = regular_file(backup.parent, "installed.json")
+    predecessor_bytes = backup_receipt.read_bytes()
+    predecessor = json.loads(predecessor_bytes)
+    require(predecessor["service"] == host.SERVER and predecessor["database"] == str(installation.database),
+            "Stopped receipt does not identify the managed Lean installation")
+    verify_installed_identity(manifest["installed"], predecessor)
+    installed.verify_receipt(predecessor)
+    installed.verify(installation)
+    release = installation.release(candidate.commit)
+    qualification_revision = verify_recovery_qualification(publication, candidate, backup_receipt, release)
+    require(stage_identity(manifest["candidate"]) == read_stage_seal(installation, candidate.commit, candidate.tree),
+            "Published candidate differs from its first-build seal")
+    verify_published_candidate(candidate)
+
+    receipt_bytes = read_installed_receipt(installation)
+    receipt = json.loads(receipt_bytes)
+    if receipt["commit"] == candidate.commit:
+        candidate.verify_receipt(receipt)
+        require(receipt["service"] == host.SERVER and receipt["database"] == str(installation.database)
+                and receipt["previous_commit"] == installed.commit and receipt["previous_database_backup"] == str(backup),
+                "Candidate receipt does not match the stopped predecessor")
+    else:
+        require(phase != "verified" and receipt_bytes == predecessor_bytes,
+                "Current receipt differs from the stopped predecessor")
+
+    old_specs = {label: regular_file(backup.parent, f"{label}.plist").read_bytes()
+                 for label in host.EXECUTABLES}
+    records = host.registrations(installation, release)
+    require(records == host.replacement_registrations(old_specs, release),
+            "Candidate registrations differ from the stopped predecessor configuration")
+    host.verify_registered_profile(records, predecessor)
+    regular_file(installation.state, installation.database.name)
+    require(host.identity(backup)["schema"] == installed.schema, "Stopped backup has the wrong predecessor schema")
+    expected = host.migration_identity(backup, candidate.schema)
+    observed = host.readiness(installation, release, records, candidate.hashes, expected,
+                              private_browser_surface=candidate.private_browser_surface)
+    require(published_planning(recovery=True) == publication, "Published Planning changed during recovery")
+    verify_published_candidate(candidate)
+    require(read_installed_receipt(installation) == receipt_bytes and journal.read_bytes() == journal_bytes
+            and host.registrations(installation, release) == records
+            and host.registrations_match_live(installation, records, release) == observed[0],
+            "The managed installation changed during recovery")
+    host.verify_runtime_locks(installation.database, observed[0])
+
+    if phase != "verified":
+        if receipt["commit"] != candidate.commit:
+            updated = live_receipt(predecessor, candidate, observed)
+            updated.update(previous_commit=installed.commit, previous_database_backup=str(backup))
+            # Older journals prove that the comparison passed by recording the activation phase.
+            # Rehearsal row counts describe a different snapshot, and live workers can advance rows.
+            updated.pop("preservation", None)
+            if "preservation" in entry:
+                updated["preservation"] = entry["preservation"]
+            updated["cutover_recovery"] = {"activation_phase": phase, "qualification_revision": qualification_revision}
+            host.write_json(installation.receipt, updated)
+        host.write_json(journal, {**entry, "phase": "verified"})
+    print(f"Verified running Tempo Lean {candidate.commit} on schema {candidate.schema}. Backup {backup}")
+
+
 def start(installation):
     require(not any(os.environ.get(key) for key in ("TEMPO_DB", "TEMPO_PORT", "TEMPO_SOURCE")),
             "Use make start-dev for a checkout, database or port override")
     if installation.journal.exists():
         pending = json.loads(installation.journal.read_bytes())
         require(pending["phase"] in ("verified", "restored"),
-                f"An interrupted cutover requires recovery from {installation.journal}")
+                f"An interrupted cutover requires recovery from {installation.journal}. "
+                "Use finalize-cutover if the candidate may have accepted writes and is still running")
     publication = published_planning()
     receipt_bytes = read_installed_receipt(installation)
     receipt = json.loads(receipt_bytes)
@@ -563,7 +688,8 @@ def repair_captured_puzzles(installation, manifest, *, mate_reversal=False):
     if installation.journal.exists():
         phase = json.loads(installation.journal.read_bytes())["phase"]
         require(phase in ("verified", "restored"),
-                f"An interrupted cutover requires recovery from {installation.journal}")
+                f"An interrupted cutover requires recovery from {installation.journal}. "
+                "Use finalize-cutover if the candidate may have accepted writes and is still running")
     with regular_file(manifest.parent.resolve(strict=True), manifest.name).open("rb") as file:
         request = file.read(64 * 1024 + 1)
     require(0 < len(request) <= 64 * 1024, "Capture repair manifest exceeds its byte limit or is empty")
@@ -708,7 +834,7 @@ def development(installation, workspace):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="operation", required=True)
-    for operation in ("setup", "start", "start-dev"):
+    for operation in ("setup", "start", "start-dev", "finalize-cutover"):
         commands.add_parser(operation)
     staging = commands.add_parser("stage")
     staging.add_argument("source", type=Path)
@@ -738,6 +864,8 @@ def main():
         with locked_installation(installation):
             if options.operation == "start":
                 start(installation)
+            elif options.operation == "finalize-cutover":
+                finalize_cutover(installation)
             elif options.operation == "rehearse":
                 print(json.dumps(rehearse_staged(installation, options.commit, options.tree, options.schema), indent=2))
             elif options.operation == "qualify":

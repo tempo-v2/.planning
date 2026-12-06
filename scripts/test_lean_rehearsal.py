@@ -24,6 +24,7 @@ class RehearsalShutdownTest(unittest.TestCase):
             ("ordinary_stderr", None, None),
             ("no_ack", ValueError, "without acknowledging a clean stop"),
             ("no_readiness", RuntimeError, "did not verify health and retained Study"),
+            ("wrong_context", RuntimeError, "did not verify health and retained Study"),
             ("no_retained_study", RuntimeError, "did not verify health and retained Study"),
             ("early_exit", RuntimeError, "exited before readiness .*exit status 0"),
         ]
@@ -54,14 +55,18 @@ while True:
                 def api(route, _):
                     if route == "/api/health":
                         return None if case == "no_readiness" else host.HEALTH
-                    self.assertEqual(route, "/api/study/counts")
-                    return {"preparing": False}
+                    self.assertEqual(route, "/api/context")
+                    return {"dataset": "other" if case == "wrong_context" else self.identity["dataset"]}
 
                 study = None if case == "no_retained_study" else self.study_readback
                 wait_for = host.wait_for
+                def check_until(probe, message, seconds):
+                    timeout = .8 if case in ("no_readiness", "wrong_context", "no_retained_study") else seconds
+                    return wait_for(probe, message, timeout)
+
                 mocks = dict(rehearsal_backup={}, sqlite_backup={}, enable_wal={}, migrate={},
                            identity={"return_value": self.identity}, compare_database={"return_value": {}},
-                           wait_for={"side_effect": lambda probe, message, seconds: wait_for(probe, message, .8)},
+                           wait_for={"side_effect": check_until},
                            get_json={"side_effect": api}, observed_study={"return_value": study})
                 for name, options in mocks.items():
                     stack.enter_context(patch.object(host, name, **options))
@@ -782,8 +787,8 @@ while True:
                         with self.assertRaisesRegex(ValueError, f"Retained rows differ in {table}"):
                             host.compare_database(predecessor, broken, 74)
 
-    def test_schema75_preserves_work_while_fencing_opening_readiness(self):
-        for schema in (73, 74):
+    def test_schema76_preserves_work_while_fencing_opening_readiness(self):
+        for schema in (73, 74, 75):
             with self.subTest(schema=schema):
                 before = self.workspace / f"canonical-{schema}-before.sqlite3"
                 after = self.workspace / f"canonical-{schema}-after.sqlite3"
@@ -834,10 +839,22 @@ while True:
                         CREATE TABLE queue_issued(card_id,obligation);
                         INSERT INTO queue_issued VALUES ('opening',11);
                     """)
+                    if schema == 75:
+                        db.executescript("""
+                            CREATE TABLE opening_study_focus(request,day,repertoire,color,line,active);
+                            INSERT INTO opening_study_focus
+                            VALUES ('focus','2026-12-01','existing','white',1,1);
+                            CREATE TABLE study_add_new(request,outcome,opening_focus);
+                            INSERT INTO study_add_new VALUES ('addition',1,'focus');
+                            CREATE TABLE queue_pending(card_id,obligation,opening_focus);
+                            INSERT INTO queue_pending VALUES ('next',12,'focus');
+                            ALTER TABLE queue_issued ADD COLUMN opening_focus;
+                            UPDATE queue_issued SET opening_focus='focus';
+                        """)
                 host.sqlite_backup(before, after)
                 with closing(sqlite3.connect(after)) as db, db:
                     db.executescript("""
-                        PRAGMA user_version=75;
+                        PRAGMA user_version=76;
                         DROP VIEW active_opening_routes;
                         CREATE VIEW active_opening_routes AS SELECT id,repertoire_id,canonical_route AS route,
                             'white' AS color,'Saved line' AS name,2 AS start_at,0 AS archived
@@ -850,11 +867,18 @@ while True:
                     db.execute("INSERT INTO opening_line_revision VALUES ('first-revision',1)")
                     db.execute("UPDATE opening_study_branch_basis SET source=22")
                     db.execute("UPDATE study_order_state SET revision=8,basis=NULL")
-                self.assertEqual(host.compare_database(before, after, 75)["retained_study_attempt"], 9)
+                self.assertEqual(host.compare_database(before, after, 76)["retained_study_attempt"], 9)
+                if schema == 75:
+                    with closing(sqlite3.connect(after)) as db, db:
+                        db.execute("UPDATE queue_issued SET opening_focus=NULL")
+                    with self.assertRaisesRegex(ValueError, "Retained rows differ in queue_issued"):
+                        host.compare_database(before, after, 76)
+                    with closing(sqlite3.connect(after)) as db, db:
+                        db.execute("UPDATE queue_issued SET opening_focus='focus'")
                 with closing(sqlite3.connect(after)) as db, db:
                     db.execute("UPDATE daily_clock SET openings=3")
                 with self.assertRaisesRegex(ValueError, "Retained rows differ in daily_clock"):
-                    host.compare_database(before, after, 75)
+                    host.compare_database(before, after, 76)
                 with closing(sqlite3.connect(after)) as db, db:
                     db.executescript("""
                         UPDATE daily_clock SET openings=6,authoring=7;
@@ -862,7 +886,7 @@ while True:
                         CREATE VIEW saved_opening_versions AS SELECT * FROM active_opening_routes WHERE 0;
                     """)
                 with self.assertRaisesRegex(ValueError, "Retained rows differ in saved_opening_versions"):
-                    host.compare_database(before, after, 75)
+                    host.compare_database(before, after, 76)
                 with closing(sqlite3.connect(after)) as db, db:
                     db.executescript("""
                         DROP VIEW saved_opening_versions;
@@ -878,7 +902,7 @@ while True:
                             FROM openings;
                     """)
                 with self.assertRaisesRegex(ValueError, "Retained rows differ in active_opening_routes"):
-                    host.compare_database(before, after, 75)
+                    host.compare_database(before, after, 76)
 
     def test_schema74_fences_only_authored_prepared_order_tokens(self):
         cases = (

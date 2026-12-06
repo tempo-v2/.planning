@@ -32,8 +32,10 @@ build does not select managed artifacts. A stale candidate, conflicting
 listener or mismatched registration stops preflight before shutdown.
 Keep the workspace's Planning checkout current with
 `git -C .planning pull --ff-only`. Preflight verifies published Planning
-main and checks that the registered services can boot. It confirms the
-private web profile and Stockfish engine against the retained installation.
+main and checks that the registered services can boot. It verifies the
+private web profile against the retained receipt and validates the worker
+commands and configured Stockfish path. Engine readiness belongs to the
+tactic worker. Managed preflight launches zero engine processes.
 Before shutdown and after activation, it verifies lock ownership for the
 database writer, tactic worker, and daily queue worker. When a registered
 process is down, another process holding its lock blocks startup before
@@ -41,9 +43,10 @@ shutdown or a journal write.
 
 The published release record pins `private_browser_surface`. Current
 candidates qualify `shared-browser` and activation verifies that the
-admitted owner's Games jobs and book-miss Settings reads return 200. A
-retained `study-drill-tactics` predecessor requires 404 for those reads on
-restart or rollback. Both surfaces verify the private HTML and require 403
+admitted owner's Games jobs and book-miss Settings routes respond with 200
+or a 503 with the typed view_unavailable response. A retained
+study-drill-tactics predecessor requires 404 for both reads on restart or
+rollback. Both surfaces verify the private HTML and require 403
 for unauthenticated requests to that entry and the two routes. Opening-miss
 backfill remains a host-only route and must return 404 even for the admitted
 private owner. Verification performs seven local GETs with a four-second
@@ -61,7 +64,9 @@ Before restoring an upgraded database, recovery takes the exclusive database
 lock and verifies that the predecessor rows and retained attempt still match
 the stopped backup. Once an upgraded service may have accepted work, recovery
 retains the migrated database and the cutover journal. During disposable
-startup and after boot, each Study verification probe compares one read of
+startup and after boot, `/api/context` independently confirms the dataset.
+Study queue preparation and tactic reporting are separate operational
+observations. Each Study verification probe compares one read of
 `/api/study` with the indexed Study rows in a read-only SQLite snapshot. The
 installer records ordinary attempts and opening-line run, revision and phase
 separately. An ordinary advance requires the retained attempt's durable
@@ -69,6 +74,28 @@ result. An opening-line advance requires a higher persisted revision and the
 command receipt for the exact retained run and revision. Leaving or replacing
 that run also requires its final Leave or Repeat receipt. A changing view is
 retried within the existing readiness poll.
+
+### Finalize a running candidate after an interrupted cutover
+
+When the managed journal records that a schema-upgraded candidate may have
+accepted writes and all three registered processes are running that candidate,
+run `python3 -B PATH_TO_PLANNING/scripts/manage_lean.py finalize-cutover` from
+the checkout containing this command. The command takes the managed
+installation lock and reads the current published selection from Planning
+main. It requires the same still-selected candidate on Tempo main, the sealed
+package, the qualification from the Planning revision identified by the
+published proof's log digest, and the stopped predecessor database, receipt
+and registrations. It verifies the running candidate and retained Study activity through the normal activation
+readback. The operation writes only the installed receipt and cutover journal.
+It records the receipt first and can finish the journal on retry if
+interrupted between those atomic writes.
+
+The stopped backup remains the predecessor recovery point. The recorded
+activation phase establishes that the stopped preservation comparison
+passed before boot. A journal written before that comparison evidence was
+retained cannot supply its exact row counts. The receipt records the
+qualification revision and activation phase in that case. Live queue
+preparation can change projections after the recorded comparison.
 
 ### Apply the confirmed Capture repairs
 
