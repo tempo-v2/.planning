@@ -1036,8 +1036,8 @@ that order at an occurrence. Material qualification independently
 checks for exact short mates before applying its verdict. A complete
 Stockfish evaluation reporting a learner mate also suppresses
 material publication when the shortest distance exceeds the supported
-range. The existing unique-best and 30 CP rules govern material
-answers. A qualifying hanging capture takes precedence over a fork of
+range. The ordinary unique-best and 30 CP rules govern material answers
+with the same-piece capture exception described below. A qualifying hanging capture takes precedence over a fork of
 the same root. A material apply rechecks the addressed Catalog claim and accepted material scores
 inside its writer transaction. Games may keep its findings independently
 of publication. Queue introduction and review priority do not change.
