@@ -622,6 +622,125 @@ while True:
                 with self.assertRaisesRegex(ValueError, guard):
                     host.compare_database(before, broken, 69)
 
+    def test_schema70_preserves_learning_and_fences_only_affected_game_plans(self):
+        before = self.workspace / "schema69.sqlite3"
+        with closing(sqlite3.connect(before)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=69;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES ('retained');
+                CREATE TABLE study(active INTEGER);
+                INSERT INTO study VALUES (9);
+                CREATE TABLE opening_session_current(singleton,run);
+                CREATE TABLE opening_session_run(id,state);
+                CREATE TABLE opening_next_study_day(card,version,due_at);
+                CREATE TABLE games(id PRIMARY KEY,played_on,occurrence);
+                INSERT INTO games VALUES
+                    ('utc','1999.01.01','["2024-02-29",null,"2024-02-28"]'),
+                    ('date','1999.01.01','[null,null,"2024-03-01"]'),
+                    ('display','2024.3.2','invalid-json'),
+                    ('extended','-0001-3-2','[null,null,null]'),
+                    ('ambiguous','2024.03.02','["2024-03-??",null,"2024-03-01"]'),
+                    ('invalid','2023.02.29','[null,null,null]'),
+                    ('undated',NULL,'[null,null,null]');
+                CREATE TABLE cards(id PRIMARY KEY,kind,answer_version,source_game_id,source_ply);
+                INSERT INTO cards
+                    SELECT id,'tactic','old',id,4 FROM games;
+                INSERT INTO cards VALUES ('missing','tactic','old','missing-game',4),
+                    ('capture','tactic','old','utc',NULL),('opening','opening','old','utc',4);
+                CREATE TABLE prepared_queue(card_id PRIMARY KEY,kind,tactic_source,active,reserved,
+                    due_at,opening_due_at,availability_version,schedule_version);
+                INSERT INTO prepared_queue VALUES
+                    ('utc','tactic','games',1,1,1000,NULL,5,17),
+                    ('date','tactic','games',1,0,1000,NULL,6,18),
+                    ('display','tactic','games',0,0,1000,NULL,7,19),
+                    ('undated','tactic','games',1,0,1000,NULL,8,20),
+                    ('capture','tactic','captured',1,0,1000,NULL,9,21),
+                    ('opening','opening',NULL,1,0,1000,NULL,10,22);
+                CREATE TABLE daily_clock(singleton,current_day,coverage,tactics);
+                INSERT INTO daily_clock VALUES (1,'today',15,20);
+                CREATE TABLE daily_day(day PRIMARY KEY,due_head,due_coverage,tactic_charged);
+                INSERT INTO daily_day VALUES ('today',15,15,1),('past',7,8,0);
+                CREATE TABLE study_order_state(singleton,revision,basis,captured_revision);
+                INSERT INTO study_order_state VALUES (1,7,7,8);
+                CREATE TABLE attempts(id,card_id,result);
+                INSERT INTO attempts VALUES (9,'utc','accepted');
+                CREATE TABLE learning(card_id,due_at);
+                INSERT INTO learning VALUES ('utc',1000);
+                CREATE TABLE queue_issued(card_id,schedule_version,obligation);
+                INSERT INTO queue_issued VALUES ('utc',17,12);
+                CREATE TABLE tactic_capture_receipts(card_id,reply);
+                INSERT INTO tactic_capture_receipts VALUES ('capture','accepted');
+            """)
+
+        cases = (
+            ("backfill", "", 17, 9, True),
+            ("undated-fallback", "UPDATE prepared_queue SET active=0 WHERE card_id IN ('utc','date')",
+             15, 9, True),
+            ("reserved-undated", """UPDATE prepared_queue SET active=(card_id='undated'),reserved=1
+                                      WHERE tactic_source='games'""", 15, 7, False),
+            ("unseen-only", """UPDATE prepared_queue SET active=(card_id='undated'),due_at=NULL
+                                WHERE tactic_source='games'""", 15, 8, False),
+            ("stale-order", "UPDATE study_order_state SET basis=6", 17, 7, True),
+            ("dated-reservation-only", """UPDATE prepared_queue SET active=(card_id='utc')
+                                           WHERE tactic_source='games'""", 16, 9, True),
+        )
+        for name, change, coverage, revision, clear_due in cases:
+            with self.subTest(name=name):
+                predecessor = self.workspace / f"{name}-before.sqlite3"
+                after = self.workspace / f"{name}-after.sqlite3"
+                host.sqlite_backup(before, predecessor)
+                with closing(sqlite3.connect(predecessor)) as db, db:
+                    db.executescript(change)
+                host.sqlite_backup(predecessor, after)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.executescript("""
+                        PRAGMA user_version=70;
+                        CREATE TABLE game_puzzle_day(card PRIMARY KEY,played_day);
+                        INSERT INTO game_puzzle_day VALUES ('utc','2024-02-29'),('date','2024-03-01'),
+                            ('display','2024-03-02'),('extended','-0001-03-02'),('ambiguous',NULL),
+                            ('invalid',NULL),('undated',NULL),('missing',NULL);
+                        ALTER TABLE prepared_queue ADD COLUMN game_played_day TEXT;
+                        UPDATE prepared_queue SET game_played_day=(
+                            SELECT played_day FROM game_puzzle_day WHERE card=card_id);
+                    """)
+                    db.execute("UPDATE daily_clock SET coverage=?", (coverage,))
+                    db.execute("UPDATE study_order_state SET revision=?", (revision,))
+                    if clear_due:
+                        db.execute("UPDATE daily_day SET due_head=NULL,due_coverage=NULL WHERE day='today'")
+                self.assertEqual(host.compare_database(predecessor, after, 70)["retained_study_attempt"], 9)
+
+        mutations = (
+            ("UPDATE game_puzzle_day SET played_day='2024-03-01' WHERE card='ambiguous'", "game_puzzle_day"),
+            ("UPDATE game_puzzle_day SET played_day='2024-02-28' WHERE card='utc'", "game_puzzle_day"),
+            ("INSERT INTO game_puzzle_day VALUES ('capture',NULL)", "game_puzzle_day"),
+            ("DELETE FROM game_puzzle_day WHERE card='missing'", "game_puzzle_day"),
+            ("UPDATE prepared_queue SET game_played_day='2024-03-02' WHERE card_id='capture'", "prepared game day"),
+            ("UPDATE prepared_queue SET game_played_day=NULL WHERE card_id='display'", "prepared game day"),
+            ("UPDATE prepared_queue SET availability_version=0 WHERE card_id='utc'", "prepared_queue"),
+            ("UPDATE daily_clock SET coverage=16", "daily_clock"),
+            ("UPDATE daily_clock SET tactics=21", "daily_clock"),
+            ("UPDATE daily_day SET due_coverage=15 WHERE day='today'", "daily_day"),
+            ("UPDATE daily_day SET due_head=15 WHERE day='today'", "daily_day"),
+            ("UPDATE daily_day SET due_head=NULL WHERE day='past'", "daily_day"),
+            ("UPDATE study_order_state SET revision=8", "study_order_state"),
+            ("UPDATE study_order_state SET revision=10", "study_order_state"),
+            ("UPDATE learning SET due_at=0", "learning"),
+            ("UPDATE queue_issued SET obligation=0", "queue_issued"),
+            ("DELETE FROM tactic_capture_receipts", "tactic_capture_receipts"),
+        )
+        before = self.workspace / "backfill-before.sqlite3"
+        after = self.workspace / "backfill-after.sqlite3"
+        for idx, (change, guard) in enumerate(mutations):
+            with self.subTest(change=change):
+                broken = self.workspace / f"schema70-broken-{idx}.sqlite3"
+                host.sqlite_backup(after, broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute(change)
+                with self.assertRaisesRegex(ValueError, f"Retained rows differ in {guard}"):
+                    host.compare_database(before, broken, 70)
+
     def test_opening_due_projection_survives_both_upgrade_paths_to_schema62(self):
         for predecessor, schema in ((60, 61), (60, 62), (61, 62)):
             with self.subTest(predecessor=predecessor, schema=schema):
