@@ -909,6 +909,7 @@ def personal_tactic_order_projection(name, columns, prior):
 
 
 GAME_PUZZLE_RECENCY_SCHEMA = 70
+STUDY_ORDER_FENCE_SCHEMA = 74
 
 
 def archived_game_day(display, utc, date):
@@ -1135,8 +1136,16 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                 retained = fork_followup_hold_projection(db, name, quoted, retained, hold_queue)
             if personal_tactic_upgrade:
                 retained = personal_tactic_order_projection(name, quoted, retained)
-            if name in recency_projection:
-                changes = recency_projection[name]
+            changes = recency_projection.get(name, {})
+            # Older predecessors acquire authored_prefix_ready with a zero default.
+            if (name == "study_order_state"
+                    and 60 <= predecessor["schema"] < STUDY_ORDER_FENCE_SCHEMA <= schema):
+                fence = ("o.singleton=1 AND o.authored_prefix_ready=1 "
+                         "AND (o.basis IS NOT NULL OR o.captured_revision IS NOT NULL)")
+                changes = {column: f"CASE WHEN {fence} THEN {value} ELSE o.{column} END"
+                           for column, value in (("revision", "o.revision+1"), ("basis", "NULL"),
+                                                 ("captured_revision", "NULL"))}
+            if changes:
                 selectors = [f"{changes.get(column, f'o.{quoted_column}')} AS {quoted_column}"
                              for column, quoted_column in zip(column_names, quoted)]
                 retained = f"SELECT {', '.join(selectors)} FROM ({retained}) o"

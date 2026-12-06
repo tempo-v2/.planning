@@ -741,6 +741,80 @@ while True:
                 with self.assertRaisesRegex(ValueError, f"Retained rows differ in {guard}"):
                     host.compare_database(before, broken, 70)
 
+    def test_schema74_fences_only_authored_prepared_order_tokens(self):
+        cases = (
+            (73, 1, 7, 8, (8, None, None)),
+            (73, 1, 6, None, (8, None, None)),
+            (72, 1, None, 6, (8, None, None)),
+            (73, 1, None, None, (7, None, None)),
+            (73, 0, 7, 8, (7, 7, 8)),
+            (74, 1, 7, 8, (7, 7, 8)),
+        )
+        for index, (schema, ready, basis, captured, expected) in enumerate(cases):
+            with self.subTest(schema=schema, ready=ready, basis=basis, captured=captured):
+                before = self.workspace / f"order-{index}-before.sqlite3"
+                after = self.workspace / f"order-{index}-after.sqlite3"
+                with closing(sqlite3.connect(before)) as db, db:
+                    db.executescript(f"""
+                        PRAGMA application_id=1414352946;
+                        PRAGMA user_version={schema};
+                        CREATE TABLE metadata(dataset TEXT);
+                        INSERT INTO metadata VALUES ('retained');
+                        CREATE TABLE study(active INTEGER);
+                        INSERT INTO study VALUES (9);
+                        CREATE TABLE opening_session_current(singleton,run);
+                        INSERT INTO opening_session_current VALUES (1,12);
+                        CREATE TABLE opening_session_run(id,state);
+                        INSERT INTO opening_session_run VALUES (12,'{{"revision":3,"phase":"prompt"}}');
+                        CREATE TABLE cards(id,kind,answer_version);
+                        CREATE TABLE opening_next_study_day(card,version,due_at);
+                        CREATE TABLE prepared_queue(card_id,opening_due_at);
+                        CREATE TABLE study_order_state(singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                            revision INTEGER,authored_prefix_ready INTEGER,basis INTEGER,
+                            captured_revision INTEGER,head INTEGER,cursor INTEGER);
+                        CREATE TABLE study_order_entry(generation,ordinal,card);
+                        INSERT INTO study_order_entry VALUES (8,0,'opening');
+                        CREATE TABLE queue_issued(card_id,obligation);
+                        INSERT INTO queue_issued VALUES ('opening',7);
+                        CREATE TABLE learning(card_id,due_at);
+                        INSERT INTO learning VALUES ('opening',1000);
+                        CREATE TABLE opening_session_receipt(run,reply);
+                        INSERT INTO opening_session_receipt VALUES (12,'accepted');
+                    """)
+                    db.execute("INSERT INTO study_order_state VALUES (1,7,?,?,?,8,2)",
+                               (ready, basis, captured))
+                host.sqlite_backup(before, after)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.execute("PRAGMA user_version=74")
+                    db.execute("UPDATE study_order_state SET revision=?,basis=?,captured_revision=?",
+                               expected)
+                self.assertEqual(host.compare_database(before, after, 74)["retained_study_attempt"], 9)
+
+        # Keep the exact compared migration and introduce one unexpected effect at a time.
+        before = self.workspace / "order-0-before.sqlite3"
+        after = self.workspace / "order-0-after.sqlite3"
+        mutations = (
+            ("UPDATE study_order_state SET revision=7", "study_order_state"),
+            ("UPDATE study_order_state SET revision=9", "study_order_state"),
+            ("UPDATE study_order_state SET basis=7", "study_order_state"),
+            ("UPDATE study_order_state SET captured_revision=8", "study_order_state"),
+            ("UPDATE study_order_state SET authored_prefix_ready=0", "study_order_state"),
+            ("UPDATE study_order_state SET cursor=0", "study_order_state"),
+            ("DELETE FROM study_order_entry", "study_order_entry"),
+            ("UPDATE queue_issued SET obligation=0", "queue_issued"),
+            ("UPDATE learning SET due_at=0", "learning"),
+            ("DELETE FROM opening_session_receipt", "opening_session_receipt"),
+        )
+        broken = self.workspace / "order-broken.sqlite3"
+        for change, table in mutations:
+            with self.subTest(change=change):
+                broken.unlink(missing_ok=True)
+                host.sqlite_backup(after, broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute(change)
+                with self.assertRaisesRegex(ValueError, f"Retained rows differ in {table}"):
+                    host.compare_database(before, broken, 74)
+
     def test_opening_due_projection_survives_both_upgrade_paths_to_schema62(self):
         for predecessor, schema in ((60, 61), (60, 62), (61, 62)):
             with self.subTest(predecessor=predecessor, schema=schema):
