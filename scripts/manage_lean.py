@@ -614,8 +614,7 @@ def finalize_cutover(installation):
     records = host.registrations(installation, release)
     require(records == host.replacement_registrations(old_specs, release),
             "Candidate registrations differ from the stopped predecessor configuration")
-    origin, _ = host.private_environment(records)
-    require(origin == predecessor["private_web"]["origin"], "The registered private Lean origin differs from its receipt")
+    host.verify_registered_profile(records, predecessor)
     regular_file(installation.state, installation.database.name)
     require(host.identity(backup)["schema"] == installed.schema, "Stopped backup has the wrong predecessor schema")
     expected = host.migration_identity(backup, candidate.schema)
