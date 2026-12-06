@@ -541,6 +541,87 @@ while True:
         with self.assertRaisesRegex(ValueError, "fabricated a learner mate verdict"):
             host.compare_database(before, after, 68)
 
+    def test_schema69_releases_only_uncommitted_unscheduled_personal_slots(self):
+        before = self.workspace / "schema68.sqlite3"
+        after = self.workspace / "schema69.sqlite3"
+        with closing(sqlite3.connect(before)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=68;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES ('retained');
+                CREATE TABLE study(active INTEGER);
+                INSERT INTO study VALUES (9);
+                CREATE TABLE opening_session_current(singleton,run);
+                CREATE TABLE opening_session_run(id,state);
+                CREATE TABLE attempts(id,card_id,result);
+                INSERT INTO attempts VALUES (9,'learned-game','accepted');
+                CREATE TABLE learning(card_id,due_at);
+                INSERT INTO learning VALUES ('learned-game',1000);
+                CREATE TABLE tactic_capture_receipts(card_id,reply);
+                INSERT INTO tactic_capture_receipts VALUES ('capture','accepted');
+                CREATE TABLE opening_next_study_day(card,version,due_at);
+                CREATE TABLE cards(id,kind,answer_version);
+                CREATE TABLE prepared_queue(card_id,tactic_source,due_at,opening_due_at);
+                INSERT INTO prepared_queue VALUES
+                    ('capture','captured',NULL,NULL),('waiting-game','games',NULL,NULL),
+                    ('charged-game','games',NULL,NULL),('learned-game','games',1000,NULL),
+                    ('ordinary',NULL,NULL,NULL),('past-capture','captured',NULL,NULL);
+                INSERT INTO cards SELECT card_id,'tactic','old' FROM prepared_queue;
+                CREATE TABLE daily_clock(singleton,tactics,current_day);
+                INSERT INTO daily_clock VALUES (1,20,'today');
+                CREATE TABLE daily_day(day,opening_new_head,tactic_new_head,tactic_charged);
+                INSERT INTO daily_day VALUES ('today',15,12,1),('past',1,2,0);
+                CREATE TABLE daily_new(day,kind,generation,card_id,committed,waiting);
+                INSERT INTO daily_new VALUES
+                    ('today','tactic',12,'capture',0,0),('today','tactic',12,'waiting-game',0,1),
+                    ('today','tactic',12,'charged-game',1,0),('today','tactic',12,'learned-game',0,0),
+                    ('today','tactic',12,'ordinary',0,0),('past','tactic',2,'past-capture',0,0);
+                CREATE TABLE daily_new_size(day,kind,generation,total,ready);
+                INSERT INTO daily_new_size VALUES ('today','tactic',12,4,3),('past','tactic',2,1,1);
+                CREATE TABLE study_order_state(singleton,revision,basis,captured_revision);
+                INSERT INTO study_order_state VALUES (1,7,7,8);
+                CREATE TABLE study_order_entry(generation,ordinal,card);
+                INSERT INTO study_order_entry VALUES (4,0,'ordinary'),(4,1,'capture');
+            """)
+        host.sqlite_backup(before, after)
+        with closing(sqlite3.connect(after)) as db, db:
+            db.executescript("""
+                PRAGMA user_version=69;
+                ALTER TABLE daily_clock ADD COLUMN personal_tactics INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE study_order_entry ADD COLUMN affects_kind_order INTEGER NOT NULL DEFAULT 1;
+                DELETE FROM daily_new WHERE card_id IN ('capture','waiting-game','past-capture');
+                UPDATE daily_new_size SET total=2,ready=2 WHERE day='today';
+                UPDATE daily_new_size SET total=0,ready=0 WHERE day='past';
+                UPDATE daily_clock SET tactics=21;
+                UPDATE study_order_state SET revision=9;
+            """)
+        result = host.compare_database(before, after, 69)
+        self.assertEqual(result["retained_study_attempt"], 9)
+
+        mutations = (
+            ("DELETE FROM daily_new WHERE card_id='charged-game'", "Retained rows differ in daily_new"),
+            ("DELETE FROM daily_new WHERE card_id='learned-game'", "Retained rows differ in daily_new"),
+            ("DELETE FROM daily_new WHERE card_id='ordinary'", "Retained rows differ in daily_new"),
+            ("UPDATE daily_new_size SET ready=1 WHERE day='past'", "Retained rows differ in daily_new_size"),
+            ("UPDATE study_order_state SET revision=8", "Retained rows differ in study_order_state"),
+            ("UPDATE daily_clock SET tactics=22", "Retained rows differ in daily_clock"),
+            ("UPDATE daily_clock SET personal_tactics=1", "Invalid initial personal_tactics"),
+            ("UPDATE study_order_entry SET affects_kind_order=0 WHERE card='capture'",
+             "Invalid initial affects_kind_order"),
+            ("UPDATE learning SET due_at=0", "Retained rows differ in learning"),
+            ("DELETE FROM tactic_capture_receipts", "Retained rows differ in tactic_capture_receipts"),
+            ("UPDATE daily_day SET tactic_charged=0", "Retained rows differ in daily_day"),
+        )
+        for idx, (change, guard) in enumerate(mutations):
+            with self.subTest(change=change):
+                broken = self.workspace / f"broken-{idx}.sqlite3"
+                host.sqlite_backup(after, broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute(change)
+                with self.assertRaisesRegex(ValueError, guard):
+                    host.compare_database(before, broken, 69)
+
     def test_opening_due_projection_survives_both_upgrade_paths_to_schema62(self):
         for predecessor, schema in ((60, 61), (60, 62), (61, 62)):
             with self.subTest(predecessor=predecessor, schema=schema):
