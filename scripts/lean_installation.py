@@ -830,6 +830,83 @@ def fork_followup_hold_projection(db, name, columns, prior, queue):
     return fork_retirement_projection(db, name, columns, prior, queue, "fork_combined_retired")
 
 
+PERSONAL_TACTIC_ORDER_SCHEMA = 69
+
+
+def stage_personal_tactic_order(db, schema, tables):
+    """Derive the removed introductions from the predecessor, never the trial."""
+    db.execute("CREATE TEMP TABLE unscheduled_personal_tactics(card TEXT PRIMARY KEY)")
+    if "prepared_queue" in tables:
+        if schema >= 67:
+            expected = """SELECT card_id FROM predecessor.prepared_queue
+                          WHERE tactic_source IS NOT NULL AND due_at IS NULL"""
+        else:
+            accepted = ["(c.source_game_id IS NOT NULL AND c.source_ply IS NOT NULL)"]
+            if schema >= 23:
+                accepted.extend((
+                    "c.capture_order IS NOT NULL",
+                    "EXISTS(SELECT 1 FROM predecessor.tactic_capture_receipts r WHERE r.card_id=c.id)",
+                ))
+            if schema >= 38:
+                accepted.append("EXISTS(SELECT 1 FROM predecessor.captured_tactic_repairs r WHERE r.corrected_card=c.id)")
+            expected = f"""SELECT p.card_id FROM predecessor.prepared_queue p
+                           JOIN predecessor.cards c ON c.id=p.card_id
+                           WHERE p.kind='tactic' AND p.due_at IS NULL AND ({' OR '.join(accepted)})"""
+        db.execute(f"INSERT INTO temp.unscheduled_personal_tactics {expected}")
+
+    db.execute("""CREATE TEMP TABLE released_ordinary_slots(
+                    day TEXT, kind TEXT, generation INTEGER, total INTEGER, ready INTEGER,
+                    PRIMARY KEY(day,kind,generation))""")
+    if "daily_new_size" in tables:
+        db.execute("""INSERT INTO temp.released_ordinary_slots
+            SELECT n.day,n.kind,n.generation,count(*),sum(n.waiting=0)
+            FROM predecessor.daily_new n
+            JOIN temp.unscheduled_personal_tactics p ON p.card=n.card_id
+            WHERE n.committed=0 GROUP BY n.day,n.kind,n.generation""")
+
+    for table, column, value in (("daily_clock", "personal_tactics", 0),
+                                 ("study_order_entry", "affects_kind_order", 1)):
+        require(db.execute(f"SELECT 1 FROM main.{table} WHERE {column} IS NOT ? LIMIT 1",
+                           (value,)).fetchone() is None,
+                f"Invalid initial {column} in schema 69")
+
+
+def personal_tactic_order_projection(name, columns, prior):
+    personal = "SELECT card FROM temp.unscheduled_personal_tactics"
+    if name == "daily_new":
+        return (f"SELECT o.* FROM ({prior}) o "
+                f"WHERE NOT (o.committed=0 AND o.card_id IN ({personal}))")
+    changed = {}
+    join = ""
+    if name == "daily_clock":
+        changed = {"tactics": f"o.tactics+EXISTS({personal})"}
+    elif name == "daily_new_size":
+        join = """LEFT JOIN temp.released_ordinary_slots d
+            ON (d.day,d.kind,d.generation)=(o.day,o.kind,o.generation)"""
+        changed = {"total": "o.total-coalesce(d.total,0)", "ready": "o.ready-coalesce(d.ready,0)"}
+    elif name == "study_order_state":
+        # The tactic clock invalidates the captured or published revision
+        # first. A subsequent slot removal can invalidate the other token
+        # only if it exactly matches that newly incremented revision.
+        changed = {"revision": f"""o.revision + CASE WHEN EXISTS({personal})
+            AND (o.basis=o.revision OR o.captured_revision=o.revision) THEN 1 + CASE
+                WHEN (o.basis=o.revision+1 OR o.captured_revision=o.revision+1)
+                AND EXISTS(SELECT 1 FROM temp.released_ordinary_slots s
+                           JOIN predecessor.daily_day d ON d.day=s.day
+                           JOIN predecessor.daily_clock c ON c.current_day=d.day
+                           WHERE s.generation=CASE s.kind WHEN 'opening'
+                                 THEN d.opening_new_head ELSE d.tactic_new_head END)
+                THEN 1 ELSE 0 END
+            ELSE 0 END"""}
+    if not changed:
+        return prior
+    values = []
+    for column in columns:
+        field = changed.get(column.strip('"'), f"o.{column}")
+        values.append(f"{field} AS {column}")
+    return f"SELECT {', '.join(values)} FROM ({prior}) o {join}"
+
+
 def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
@@ -906,6 +983,9 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
             db.executemany("INSERT INTO temp.fork_combined_retired VALUES (?)", ((card,) for card in affected))
             hold_queue = ForkPayoffExpectation(
                 affected, (), expected_tactic_retirement_queue(before, retired, held=mate_audit, followup=held))
+        personal_tactic_upgrade = predecessor["schema"] < PERSONAL_TACTIC_ORDER_SCHEMA <= schema
+        if personal_tactic_upgrade:
+            stage_personal_tactic_order(db, predecessor["schema"], {name for name, in tables})
         recovery = capture_recovery_kind(predecessor["schema"], schema)
         count = 0
         for (name,) in tables:
@@ -969,6 +1049,8 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                 retained = f"SELECT {columns} FROM temp.expected_precedence_rechecks"
             if fork_followup_upgrade or precedence_upgrade:
                 retained = fork_followup_hold_projection(db, name, quoted, retained, hold_queue)
+            if personal_tactic_upgrade:
+                retained = personal_tactic_order_projection(name, quoted, retained)
             equal_rows(db, retained, new, name)
             if captures_recovered:
                 require(capture_fens is not None and recovered_capture_fens(db) == capture_fens
