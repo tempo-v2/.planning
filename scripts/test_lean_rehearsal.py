@@ -660,8 +660,9 @@ while True:
                     ('opening','opening',NULL,1,0,1000,NULL,10,22);
                 CREATE TABLE daily_clock(singleton,current_day,coverage,tactics);
                 INSERT INTO daily_clock VALUES (1,'today',15,20);
-                CREATE TABLE daily_day(day PRIMARY KEY,due_head,due_coverage,tactic_charged);
-                INSERT INTO daily_day VALUES ('today',15,15,1),('past',7,8,0);
+                CREATE TABLE daily_day(day PRIMARY KEY,due_head,due_coverage,tactic_charged,
+                    opening_new_head,tactic_new_head);
+                INSERT INTO daily_day VALUES ('today',15,15,1,10,11),('past',7,8,0,7,8);
                 CREATE TABLE study_order_state(singleton,revision,basis,captured_revision);
                 INSERT INTO study_order_state VALUES (1,7,7,8);
                 CREATE TABLE attempts(id,card_id,result);
@@ -740,6 +741,46 @@ while True:
                     db.execute(change)
                 with self.assertRaisesRegex(ValueError, f"Retained rows differ in {guard}"):
                     host.compare_database(before, broken, 70)
+
+        for schema in (68, 69):
+            with self.subTest(predecessor=schema, target=74):
+                predecessor = self.workspace / f"combined-{schema}-before.sqlite3"
+                trial = self.workspace / f"combined-{schema}-after.sqlite3"
+                host.sqlite_backup(before, predecessor)
+                host.sqlite_backup(after, trial)
+                for path in (predecessor, trial):
+                    with closing(sqlite3.connect(path)) as db, db:
+                        db.execute("ALTER TABLE study_order_state ADD authored_prefix_ready INTEGER DEFAULT 1")
+                        db.execute("CREATE TABLE study_order_entry(card TEXT)")
+                        if schema == 68:
+                            db.execute("UPDATE prepared_queue SET due_at=NULL WHERE card_id='date'")
+                with closing(sqlite3.connect(predecessor)) as db, db:
+                    db.execute(f"PRAGMA user_version={schema}")
+                with closing(sqlite3.connect(trial)) as db, db:
+                    db.execute("PRAGMA user_version=74")
+                    if schema == 68:
+                        db.execute("ALTER TABLE daily_clock ADD personal_tactics INTEGER DEFAULT 0")
+                        db.execute("ALTER TABLE study_order_entry ADD affects_kind_order INTEGER DEFAULT 1")
+                        db.execute("UPDATE daily_clock SET tactics=21,coverage=16")
+                    db.execute("UPDATE study_order_state SET revision=10,basis=NULL,captured_revision=NULL")
+                self.assertEqual(host.compare_database(predecessor, trial, 74)["retained_study_attempt"], 9)
+
+                for change, table in (
+                    ("UPDATE study_order_state SET revision=8", "study_order_state"),
+                    ("UPDATE study_order_state SET revision=9,basis=7,captured_revision=8", "study_order_state"),
+                    ("UPDATE study_order_state SET revision=11", "study_order_state"),
+                    ("UPDATE daily_clock SET coverage=15", "daily_clock"),
+                    ("UPDATE daily_day SET due_head=15,due_coverage=15 WHERE day='today'", "daily_day"),
+                    ("DELETE FROM game_puzzle_day", "game_puzzle_day"),
+                ):
+                    with self.subTest(change=change):
+                        broken = self.workspace / "combined-broken.sqlite3"
+                        broken.unlink(missing_ok=True)
+                        host.sqlite_backup(trial, broken)
+                        with closing(sqlite3.connect(broken)) as db, db:
+                            db.execute(change)
+                        with self.assertRaisesRegex(ValueError, f"Retained rows differ in {table}"):
+                            host.compare_database(predecessor, broken, 74)
 
     def test_schema74_fences_only_authored_prepared_order_tokens(self):
         cases = (
