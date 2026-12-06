@@ -379,8 +379,8 @@ one detector interface. Each keeps its own version and checkpoint, and
 existing capture work continues with its original identity. A new archive
 scan reuses the frozen ordinal cutoff, and imports enqueue both scans.
 Retain the 60-second turn, 32 MiB output, 40-finding batch, and 128
-trigger-inclusive write limits. Each qualification request selects at most
-one indexed head per finding type. The existing worker limits apply.
+trigger-inclusive write limits. Each qualification request compares at most one indexed head from each
+eligible fresh or retained work lane. The existing worker limits apply.
 Status reads retained counters without advancing jobs.
 
 The stopped schema 47 migration reconstructs missing capture FENs from
@@ -1109,8 +1109,11 @@ its recheck verdict within the existing deadline and 128-row budget. The
 predecessor verdict and score frame retain their own identities and remain
 replayable. Recheck applies the same-piece exception when proved and preserves
 other verdicts. Catalog retains prior issued content and optional feedback.
-An accepted mate and an exercise that superseded the capture retain ownership
-of the occurrence. An unsettled mate audit leaves the capture recheck pending
+An accepted learner mate retains authority for that occurrence. A newly proved
+mate in a retained recheck records that fact and withdraws active material
+through Catalog. Later material publications honor it. An exercise that
+superseded a capture keeps its ownership when the recheck finds no mate.
+An unsettled mate audit leaves the capture recheck pending
 with ordinary backoff. If the audit withdraws a capture for lack of verified
 material, a complete later recheck can establish its eligibility. A recheck
 that leaves Catalog unchanged settles without Queue admission. A permanent
