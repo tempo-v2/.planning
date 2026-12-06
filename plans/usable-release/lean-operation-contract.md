@@ -1242,3 +1242,19 @@ to resolve the address. Only opening the note reads its text. Note
 loading has one addressed optional read, and saves use one addressed note and
 receipt through the application writer with a 4 KiB text budget. Notes are
 absent from blind payloads and require no calls during Study progression.
+
+## Published opening route availability
+
+Catalog supplies published canonical routes to the bounded Games, Openings,
+Queue and Study readers. The historical original payload remains available to
+the stopped identity migration. Missing canonical context returns the consuming
+operation's unavailable result. Draft conflicts preserve saved and proposed
+moves without an optional witness. Reply context can return limited results.
+Queue marks the opening scan unavailable and can publish the separate tactic
+prefix. Study revalidates the published route for an issued opening and replays
+an accepted command before checking current content.
+
+Schema 75 replaces the published views and advances the opening and authoring
+clocks. The existing Queue trigger invalidates a current prepared or captured
+order revision. The migration preserves committed work, issued pass snapshots,
+Learning and command receipts.

@@ -910,6 +910,7 @@ def personal_tactic_order_projection(name, columns, prior):
 
 GAME_PUZZLE_RECENCY_SCHEMA = 70
 STUDY_ORDER_FENCE_SCHEMA = 74
+CANONICAL_OPENING_ROUTE_SCHEMA = 75
 
 
 def archived_game_day(display, utc, date):
@@ -1147,6 +1148,16 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                     **{column: f"CASE WHEN {fence} THEN NULL ELSE o.{column} END"
                        for column in ("basis", "captured_revision")},
                 }
+            if predecessor["schema"] < CANONICAL_OPENING_ROUTE_SCHEMA <= schema:
+                if name == "daily_clock":
+                    changes = {**changes, "openings": "o.openings+1", "authoring": "o.authoring+1"}
+                elif name == "study_order_state":
+                    revision = changes.get("revision", "o.revision")
+                    basis = changes.get("basis", "o.basis")
+                    captured = changes.get("captured_revision", "o.captured_revision")
+                    changes = {**changes, "revision":
+                               f"({revision}) + CASE WHEN ({basis})=({revision}) OR "
+                               f"({captured})=({revision}) THEN 1 ELSE 0 END"}
             if changes:
                 selectors = [f"{changes.get(column, f'o.{quoted_column}')} AS {quoted_column}"
                              for column, quoted_column in zip(column_names, quoted)]

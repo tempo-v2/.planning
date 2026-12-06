@@ -782,6 +782,43 @@ while True:
                         with self.assertRaisesRegex(ValueError, f"Retained rows differ in {table}"):
                             host.compare_database(predecessor, broken, 74)
 
+    def test_schema75_preserves_work_while_fencing_opening_readiness(self):
+        for schema, expected_basis in ((73, None), (74, 7)):
+            with self.subTest(schema=schema):
+                before = self.workspace / f"canonical-{schema}-before.sqlite3"
+                after = self.workspace / f"canonical-{schema}-after.sqlite3"
+                with closing(sqlite3.connect(before)) as db, db:
+                    db.executescript(f"""
+                        PRAGMA application_id=1414352946;
+                        PRAGMA user_version={schema};
+                        CREATE TABLE metadata(dataset TEXT);
+                        INSERT INTO metadata VALUES ('retained');
+                        CREATE TABLE study(active INTEGER);
+                        INSERT INTO study VALUES (9);
+                        CREATE TABLE opening_session_current(singleton,run);
+                        CREATE TABLE opening_session_run(id,state);
+                        CREATE TABLE cards(id,kind,answer_version);
+                        CREATE TABLE opening_next_study_day(card,version,due_at);
+                        CREATE TABLE prepared_queue(card_id,opening_due_at);
+                        CREATE TABLE daily_clock(openings, authoring, tactics);
+                        INSERT INTO daily_clock VALUES (3,4,5);
+                        CREATE TABLE study_order_state(singleton,revision,authored_prefix_ready,
+                            basis,captured_revision);
+                        INSERT INTO study_order_state VALUES (1,7,1,7,NULL);
+                        CREATE TABLE queue_issued(card_id,obligation);
+                        INSERT INTO queue_issued VALUES ('opening',11);
+                    """)
+                host.sqlite_backup(before, after)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.execute("PRAGMA user_version=75")
+                    db.execute("UPDATE daily_clock SET openings=4, authoring=5")
+                    db.execute("UPDATE study_order_state SET revision=8,basis=?", (expected_basis,))
+                self.assertEqual(host.compare_database(before, after, 75)["retained_study_attempt"], 9)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.execute("UPDATE daily_clock SET openings=3")
+                with self.assertRaisesRegex(ValueError, "Retained rows differ in daily_clock"):
+                    host.compare_database(before, after, 75)
+
     def test_schema74_fences_only_authored_prepared_order_tokens(self):
         cases = (
             (73, 1, 7, 8, (8, None, None)),
