@@ -910,6 +910,7 @@ def personal_tactic_order_projection(name, columns, prior):
 
 GAME_PUZZLE_RECENCY_SCHEMA = 70
 STUDY_ORDER_FENCE_SCHEMA = 74
+CANONICAL_OPENING_ROUTE_SCHEMA = 77
 
 
 def archived_game_day(display, utc, date):
@@ -1072,6 +1073,46 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
             recency_projection = stage_game_puzzle_recency(db)
         recovery = capture_recovery_kind(predecessor["schema"], schema)
         count = 0
+        canonical_route_upgrade = predecessor["schema"] < CANONICAL_OPENING_ROUTE_SCHEMA <= schema
+        unavailable_repertoires = "SELECT NULL AS repertoire_id WHERE 0"
+        if canonical_route_upgrade:
+            published = """
+                SELECT o.id,o.canonical_route FROM main.openings o
+                WHERE o.alias_of IS NULL AND (
+                    o.draft_payload=0
+                    OR EXISTS(SELECT 1 FROM main.opening_line_label WHERE line=o.id)
+                    OR EXISTS(SELECT 1 FROM main.opening_catalog_route_label l
+                        JOIN main.opening_catalog_publication p USING(generation) WHERE l.line=o.id)
+                )"""
+            active = """
+                SELECT o.id,o.canonical_route FROM main.opening_catalog_head h
+                JOIN main.opening_catalog_line m USING(repertoire,color,generation)
+                JOIN main.openings o ON o.id=m.line"""
+            authored = f"SELECT a.id,a.canonical_route FROM ({active}) a JOIN ({published}) p USING(id)"
+            for view, route, expected_rows in (
+                ("active_opening_routes", "route", active),
+                ("authored_openings", "route", authored),
+                ("saved_opening_versions", "route", published),
+                ("published_opening_payloads", "canonical_route", published),
+            ):
+                equal_rows(db, expected_rows, f"SELECT id,{route} FROM main.{view}", view)
+            if predecessor["schema"] >= 73:
+                for view, fields in (
+                    ("active_opening_routes", "id,repertoire_id,color,start_at"),
+                    ("authored_openings", "id,repertoire_id,name,color,start_at"),
+                    ("saved_opening_versions", "id,repertoire_id,name,color,start_at,archived"),
+                    ("published_opening_payloads", "id,repertoire_id,name,color,start_at"),
+                ):
+                    equal_rows(db, f"SELECT {fields} FROM predecessor.{view}",
+                               f"SELECT {fields} FROM main.{view}", view)
+            if predecessor["schema"] >= 18:
+                membership = "active_opening_routes" if predecessor["schema"] >= 50 else "authored_openings"
+                unavailable_repertoires = (
+                    f"SELECT DISTINCT a.repertoire_id FROM predecessor.{membership} a "
+                    "JOIN predecessor.openings o ON o.id=a.id "
+                    "WHERE o.canonical_route IS NULL OR length(CAST(o.canonical_route AS BLOB))>32768"
+                )
+        unavailable_count = f"(SELECT count(*) FROM ({unavailable_repertoires}))"
         for (name,) in tables:
             table = '"' + name.replace('"', '""') + '"'
             column_names = [col[1] for col in db.execute(f"PRAGMA predecessor.table_info({table})")]
@@ -1147,6 +1188,42 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                     **{column: f"CASE WHEN {fence} THEN NULL ELSE o.{column} END"
                        for column in ("basis", "captured_revision")},
                 }
+            if canonical_route_upgrade:
+                if name == "daily_clock":
+                    changes = {**changes, **{column: f"o.{column}+1+{unavailable_count}"
+                                             for column in ("openings", "authoring")}}
+                elif name == "study_order_state":
+                    revision = changes.get("revision", "o.revision")
+                    basis = changes.get("basis", "o.basis")
+                    captured = changes.get("captured_revision", "o.captured_revision")
+                    changes = {
+                        **changes,
+                        "basis": "NULL",
+                        "captured_revision": "NULL",
+                        "revision": f"({revision}) + "
+                                    f"CASE WHEN ({basis}) IS NOT NULL OR ({captured}) IS NOT NULL "
+                                    "THEN 1 ELSE 0 END",
+                    }
+                elif name == "opening_line_revision":
+                    retained = (
+                        f"SELECT o.repertoire, o.revision + "
+                        f"(o.repertoire IN ({unavailable_repertoires})) FROM ({retained}) o "
+                        f"UNION ALL SELECT repertoire_id, 1 FROM ({unavailable_repertoires}) missing "
+                        "WHERE NOT EXISTS (SELECT 1 FROM predecessor.opening_line_revision prior "
+                        "WHERE prior.repertoire=missing.repertoire_id)"
+                    )
+                elif name == "opening_catalog_line":
+                    unavailable_path = (
+                        "EXISTS(SELECT 1 FROM predecessor.openings p WHERE p.id=o.line "
+                        "AND (p.canonical_route IS NULL OR length(CAST(p.canonical_route AS BLOB))>32768))"
+                    )
+                    changes = {
+                        **changes,
+                        **{column: f"CASE WHEN {unavailable_path} THEN NULL ELSE o.{column} END"
+                           for column in ("drill_root", "drill_path")},
+                    }
+                elif name == "opening_study_branch_basis":
+                    changes = {**changes, "source": f"o.source+{unavailable_count}"}
             if changes:
                 selectors = [f"{changes.get(column, f'o.{quoted_column}')} AS {quoted_column}"
                              for column, quoted_column in zip(column_names, quoted)]
