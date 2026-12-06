@@ -1207,7 +1207,11 @@ move, using mover-relative winning chances with cp clamped to ±1,000 and
 forced mate mapped to 0 or 100. A slower mate for the same winning side
 does not receive a blunder marker merely for being slower. Only-move
 and sacrifice labels describe the shown move and cannot change
-published answer policy.
+published answer policy. A sacrifice proof requires a best or equivalent
+defense that accepts the material offered by the shown move. The defense
+must capture the moved piece or use a newly opened attack on a different
+friendly piece. A pre-existing attack on an unrelated piece supplies no
+proof.
 
 The host batch reads bounded normalized moves through the owning Catalog
 and full-line interfaces. It does not participate in publication or
