@@ -1095,11 +1095,13 @@ mate takes precedence. In other positions the ordinary rule applies.
 
 Catalog publishes the accepted roots as one versioned single-move exercise.
 The preferred root supplies the displayed solution and optional comparison.
+The tactic writer records the prepared answer set with the committed evidence,
+so a retained mate audit can use it without rerunning capture proof.
 Study grades any member of the issued set as correct and reveals the valid
 moves only after an answer. A later publication cannot change the issued set,
 a grade or an accepted receipt.
 
-The schema-71 migration seeds one finite recheck of committed capture findings.
+The schema-72 migration seeds one finite recheck of committed capture findings.
 The tactic worker reuses a complete saved score frame for its exact occurrence,
 or obtains a new all-root frame through ordinary engine admission. Each turn
 loads one addressed finding, applies at most one Catalog revision and commits
