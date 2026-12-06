@@ -1106,7 +1106,7 @@ while True:
     def test_registration_boot_properties_and_launchd_override(self):
         database = str(self.installation.database)
         stockfish = self.workspace / "stockfish"
-        stockfish.touch()
+        stockfish.touch(mode=0o700)
         args = {
             host.SERVER: [str(self.old / "bin/tempo"), "serve", database, str(host.PORT)],
             host.TACTICS: ["/usr/bin/nice", "-n", "10", str(self.old / "bin/tempo-tactic-worker"),
@@ -1121,6 +1121,10 @@ while True:
             self.installation.registration(label).write_bytes(plistlib.dumps(spec))
         with patch.object(host, "command", return_value=SimpleNamespace(stdout="")) as command:
             self.assertEqual(host.registrations(self.installation, self.old).keys(), args.keys())
+            stockfish.chmod(0o600)
+            with self.assertRaisesRegex(ValueError, "Stockfish executable is unavailable"):
+                host.registrations(self.installation, self.old)
+            stockfish.chmod(0o700)
             command.return_value.stdout = f'"{host.TACTICS}" => disabled\n'
             with self.assertRaisesRegex(ValueError, "Launchd has disabled"):
                 host.registrations(self.installation, self.old)

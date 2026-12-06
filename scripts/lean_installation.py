@@ -1533,7 +1533,8 @@ def registrations(installation, release):
         if label == SERVER:
             expected = [path, "serve", database, str(PORT)]
         elif label == TACTICS:
-            require(len(args) == 7 and Path(args[6]).is_file() and Path(args[6]).is_absolute(),
+            require(len(args) == 7 and Path(args[6]).is_absolute()
+                    and Path(args[6]).is_file() and os.access(args[6], os.X_OK),
                     "The registered Stockfish executable is unavailable")
             expected = ["/usr/bin/nice", "-n", "10", path, "watch", database, args[6]]
         else:
