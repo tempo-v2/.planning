@@ -91,6 +91,14 @@ with issuance. A rolled-back selection saves none of these effects. A grouped op
 exercise resume, receipt replay and pending work leave the balance alone.
 Again saves only its addressed obligation.
 
+A grouped opening pass excludes work at earlier ordinals of its own published
+order. That work has already been offered by the time the pass reaches the
+head. Current Learning facts still determine prerequisites. If addressed
+validation rejects the first member of a published pass, roll back issuance
+and commit a dirty marker for that exact head and cursor. Reply Preparing
+while the required worker rebuilds. The schema 74 upgrade fences prior
+prepared orders while retaining issued passes and accepted effects.
+
 A membership change, including replacement of a pending obligation for the
 same card or a change in lane readiness, applies a proved addressed update or
 invalidates the order
