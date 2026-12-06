@@ -1256,8 +1256,8 @@ an accepted command before checking current content.
 
 Schema 76 replaces the published views and advances the opening and authoring
 clocks. It invalidates the prepared and captured order identities. It advances
-the Catalog line revision of each repertoire with an active missing canonical
-route, fencing older Games, Patterns, variant Coverage and Study branch
+the Catalog line revision of each repertoire with an active missing or over-budget
+canonical route, fencing older Games, Patterns, variant Coverage and Study branch
 evidence. It preserves committed work, issued snapshots, Learning and receipts.
 An exact accepted route-edit retry returns its retained receipt before checking
 whether its canonical route is still available.
@@ -1270,8 +1270,14 @@ has no available moves. A still-published line with missing or over-budget
 canonical context yields unavailable preparation or availability, leaving
 focus status and Stop usable.
 
+Catalog stores a NULL indexed root and path for a route with no canonical payload
+within 32 KiB. Schema 76 repairs that derived membership across current and
+staged generations without changing route payloads, identity or line visibility.
 Indexed browse and Drill paths, including the selected line and its cursor
-check, require an available canonical route. A route
+check, seek available roots directly. Focus availability finds incomplete
+repertoires by the same indexed membership. Queue's exact lead-in witness
+checks at most 128 matching paths and one lookahead, returning unavailable
+when the bound prevents a complete decision. A route
 edit reads at most 32 KiB of its addressed saved route. Repertoire replacement
 planning reads at most 4 MiB of saved route text across its bounded scope. It
 checks each payload against the remaining allowance before materializing it.

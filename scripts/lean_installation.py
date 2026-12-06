@@ -1096,8 +1096,6 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                 ("published_opening_payloads", "canonical_route", published),
             ):
                 equal_rows(db, expected_rows, f"SELECT id,{route} FROM main.{view}", view)
-            equal_rows(db, "SELECT id FROM main.openings WHERE canonical_route IS NOT NULL",
-                       "SELECT id FROM main.opening_available_paths", "opening_available_paths")
             if predecessor["schema"] >= 73:
                 for view, fields in (
                     ("active_opening_routes", "id,repertoire_id,color,start_at"),
@@ -1111,7 +1109,8 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                 membership = "active_opening_routes" if predecessor["schema"] >= 50 else "authored_openings"
                 unavailable_repertoires = (
                     f"SELECT DISTINCT a.repertoire_id FROM predecessor.{membership} a "
-                    "JOIN predecessor.openings o ON o.id=a.id WHERE o.canonical_route IS NULL"
+                    "JOIN predecessor.openings o ON o.id=a.id "
+                    "WHERE o.canonical_route IS NULL OR length(CAST(o.canonical_route AS BLOB))>32768"
                 )
         unavailable_count = f"(SELECT count(*) FROM ({unavailable_repertoires}))"
         for (name,) in tables:
@@ -1213,6 +1212,16 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                         "WHERE NOT EXISTS (SELECT 1 FROM predecessor.opening_line_revision prior "
                         "WHERE prior.repertoire=missing.repertoire_id)"
                     )
+                elif name == "opening_catalog_line":
+                    unavailable_path = (
+                        "EXISTS(SELECT 1 FROM predecessor.openings p WHERE p.id=o.line "
+                        "AND (p.canonical_route IS NULL OR length(CAST(p.canonical_route AS BLOB))>32768))"
+                    )
+                    changes = {
+                        **changes,
+                        **{column: f"CASE WHEN {unavailable_path} THEN NULL ELSE o.{column} END"
+                           for column in ("drill_root", "drill_path")},
+                    }
                 elif name == "opening_study_branch_basis":
                     changes = {**changes, "source": f"o.source+{unavailable_count}"}
             if changes:

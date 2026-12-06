@@ -812,14 +812,16 @@ while True:
                         INSERT INTO study_order_state VALUES (1,7,1,7,NULL);
                         CREATE TABLE openings(id,repertoire_id,route,canonical_route,alias_of,draft_payload);
                         INSERT INTO openings VALUES (1,'existing','original',NULL,NULL,0),
-                            (2,'first-revision','original',NULL,NULL,0),
+                            (2,'first-revision','original',printf('%32769s',' '),NULL,0),
                             (3,'healthy','original','canonical',NULL,0);
                         CREATE TABLE opening_catalog_head(repertoire,color,generation);
                         INSERT INTO opening_catalog_head VALUES ('existing','white',1),
                             ('first-revision','white',2),('healthy','white',3);
-                        CREATE TABLE opening_catalog_line(repertoire,color,generation,line);
-                        INSERT INTO opening_catalog_line VALUES ('existing','white',1,1),
-                            ('first-revision','white',2,2),('healthy','white',3,3);
+                        CREATE TABLE opening_catalog_line(repertoire,color,generation,line,drill_root,drill_path);
+                        INSERT INTO opening_catalog_line VALUES ('existing','white',1,1,'start','null-route'),
+                            ('first-revision','white',2,2,'start','oversized-route'),
+                            ('healthy','white',3,3,'start','canonical-route'),
+                            ('first-revision','white',4,2,'start','staged-oversized-route');
                         CREATE TABLE opening_line_label(line);
                         CREATE TABLE opening_catalog_route_label(line,generation);
                         CREATE TABLE opening_catalog_publication(generation);
@@ -859,8 +861,7 @@ while True:
                         CREATE VIEW active_opening_routes AS SELECT id,repertoire_id,canonical_route AS route,
                             'white' AS color,'Saved line' AS name,2 AS start_at,0 AS archived
                             FROM openings;
-                        CREATE VIEW opening_available_paths AS
-                            SELECT id FROM openings WHERE canonical_route IS NOT NULL;
+                        UPDATE opening_catalog_line SET drill_root=NULL,drill_path=NULL WHERE line IN (1,2);
                     """)
                     db.execute("UPDATE daily_clock SET openings=6, authoring=7")
                     db.execute("UPDATE opening_line_revision SET revision=11 WHERE repertoire='existing'")
@@ -868,6 +869,12 @@ while True:
                     db.execute("UPDATE opening_study_branch_basis SET source=22")
                     db.execute("UPDATE study_order_state SET revision=8,basis=NULL")
                 self.assertEqual(host.compare_database(before, after, 76)["retained_study_attempt"], 9)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.execute("UPDATE opening_catalog_line SET drill_root='start' WHERE generation=4")
+                with self.assertRaisesRegex(ValueError, "Retained rows differ in opening_catalog_line"):
+                    host.compare_database(before, after, 76)
+                with closing(sqlite3.connect(after)) as db, db:
+                    db.execute("UPDATE opening_catalog_line SET drill_root=NULL WHERE generation=4")
                 if schema == 75:
                     with closing(sqlite3.connect(after)) as db, db:
                         db.execute("UPDATE queue_issued SET opening_focus=NULL")
