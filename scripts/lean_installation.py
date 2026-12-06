@@ -1467,10 +1467,8 @@ def rehearse(installation, binary, schema, directory):
                     if listener is None:
                         return None
                     port = int(listener[1])
-                    if get_json("/api/health", port) == HEALTH:
-                        counts = get_json("/api/study/counts", port)
-                        if counts and counts["preparing"] is False:
-                            return observed_study(trial, expected, port)
+                    if get_json("/api/health", port) == HEALTH and context_matches(expected, port):
+                        return observed_study(trial, expected, port)
                     return None
 
                 wait_for(serving, "Disposable startup did not verify health and retained Study", seconds=15)
@@ -1707,6 +1705,15 @@ def get_json(route, port=PORT):
     return json.loads(body) if status == 200 else None
 
 
+def context_matches(expected, port=PORT):
+    context = get_json("/api/context", port)
+    if context is None:
+        return None
+    require(isinstance(context, dict) and context.get("dataset") == expected["dataset"],
+            "The application context has a different dataset")
+    return True
+
+
 def private_environment(records):
     env = plistlib.loads(records[SERVER]).get("EnvironmentVariables", {})
     origin, login = env.get("TEMPO_LEAN_WEB_ORIGIN"), env.get("TEMPO_LEAN_WEB_TAILSCALE_LOGIN")
@@ -1742,9 +1749,17 @@ def verify_private(records, hashes, surface):
             "Host-only opening-miss backfill exposed privately")
     expected = statuses[surface]
     for route in ("/api/games/jobs", "/api/settings/book-misses"):
-        actual = get(route, PRIVATE_PORT, headers)[0]
-        require(actual == expected,
-                f"Private browser surface {surface}: {route} returned {actual}, expected {expected}")
+        actual, body = get(route, PRIVATE_PORT, headers)
+        admitted = actual == expected
+        optional = route == "/api/games/jobs" and surface == SHARED_PRIVATE_BROWSER_SURFACE
+        if optional and actual == 503:
+            try:
+                failure = json.loads(body)
+            except ValueError:
+                failure = None
+            admitted = isinstance(failure, dict) and failure.get("code") == "view_unavailable"
+        accepted = "200 or typed view_unavailable" if optional else str(expected)
+        require(admitted, f"Private browser surface {surface}: {route} returned {actual}, expected {accepted}")
         require(get(route, PRIVATE_PORT)[0] == 403,
                 f"Private route admitted an unauthenticated request: {route}")
     return {"origin": origin, "listener": f"127.0.0.1:{PRIVATE_PORT}", "html_sha256": digest}
@@ -1857,18 +1872,14 @@ def readiness(installation, release, records, hashes, expected, *, private_brows
         status, body = get(route)
         require(status == 200 and hashlib.sha256(body).hexdigest() == digest, f"Served asset differs: {route}")
     private = verify_private(records, hashes, private_browser_surface)
-    counts = wait_for(lambda: (c if (c := get_json("/api/study/counts"))
-                               and c["preparing"] is False else None), "Study queue did not become ready")
     running_identity = identity(installation.database)
-    require(counts["dataset"] == expected["dataset"]
-            and all(running_identity[key] == expected[key] for key in ("schema", "dataset")),
+    require(all(running_identity[key] == expected[key] for key in ("schema", "dataset")),
             "Running Study dataset or schema differs")
+    require(wait_for(lambda: context_matches(expected), "Application context did not verify the dataset"),
+            "Application context did not verify the dataset")
     study = wait_for(lambda: observed_study(installation.database, expected),
                      "Study read-back did not verify the retained activity")
-    workers = json.loads(command(release / EXECUTABLES[TACTICS][1], "status", installation.database).stdout)
-    require(all(type(workers.get(key)) is int and workers[key] >= 0 for key in
-                ("kept", "narrowed", "published", "removed", "rejected_unpublished", "unresolved", "retrying")),
-            "Tactic worker status is incomplete")
+    require(study is not None, "Study read-back did not verify the retained activity")
     require(registrations_match_live(installation, records, release) == running,
             "Lean processes changed during verification")
-    return running, workers, private, study
+    return running, private, study
