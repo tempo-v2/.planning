@@ -52,8 +52,9 @@ Missing, invalid and future days are ineligible. Capture, ordinary tactics,
 active attempts, accepted retry obligations and direct puzzle-library access
 keep their own eligibility. The filter writes no Learning or attempt history.
 
-Games supplies the date fact. Catalog publishes it for the addressed game
-puzzle, and Store keeps the Queue projection current. Queue uses only the
+Games supplies the date fact when Catalog publishes or republishes the
+addressed game puzzle, and Store projects that publication for Queue. Archive
+acceptance can enrich a game without synchronously rewriting its puzzles. Queue uses only the
 projected date and Study day for the window. A changed date invalidates
 affected unissued order and scheduled-review preparations. A new Study day
 rebuilds the window with the normal day rollover. Daily Next resumes active
