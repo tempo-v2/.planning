@@ -81,8 +81,9 @@ run `python3 -B PATH_TO_PLANNING/scripts/manage_lean.py finalize-cutover` from
 the checkout containing this command. The command takes the managed
 installation lock and reads the current published selection from Planning
 main. It requires the same still-selected candidate on Tempo main, the sealed
-package, the qualification from the Planning revision that published it, and
-the stopped predecessor database, receipt and registrations. It verifies the
+package, the qualification from the Planning revision identified by the
+published proof's log digest, and the stopped predecessor database, receipt
+and registrations. It verifies the
 running candidate and retained Study activity through the normal activation
 readback. The operation writes only the installed receipt and cutover journal.
 It records the receipt first and can finish the journal on retry if

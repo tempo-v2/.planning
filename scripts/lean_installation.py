@@ -1748,17 +1748,17 @@ def verify_private(records, hashes, surface):
     require(get("/api/openings/book-backfill", PRIVATE_PORT, headers)[0] == 404,
             "Host-only opening-miss backfill exposed privately")
     expected = statuses[surface]
+    shared = surface == SHARED_PRIVATE_BROWSER_SURFACE
     for route in ("/api/games/jobs", "/api/settings/book-misses"):
         actual, body = get(route, PRIVATE_PORT, headers)
         admitted = actual == expected
-        optional = route == "/api/games/jobs" and surface == SHARED_PRIVATE_BROWSER_SURFACE
-        if optional and actual == 503:
+        if shared and actual == 503:
             try:
                 failure = json.loads(body)
             except ValueError:
                 failure = None
             admitted = isinstance(failure, dict) and failure.get("code") == "view_unavailable"
-        accepted = "200 or typed view_unavailable" if optional else str(expected)
+        accepted = "200 or typed view_unavailable" if shared else str(expected)
         require(admitted, f"Private browser surface {surface}: {route} returned {actual}, expected {accepted}")
         require(get(route, PRIVATE_PORT)[0] == 403,
                 f"Private route admitted an unauthenticated request: {route}")

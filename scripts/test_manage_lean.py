@@ -764,6 +764,8 @@ while True:
             for surface, answers, error in (
                 (self.candidate.private_browser_surface, shared, None),
                 (self.candidate.private_browser_surface, {**shared, (jobs, True): unavailable}, None),
+                (self.candidate.private_browser_surface, {**shared, (settings, True): unavailable}, None),
+                (self.candidate.private_browser_surface, {**shared, (settings, False): unavailable}, "unauthenticated"),
                 (self.candidate.private_browser_surface, {**shared, (jobs, True): (503, b'bad')}, "expected 200"),
                 (self.candidate.private_browser_surface, {**shared, (jobs, True): 503}, "expected 200"),
                 (self.previous.private_browser_surface, {**legacy, (jobs, True): unavailable}, "expected 404"),
@@ -834,13 +836,19 @@ while True:
         host.command(*git, "add", ".")
         host.command(*git, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
                      "-c", "commit.gpgsign=false", "commit", "-m", "Publish original qualification")
+        original = host.command(*git, "rev-parse", "HEAD").stdout.strip()
+        host.write_json(manifest, {**json.loads(manifest.read_bytes()), "unrelated": "later published note"})
+        (scripts / "manage_lean.py").write_text("# Later managed script")
+        host.command(*git, "add", ".")
+        host.command(*git, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                     "-c", "commit.gpgsign=false", "commit", "-m", "Publish unrelated Planning metadata")
         revision = host.command(*git, "rev-parse", "HEAD").stdout.strip()
         with patch.object(manage, "MANIFEST", manifest):
             with self.assertRaisesRegex(ValueError, "current gate"):
                 manage.verify_qualification(candidate, release)
             result = manage.verify_recovery_qualification((revision, manifest.read_bytes()), manage.Release.candidate(candidate),
                                                           self.installation.receipt, release)
-            self.assertEqual(result, revision)
+            self.assertEqual(result, original)
             (release / "qualification.log").write_bytes(log + b"changed")
             with self.assertRaisesRegex(ValueError, "Qualification log differs"):
                 manage.verify_recovery_qualification((revision, manifest.read_bytes()), manage.Release.candidate(candidate),
@@ -868,7 +876,7 @@ while True:
         predecessor_receipt = dict(
             self.receipt, service=host.SERVER, database=str(database), artifact_hashes=hashes,
             binary_sha256=hashes["bin/tempo"], assets=predecessor.entries(),
-            private_web={"origin": origin, "html_sha256": hashes["ui/dist/private.html"]},
+            private_web={"origin": origin, "listener": "fixture", "html_sha256": hashes["ui/dist/private.html"]},
             preservation={"predecessor_rows": 123}, tactic_worker={
                 "release": predecessor.commit, "binary_sha256": hashes["bin/tempo-tactic-worker"],
                 "activation_counts": {"unresolved": 123},
@@ -889,7 +897,9 @@ while True:
         selected = {"commit": candidate.commit, "reviewed_tree": candidate.tree, "artifacts": hashes,
                     "core_version": candidate.core, "inputs": candidate.inputs, "sqlite_schema": candidate.schema,
                     "private_browser_surface": candidate.private_browser_surface}
-        publication = ("a" * 40, json.dumps({"candidate": selected}).encode())
+        installed = {**predecessor_receipt, "sqlite_schema": predecessor.schema,
+                     "private_browser_surface": predecessor.private_browser_surface}
+        publication = ("a" * 40, json.dumps({"profile": "lean", "installed": installed, "candidate": selected}).encode())
         stack.enter_context(redirect_stdout(io.StringIO()))
         stack.enter_context(patch.object(manage, "published_planning", return_value=publication))
         stack.enter_context(patch.object(manage.Release, "installed", return_value=predecessor))
@@ -906,7 +916,8 @@ while True:
                     return 403, b""
                 return {
                     "/": (200, private), "/api/openings/book-backfill": (404, b""),
-                    "/api/games/jobs": (503, b'{"code":"view_unavailable"}'), "/api/settings/book-misses": (200, b"{}"),
+                    "/api/games/jobs": (503, b'{"code":"view_unavailable"}'),
+                    "/api/settings/book-misses": (503, b'{"code":"view_unavailable"}'),
                 }[route]
             if route in ("/", "/assets/app.js", "/assets/app.css"):
                 return 200, b"artifact"

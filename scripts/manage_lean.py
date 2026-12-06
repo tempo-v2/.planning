@@ -533,15 +533,19 @@ def verify_recovery_qualification(publication, candidate, backup_receipt, releas
     revision, manifest = publication
     relative = MANIFEST.relative_to(planning)
     git = ("git", "--no-replace-objects", "-C", planning)
-    gate = host.command(*git, "log", "-1", "--format=%H", revision, "--", relative).stdout.strip()
+    selected = json.loads(manifest)["candidate"]
+    log_digest = selected["qualification"]["log_sha256"]
+    require(re.fullmatch(r"[0-9a-f]{64}", log_digest), "The selected qualification has an invalid log digest")
+    gate = host.command(*git, "log", "-1", "--format=%H", "-S", log_digest, revision, "--", relative).stdout.strip()
     require(re.fullmatch(r"[0-9a-f]{40}", gate), "The published candidate qualification revision is missing")
-    require(host.command(*git, "show", f"{gate}:{relative}").stdout.encode() == manifest,
-            "The published candidate qualification revision has a different manifest")
+    original = host.command(*git, "show", f"{gate}:{relative}").stdout.encode()
+    require(json.loads(original)["candidate"] == selected,
+            "The published candidate qualification revision has a different candidate")
     with TemporaryDirectory(prefix="tl-qualification-") as work:
         root = Path(work)
         path = root / relative
         path.parent.mkdir(parents=True)
-        path.write_bytes(manifest)
+        path.write_bytes(original)
         scripts = root / "scripts"
         scripts.mkdir()
         for name in QUALIFICATION_SCRIPTS:
@@ -565,7 +569,8 @@ def finalize_cutover(installation):
             "The managed journal does not identify a verifiable candidate activation")
     publication = published_planning(recovery=True)
     manifest = json.loads(publication[1])
-    require(isinstance(manifest["candidate"], dict), "Planning has no pending Lean candidate")
+    require(manifest["profile"] == "lean" and isinstance(manifest["candidate"], dict),
+            "Planning has no pending Lean candidate")
     installed, candidate = Release.installed(manifest), Release.candidate(manifest["candidate"])
     require(entry["predecessor"] == installed.commit and entry["candidate"] == candidate.commit
             and candidate.schema > installed.schema,
@@ -581,6 +586,7 @@ def finalize_cutover(installation):
     predecessor = json.loads(predecessor_bytes)
     require(predecessor["service"] == host.SERVER and predecessor["database"] == str(installation.database),
             "Stopped receipt does not identify the managed Lean installation")
+    verify_installed_identity(manifest["installed"], predecessor)
     installed.verify_receipt(predecessor)
     installed.verify(installation)
     release = installation.release(candidate.commit)
