@@ -290,7 +290,7 @@ while True:
                          else {"return_value": self.study_readback})
                 self.mocks(stack, rehearsal_backup={}, sqlite_backup={}, enable_wal={}, migrate={},
                            identity={"return_value": self.identity}, compare_database={"return_value": {}},
-                           get_json={"side_effect": [host.HEALTH, {"preparing": False}]},
+                           get_json={"side_effect": [host.HEALTH, {"dataset": "retained"}]},
                            observed_study=study)
                 if exception:
                     with self.assertRaisesRegex(exception, message):
@@ -314,7 +314,7 @@ while True:
             sqlite_backup={}, compare_database={"return_value": {"predecessor_rows": 24}},
             backup_uploads={"return_value": None}, upload_inventory={"return_value": None},
             migrate={}, restore={}, stop={}, boot={},
-            readiness={"return_value": (self.running, {"unresolved": 0}, {}, self.study_readback)},
+            readiness={"return_value": (self.running, {}, self.study_readback)},
         )
 
     def start_mocks(self, stack, candidate=None):
@@ -326,7 +326,7 @@ while True:
                           registrations_match_live={"return_value": self.running},
                           verify_registered_profile={}, identity={"return_value": self.identity},
                           stop={}, boot={}, migrate={},
-                          readiness={"return_value": (self.running, {}, {}, self.study_readback)})
+                          readiness={"return_value": (self.running, {}, self.study_readback)})
 
     def cutover(self):
         manage.cutover(self.installation, self.receipt, self.previous, self.candidate,
@@ -530,7 +530,7 @@ while True:
                 mocked["command"].return_value = SimpleNamespace(stdout='{"complete":true}')
                 mocked["registrations_match_live"].return_value = remaining
                 mocked["identity"].side_effect = [self.identity, retained]
-                mocked["readiness"].return_value = (self.running, {}, {}, {"observed_active_attempt": None})
+                mocked["readiness"].return_value = (self.running, {}, {"observed_active_attempt": None})
                 manage.repair_captured_puzzles(self.installation, manifest)
                 self.assertEqual([entry[0] for entry in workflow.mock_calls],
                                  ["command", "stop", "boot", "readiness"])
@@ -740,11 +740,11 @@ while True:
                     ("X-Forwarded-Proto", "https"), ("Tailscale-User-Login", owner),
                 ))
                 reads.append((self.path, admitted))
-                status = self.server.routes.get((self.path, admitted), 404 if admitted else 403)
+                answer = self.server.routes.get((self.path, admitted), 404 if admitted else 403)
+                status, body = answer if isinstance(answer, tuple) else (answer, b"{}")
                 self.send_response(status)
                 self.end_headers()
-                if status == 200:
-                    self.wfile.write(html if self.path == "/" else b"{}")
+                self.wfile.write(html if self.path == "/" and status == 200 else body)
 
         with HTTPServer(("127.0.0.1", 0), PrivateBrowserHandler) as server, ExitStack() as stack:
             thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
@@ -755,16 +755,20 @@ while True:
             stack.enter_context(patch.object(host, "wait_for", side_effect=lambda probe, _: probe()))
             self.mocks(stack, registrations_match_live={"return_value": self.running},
                        listener_pids={"return_value": {self.running[host.SERVER]}},
-                       get_json={"side_effect": (host.HEALTH, {"preparing": False, "dataset": "retained"})},
-                       verify_runtime_locks={}, identity={"return_value": self.identity},
+                       get_json={}, verify_runtime_locks={}, identity={"return_value": self.identity},
                        observed_study={"return_value": self.study_readback},
-                       command={"return_value": SimpleNamespace(stdout=json.dumps(dict.fromkeys(
-                           ("kept", "narrowed", "published", "removed", "rejected_unpublished",
-                            "unresolved", "retrying"), 0)))})
+                       command={"side_effect": AssertionError("Optional tactic report was read")})
             legacy = {("/", True): 200}
             shared = {**legacy, (jobs, True): 200, (settings, True): 200}
+            unavailable = (503, b'{"code":"view_unavailable","error":"read capacity exhausted"}')
             for surface, answers, error in (
                 (self.candidate.private_browser_surface, shared, None),
+                (self.candidate.private_browser_surface, {**shared, (jobs, True): unavailable}, None),
+                (self.candidate.private_browser_surface, {**shared, (settings, True): unavailable}, None),
+                (self.candidate.private_browser_surface, {**shared, (settings, False): unavailable}, "unauthenticated"),
+                (self.candidate.private_browser_surface, {**shared, (jobs, True): (503, b'bad')}, "expected 200"),
+                (self.candidate.private_browser_surface, {**shared, (jobs, True): 503}, "expected 200"),
+                (self.previous.private_browser_surface, {**legacy, (jobs, True): unavailable}, "expected 404"),
                 (self.previous.private_browser_surface, legacy, None),
                 (self.candidate.private_browser_surface, legacy, "expected 200"),
                 (self.previous.private_browser_surface, shared, "expected 404"),
@@ -775,18 +779,215 @@ while True:
                 with self.subTest(surface=surface, error=error):
                     reads.clear()
                     server.routes = answers
-                    host.get_json.side_effect = (host.HEALTH, {"preparing": False, "dataset": "retained"})
+                    def required_read(route, port=host.PORT):
+                        return {
+                            "/api/health": host.HEALTH,
+                            "/api/context": {"dataset": "retained"},
+                        }[route]
+
+                    host.get_json.side_effect = required_read
                     args = (self.installation, self.old, records, hashes, self.identity)
                     if error:
                         with self.assertRaisesRegex(ValueError, error):
                             host.readiness(*args, private_browser_surface=surface)
                     else:
-                        _, _, private, _ = host.readiness(*args, private_browser_surface=surface)
+                        _, private, _ = host.readiness(*args, private_browser_surface=surface)
                         self.assertEqual(private["origin"], origin)
                         self.assertEqual(reads, [
                             ("/", True), ("/", False), (backfill, True),
                             (jobs, True), (jobs, False), (settings, True), (settings, False),
                         ])
+
+    def test_recovery_verifies_the_original_published_qualification_scripts(self):
+        source, commit, tree = self.reviewed_source()
+        with patch.object(manage, "remote_main", return_value=commit), \
+             patch.object(manage, "build", side_effect=self.fixture_build), redirect_stdout(io.StringIO()):
+            manage.stage(self.installation, source, commit, tree, self.workspace)
+        seal = manage.read_stage_seal(self.installation, commit, tree)
+        candidate = {**seal, "sqlite_schema": 29, "predecessor": self.previous.commit,
+                     "private_browser_surface": host.SHARED_PRIVATE_BROWSER_SURFACE}
+        record = {"private_browser_surface": host.SHARED_PRIVATE_BROWSER_SURFACE,
+                  "commit": self.previous.commit, "sqlite_schema": 28, "binary_sha256": "predecessor",
+                  "assets": {}, "board_audio_assets": {}, "artifact_hashes": {},
+                  "private_web": {"listener": "fixture", "html_sha256": "fixture"},
+                  "tactic_worker": {"release": self.previous.commit, "binary_sha256": "fixture"},
+                  "daily_queue_worker": {"release": self.previous.commit, "binary_sha256": "fixture"}}
+        host.write_json(self.installation.receipt, {**record, "schema": 28})
+        scripts = source / "scripts"
+        scripts.mkdir()
+        proof = manage.qualification_identity(candidate)
+        for name in manage.QUALIFICATION_SCRIPTS:
+            data = (Path(manage.__file__).parent / name).read_bytes()
+            if name != "check_lean_release.py":
+                data += b"\n# Earlier published qualification source\n"
+            (scripts / name).write_bytes(data)
+            proof["planning_scripts"][name] = hashlib.sha256(data).hexdigest()
+        preservation = {"predecessor_tables": 1, "predecessor_rows": 2}
+        log = json.dumps({"commit": commit, "reviewed_tree": tree, "schema": 29,
+                          "preservation": preservation}).encode() + b"\n" + manage.QUALIFICATION_MARKER + b"\n"
+        candidate["qualification"] = {"identity": proof, "verification": "local", "scope": manage.QUALIFICATION_SCOPE,
+                                      "preservation": preservation, "log_sha256": hashlib.sha256(log).hexdigest()}
+        release = self.installation.release(commit)
+        host.write_json(release / "qualification.json", candidate["qualification"])
+        (release / "qualification.log").write_bytes(log)
+        manifest = source / "plans/usable-release/current-assembly.json"
+        host.write_json(manifest, {"profile": "lean", "installed": record, "candidate": candidate})
+        git = ("git", "-C", source)
+        host.command(*git, "add", ".")
+        host.command(*git, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                     "-c", "commit.gpgsign=false", "commit", "-m", "Publish original qualification")
+        original = host.command(*git, "rev-parse", "HEAD").stdout.strip()
+        host.write_json(manifest, {**json.loads(manifest.read_bytes()), "unrelated": "later published note"})
+        (scripts / "manage_lean.py").write_text("# Later managed script")
+        host.command(*git, "add", ".")
+        host.command(*git, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                     "-c", "commit.gpgsign=false", "commit", "-m", "Publish unrelated Planning metadata")
+        revision = host.command(*git, "rev-parse", "HEAD").stdout.strip()
+        with patch.object(manage, "MANIFEST", manifest):
+            with self.assertRaisesRegex(ValueError, "current gate"):
+                manage.verify_qualification(candidate, release)
+            result = manage.verify_recovery_qualification((revision, manifest.read_bytes()), manage.Release.candidate(candidate),
+                                                          self.installation.receipt, release)
+            self.assertEqual(result, original)
+            (release / "qualification.log").write_bytes(log + b"changed")
+            with self.assertRaisesRegex(ValueError, "Qualification log differs"):
+                manage.verify_recovery_qualification((revision, manifest.read_bytes()), manage.Release.candidate(candidate),
+                                                     self.installation.receipt, release)
+
+    def recovery_fixture(self, stack):
+        database = self.study_database(schema=28, active=1)
+        directory = self.installation.state / "backups/20261206T133504.384482Z-before-managed-cutover"
+        directory.mkdir()
+        backup = directory / database.name
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("PRAGMA user_version=28")
+        host.sqlite_backup(database, backup)
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("PRAGMA user_version=29")
+            db.execute("UPDATE study SET active=2")
+
+        private = b"private"
+        hashes = {"ui/dist/private.html": hashlib.sha256(private).hexdigest(),
+                  **{name: hashlib.sha256(b"artifact").hexdigest() for name in self.hashes}}
+        hashes["bin/tempo-tactic-worker"] = hashlib.sha256(b"tactic binary").hexdigest()
+        predecessor = replace(self.previous, hashes=hashes)
+        candidate = replace(self.candidate, hashes=hashes)
+        origin = "https://study.example"
+        predecessor_receipt = dict(
+            self.receipt, service=host.SERVER, database=str(database), artifact_hashes=hashes,
+            binary_sha256=hashes["bin/tempo"], assets=predecessor.entries(),
+            private_web={"origin": origin, "listener": "fixture", "html_sha256": hashes["ui/dist/private.html"]},
+            preservation={"predecessor_rows": 123}, tactic_worker={
+                "release": predecessor.commit, "binary_sha256": hashes["bin/tempo-tactic-worker"],
+                "activation_counts": {"unresolved": 123},
+            }, daily_queue_worker={"release": predecessor.commit, "binary_sha256": hashes["bin/tempo"]},
+        )
+        host.write_json(self.installation.receipt, predecessor_receipt)
+        host.write_json(directory / "installed.json", predecessor_receipt)
+        entry = {"phase": "retained_after_possible_acceptance", "backup": str(backup),
+                 "candidate": candidate.commit, "predecessor": predecessor.commit}
+        host.write_json(self.installation.journal, entry)
+        records = {label: plistlib.dumps({
+            "ProgramArguments": ["fixture"] * 7,
+            "EnvironmentVariables": {"TEMPO_LEAN_WEB_ORIGIN": origin, "TEMPO_LEAN_WEB_TAILSCALE_LOGIN": "test"},
+        }) for label in host.EXECUTABLES}
+        for label, record in records.items():
+            (directory / f"{label}.plist").write_bytes(record)
+        current = host.replacement_registrations(records, self.new)
+        selected = {"commit": candidate.commit, "reviewed_tree": candidate.tree, "artifacts": hashes,
+                    "core_version": candidate.core, "inputs": candidate.inputs, "sqlite_schema": candidate.schema,
+                    "private_browser_surface": candidate.private_browser_surface}
+        installed = {**predecessor_receipt, "sqlite_schema": predecessor.schema,
+                     "private_browser_surface": predecessor.private_browser_surface}
+        publication = ("a" * 40, json.dumps({"profile": "lean", "installed": installed, "candidate": selected}).encode())
+        stack.enter_context(redirect_stdout(io.StringIO()))
+        stack.enter_context(patch.object(manage, "published_planning", return_value=publication))
+        stack.enter_context(patch.object(manage.Release, "installed", return_value=predecessor))
+        stack.enter_context(patch.object(manage.Release, "verify"))
+        stack.enter_context(patch.object(manage, "verify_recovery_qualification", return_value="d" * 40))
+        stack.enter_context(patch.object(manage, "verify_published_candidate"))
+        stack.enter_context(patch.object(manage, "read_stage_seal", return_value=manage.stage_identity(selected)))
+        for name in ("stop", "boot", "rehearse", "migrate", "restore", "sqlite_backup", "compare_database", "command"):
+            stack.enter_context(patch.object(host, name, side_effect=AssertionError(f"Unexpected recovery call {name}")))
+
+        def get(route, port=host.PORT, headers=None):
+            if port == host.PRIVATE_PORT:
+                if headers is None:
+                    return 403, b""
+                return {
+                    "/": (200, private), "/api/openings/book-backfill": (404, b""),
+                    "/api/games/jobs": (503, b'{"code":"view_unavailable"}'),
+                    "/api/settings/book-misses": (503, b'{"code":"view_unavailable"}'),
+                }[route]
+            if route in ("/", "/assets/app.js", "/assets/app.css"):
+                return 200, b"artifact"
+            payload = {"/api/health": host.HEALTH, "/api/context": {"dataset": "retained"},
+                       "/api/study": {"dataset": "retained", "attempt": 2}}[route]
+            return 200, json.dumps(payload).encode()
+
+        self.mocks(stack, registrations={"return_value": current},
+                   registrations_match_live={"return_value": self.running},
+                   listener_pids={"return_value": {self.running[host.SERVER]}},
+                   verify_runtime_locks={}, get={"side_effect": get},
+                   wait_for={"side_effect": lambda probe, _: probe()})
+        return entry, backup, candidate
+
+    def test_recovery_requires_a_durable_advance_then_finalizes_without_restart(self):
+        with ExitStack() as stack:
+            entry, backup, candidate = self.recovery_fixture(stack)
+            original = self.installation.receipt.read_bytes()
+            with self.assertRaisesRegex(ValueError, "advanced it without a durable result"):
+                manage.finalize_cutover(self.installation)
+            self.assertEqual(self.installation.receipt.read_bytes(), original)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), entry)
+            with closing(sqlite3.connect(self.installation.database)) as db, db:
+                db.execute("UPDATE attempts SET result='accepted' WHERE id=1")
+            manage.finalize_cutover(self.installation)
+            result = json.loads(self.installation.receipt.read_bytes())
+            self.assertEqual(result["commit"], candidate.commit)
+            self.assertEqual(result["previous_database_backup"], str(backup))
+            self.assertEqual(result["study_readback"], {"retained_attempt": 1, "observed_active_attempt": 2})
+            self.assertEqual(result["cutover_recovery"], {
+                "activation_phase": entry["phase"], "qualification_revision": "d" * 40})
+            self.assertNotIn("preservation", result)
+            self.assertNotIn("activation_counts", result["tactic_worker"])
+            candidate.verify_receipt(result)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), {**entry, "phase": "verified"})
+
+    def test_recovery_retries_after_receipt_lands_before_the_journal(self):
+        with ExitStack() as stack:
+            entry, _, candidate = self.recovery_fixture(stack)
+            with closing(sqlite3.connect(self.installation.database)) as db, db:
+                db.execute("UPDATE attempts SET result='accepted' WHERE id=1")
+            write = host.write_json
+
+            def interrupt(path, value):
+                if path == self.installation.journal:
+                    raise InterruptedError("before journal publication")
+                write(path, value)
+
+            with patch.object(host, "write_json", side_effect=interrupt):
+                with self.assertRaisesRegex(InterruptedError, "before journal publication"):
+                    manage.finalize_cutover(self.installation)
+            pending = self.installation.receipt.read_bytes()
+            self.assertEqual(json.loads(pending)["commit"], candidate.commit)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), entry)
+            manage.finalize_cutover(self.installation)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), {**entry, "phase": "verified"})
+            self.assertEqual(self.installation.receipt.read_bytes(), pending)
+            with patch.object(host, "write_json") as writes:
+                manage.finalize_cutover(self.installation)
+                writes.assert_not_called()
+
+    def test_recovery_blocks_changed_required_context(self):
+        with ExitStack() as stack:
+            entry, _, _ = self.recovery_fixture(stack)
+            original = self.installation.receipt.read_bytes()
+            with patch.object(host, "get_json", side_effect=[host.HEALTH, {"dataset": "other"}]):
+                with self.assertRaisesRegex(ValueError, "application context has a different dataset"):
+                    manage.finalize_cutover(self.installation)
+            self.assertEqual(self.installation.receipt.read_bytes(), original)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), entry)
 
     def test_migration_failure_restores_the_stopped_predecessor(self):
         with ExitStack() as stack:

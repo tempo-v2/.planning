@@ -24,6 +24,7 @@ class RehearsalShutdownTest(unittest.TestCase):
             ("ordinary_stderr", None, None),
             ("no_ack", ValueError, "without acknowledging a clean stop"),
             ("no_readiness", RuntimeError, "did not verify health and retained Study"),
+            ("wrong_context", RuntimeError, "did not verify health and retained Study"),
             ("no_retained_study", RuntimeError, "did not verify health and retained Study"),
             ("early_exit", RuntimeError, "exited before readiness .*exit status 0"),
         ]
@@ -54,14 +55,18 @@ while True:
                 def api(route, _):
                     if route == "/api/health":
                         return None if case == "no_readiness" else host.HEALTH
-                    self.assertEqual(route, "/api/study/counts")
-                    return {"preparing": False}
+                    self.assertEqual(route, "/api/context")
+                    return {"dataset": "other" if case == "wrong_context" else self.identity["dataset"]}
 
                 study = None if case == "no_retained_study" else self.study_readback
                 wait_for = host.wait_for
+                def check_until(probe, message, seconds):
+                    timeout = .8 if case in ("no_readiness", "wrong_context", "no_retained_study") else seconds
+                    return wait_for(probe, message, timeout)
+
                 mocks = dict(rehearsal_backup={}, sqlite_backup={}, enable_wal={}, migrate={},
                            identity={"return_value": self.identity}, compare_database={"return_value": {}},
-                           wait_for={"side_effect": lambda probe, message, seconds: wait_for(probe, message, .8)},
+                           wait_for={"side_effect": check_until},
                            get_json={"side_effect": api}, observed_study={"return_value": study})
                 for name, options in mocks.items():
                     stack.enter_context(patch.object(host, name, **options))
