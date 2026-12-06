@@ -1089,13 +1089,13 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                 JOIN main.opening_catalog_line m USING(repertoire,color,generation)
                 JOIN main.openings o ON o.id=m.line"""
             authored = f"SELECT a.id,a.canonical_route FROM ({active}) a JOIN ({published}) p USING(id)"
-            for view, route, expected in (
+            for view, route, expected_rows in (
                 ("active_opening_routes", "route", active),
                 ("authored_openings", "route", authored),
                 ("saved_opening_versions", "route", published),
                 ("published_opening_payloads", "canonical_route", published),
             ):
-                equal_rows(db, expected, f"SELECT id,{route} FROM main.{view}", view)
+                equal_rows(db, expected_rows, f"SELECT id,{route} FROM main.{view}", view)
             equal_rows(db, "SELECT id FROM main.openings WHERE canonical_route IS NOT NULL",
                        "SELECT id FROM main.opening_available_paths", "opening_available_paths")
             if predecessor["schema"] >= 18:
