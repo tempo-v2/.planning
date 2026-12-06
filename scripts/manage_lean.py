@@ -183,9 +183,12 @@ def build(source, target, *, release):
     subprocess.run(["npm", "--prefix", "ui", "ci"], cwd=source, check=True, timeout=240)
     subprocess.run(["npm", "--prefix", "ui", "run", "build"], cwd=source, check=True, timeout=120)
     bins = ["--workspace", "--bins"] if release else ["--bin", "tempo"]
+    # A sealed optimized build can make progress slowly when the machine is busy.
+    # Development keeps its shorter invocation budget.
+    compile_timeout = 2700 if release else 600
     env = {**os.environ, "CARGO_TARGET_DIR": str(target), "CARGO_INCREMENTAL": "0"}
     subprocess.run(["cargo", "build", "--locked", "--release", *bins],
-                   cwd=source, env=env, check=True, timeout=600)
+                   cwd=source, env=env, check=True, timeout=compile_timeout)
     print(f"Build completed in {monotonic() - started:.1f}s (UI setup/build and Rust build; target {target})", file=sys.stderr)
     return target / "release"
 
