@@ -1093,6 +1093,13 @@ class GamesPayloadRehearsalTest(unittest.TestCase):
                 INSERT INTO mismatches VALUES ('game-complete',9,'position','rep','answers','e2e4',2);
                 CREATE TABLE game_upload_receipt(request TEXT PRIMARY KEY,fingerprint TEXT,job INTEGER);
                 INSERT INTO game_upload_receipt VALUES ('request','fingerprint',1);
+                CREATE TABLE fork_findings(game_id TEXT,ply INTEGER,roots TEXT,verified_move TEXT,
+                                           PRIMARY KEY(game_id,ply));
+                INSERT INTO fork_findings VALUES
+                    ('game-complete',1,'[{"piece":"knight","movement":"a1b3"},
+                                         {"piece":"rook","movement":"h1h8"}]','a1b3'),
+                    ('game-complete',3,'[{"piece":"rook","movement":"h1h8"}]','h1h8'),
+                    ('game-pending',1,'poisoned pending roots',NULL);
                 CREATE TABLE coverage_report(id TEXT PRIMARY KEY,report TEXT NOT NULL) STRICT;
                 INSERT INTO coverage_report VALUES
                     ('projected','{"reach":{"a":1.0,"b":0.5}}'),
@@ -1128,6 +1135,10 @@ class GamesPayloadRehearsalTest(unittest.TestCase):
         with closing(sqlite3.connect(self.trial)) as db, db:
             db.executescript("""
                 PRAGMA user_version=82;
+                CREATE TABLE game_fork_review(game_id TEXT,ply INTEGER,piece TEXT,movement TEXT,
+                                              PRIMARY KEY(game_id,ply));
+                INSERT INTO game_fork_review VALUES ('game-complete',1,'knight','a1b3'),
+                                                    ('game-complete',3,'rook','h1h8');
                 CREATE TABLE game_payload(id TEXT PRIMARY KEY,kind TEXT,size INTEGER,written INTEGER,state INTEGER,
                                           reap_after INTEGER,grandfathered INTEGER,output_job INTEGER,output_basis TEXT);
                 CREATE TABLE game_output_lease(job INTEGER PRIMARY KEY,kind TEXT,grandfathered INTEGER);
@@ -1169,6 +1180,25 @@ class GamesPayloadRehearsalTest(unittest.TestCase):
                     chunk = payload[offset:offset + host.GAME_PAYLOAD_CHUNK]
                     db.execute("INSERT INTO game_payload_chunk VALUES (?,?,?,?)",
                                (identity, ordinal, chunk, sha256(chunk).digest()))
+
+    def test_game_fork_review_preserves_exact_retained_membership_and_moves(self):
+        observed = host.compare_database(self.before, self.trial, host.GAME_FORK_REVIEW_SCHEMA)
+        self.assertEqual(observed["retained_game_fork_reviews"], 2)
+        for index, mutation in enumerate((
+            "UPDATE game_fork_review SET game_id='game-pending' WHERE ply=1",
+            "UPDATE game_fork_review SET ply=2 WHERE ply=1",
+            "UPDATE game_fork_review SET piece='pawn' WHERE ply=1",
+            "UPDATE game_fork_review SET movement='h1h8' WHERE ply=1",
+            "DELETE FROM game_fork_review WHERE ply=3",
+            "INSERT INTO game_fork_review VALUES ('game-pending',1,'knight','a1b3')",
+        )):
+            with self.subTest(mutation=mutation):
+                broken = self.state / f"broken-fork-review-{index}.sqlite3"
+                host.sqlite_backup(self.trial, broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute(mutation)
+                with self.assertRaisesRegex(ValueError, "Retained rows differ in Games fork review facts"):
+                    host.compare_database(self.before, broken, host.GAME_FORK_REVIEW_SCHEMA)
 
     def test_coverage_apply_receipts_preserve_exact_command_report_and_count(self):
         observed = host.compare_database(self.before, self.trial, host.COVERAGE_APPLY_RECEIPT_SCHEMA)

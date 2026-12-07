@@ -43,6 +43,7 @@ GAME_UPLOAD_RECEIPT_SCHEMA = 80
 OPENING_WITNESS_FENCE_SCHEMA = 81
 GAME_PAYLOAD_SCHEMA = 82
 COVERAGE_APPLY_RECEIPT_SCHEMA = 82
+GAME_FORK_REVIEW_SCHEMA = 82
 GAME_PAYLOAD_INCOMPLETE_SCHEMA = 83
 GAME_PAYLOAD_CHUNK = 262144
 STUDY_37_RETIRED = frozenset("""
@@ -1160,6 +1161,26 @@ def verify_coverage_apply_receipts(db, predecessor_tables):
     return db.execute("SELECT count(*) FROM predecessor.applied_forecast").fetchone()[0]
 
 
+def verify_game_fork_review(db, predecessor_schema, predecessor_tables):
+    destination = "SELECT game_id,ply,piece,movement FROM main.game_fork_review"
+    if "fork_findings" not in predecessor_tables:
+        source = "SELECT NULL,NULL,NULL,NULL WHERE 0"
+    else:
+        # Schema 49 first persisted the already accepted move. Earlier eligible
+        # results recorded it as the first move of their verified evidence.
+        movement = ("f.verified_move" if predecessor_schema >= 49 else
+                    """CASE WHEN f.outcome IN ('published','kept','played_best')
+                           THEN json_extract(f.evidence,'$.lines[0].first_move') END""")
+        source = f"""
+            SELECT f.game_id,f.ply,r.value ->> '$.piece',{movement}
+            FROM predecessor.fork_findings f
+            CROSS JOIN json_each(CASE WHEN {movement} IS NULL THEN '[]' ELSE f.roots END) r
+            WHERE {movement} = (r.value ->> '$.movement')
+        """
+    equal_rows(db, source, destination, "Games fork review facts")
+    return db.execute(f"SELECT count(*) FROM ({source})").fetchone()[0]
+
+
 def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
@@ -1187,6 +1208,10 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
         tables = db.execute(
             "SELECT name FROM predecessor.sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'"
         ).fetchall()
+        game_fork_evidence = {}
+        if predecessor["schema"] < GAME_FORK_REVIEW_SCHEMA <= schema:
+            game_fork_evidence["retained_game_fork_reviews"] = verify_game_fork_review(
+                db, predecessor["schema"], {name for name, in tables})
         coverage_receipt_evidence = {}
         if predecessor["schema"] < COVERAGE_APPLY_RECEIPT_SCHEMA <= schema:
             coverage_receipt_evidence["retained_coverage_apply_receipts"] = verify_coverage_apply_receipts(
@@ -1468,7 +1493,8 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
             require(actual == capture_fens and actual.keys() == source_keys
                     and all(isinstance(fen, str) and fen for fen in actual.values()),
                     "Archived capture FENs differ from the addressed disposable migration")
-    result = {**payload_evidence, **coverage_receipt_evidence, "predecessor_tables": len(tables), "predecessor_rows": count,
+    result = {**payload_evidence, **coverage_receipt_evidence, **game_fork_evidence,
+              "predecessor_tables": len(tables), "predecessor_rows": count,
               "retained_study_attempt": expected["active"]}
     if "opening_line" in expected:
         result["retained_opening_line"] = expected["opening_line"]
