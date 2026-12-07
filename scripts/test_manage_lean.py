@@ -1,4 +1,4 @@
-from contextlib import ExitStack, closing, redirect_stdout
+from contextlib import ExitStack, closing, nullcontext, redirect_stdout
 from dataclasses import replace
 import fcntl
 import hashlib
@@ -300,9 +300,16 @@ while True:
                 with self.assertRaises(ProcessLookupError):
                     os.kill(int(pidfile.read_text()), 0)
 
+    def write_registration_files(self, installation, records):
+        installation.agents.mkdir(exist_ok=True)
+        for label, data in records.items():
+            installation.registration(label).write_bytes(data)
+
     def cutover_mocks(self, stack):
+        if not self.installation.database.exists():
+            self.installation.database.touch()
         stack.enter_context(patch.object(manage.Release, "verify"))
-        stack.enter_context(patch.object(manage, "use_registrations"))
+        stack.enter_context(patch.object(manage, "use_registrations", self.write_registration_files))
         stack.enter_context(patch.object(manage, "published_planning", return_value=self.publication))
         stack.enter_context(patch.object(manage, "verify_published_candidate"))
         return self.mocks(
@@ -313,11 +320,14 @@ while True:
             verify_registered_profile={}, verify_runtime_locks={}, identity={"return_value": self.identity},
             sqlite_backup={}, compare_database={"return_value": {"predecessor_rows": 24}},
             backup_uploads={"return_value": None}, upload_inventory={"return_value": None},
-            migrate={}, restore={}, stop={}, boot={},
+            sealed_stopped_backup={"side_effect": lambda backup: nullcontext((backup, "a" * 64))},
+            migrate={}, restore={"side_effect": lambda *_, database_file, **__: database_file}, stop={}, boot={},
             readiness={"return_value": (self.running, {}, self.study_readback)},
         )
 
     def start_mocks(self, stack, candidate=None):
+        self.write_registration_files(self.installation, self.old_specs)
+        stack.enter_context(patch.object(manage.Release, "verify"))
         stack.enter_context(patch.object(manage, "published_planning", return_value=self.publication))
         stack.enter_context(patch.object(manage, "read_selection", return_value=(self.previous, candidate)))
         stack.enter_context(patch.dict(os.environ, {}, clear=True))
@@ -331,7 +341,8 @@ while True:
     def cutover(self):
         manage.cutover(self.installation, self.receipt, self.previous, self.candidate,
                        self.old_specs, self.identity,
-                       (self.installation.receipt.read_bytes(), self.running, self.publication))
+                       (self.installation.receipt.read_bytes(), self.running, self.publication,
+                        host.registered_database_file(self.installation)))
 
     def test_cutover_rejects_byte_identical_receipt_redirect_after_rehearsal(self):
         with ExitStack() as stack:
@@ -443,6 +454,70 @@ while True:
                 manage.repair_captured_puzzles(self.installation, manifest, mate_reversal=True)
             mocked["stop"].assert_not_called()
             mocked["sqlite_backup"].assert_not_called()
+
+    def test_capture_repair_rejects_executable_replaced_during_stopped_backup(self):
+        with ExitStack() as stack:
+            manifest, mocked, _ = self.repair_mocks(stack)
+            binary = self.old / "bin/tempo"
+            binary.parent.mkdir(parents=True)
+            host.atomic_write(binary, b"reviewed executable", mode=0o700)
+            hashes = {"bin/tempo": host.sha256(binary)}
+
+            def verify(release, installation):
+                manage.verify_artifact_bytes(installation.release(release.commit), hashes)
+
+            def command(*args, **_):
+                self.assertEqual(args[-1], "dry-run", "unchecked Capture apply reached the database")
+                return SimpleNamespace(stdout=manifest.read_text())
+
+            mocked["command"].side_effect = command
+            mocked["backup_uploads"].side_effect = lambda *_: host.atomic_write(
+                binary, b"unchecked executable", mode=0o700)
+
+            with patch.object(manage.Release, "verify", verify):
+                with self.assertRaisesRegex(ValueError, "Staged file differs: bin/tempo"):
+                    manage.repair_captured_puzzles(self.installation, manifest)
+            mocked["stop"].assert_called_once()
+            mocked["command"].assert_called_once()
+            mocked["boot"].assert_not_called()
+        backup, = (self.installation.state / "backups").iterdir()
+        self.assertEqual(json.loads((backup / "repair-status.json").read_bytes())["phase"], "stopping")
+
+    def test_completed_capture_repair_rejects_database_clone_during_readiness(self):
+        with ExitStack() as stack:
+            manifest, mocks, _ = self.repair_mocks(stack)
+            mocks["registrations_match_live"].return_value = {}
+            mocks["command"].return_value = SimpleNamespace(stdout='{"complete":true}')
+            receipt = self.installation.receipt.read_bytes()
+
+            def readiness(*_, **__):
+                self.replace_registered_database()
+                return self.running, {}, self.study_readback
+
+            mocks["readiness"].side_effect = readiness
+            with self.assertRaisesRegex(ValueError, "Registered database file was replaced"):
+                manage.repair_captured_puzzles(self.installation, manifest)
+            mocks["boot"].assert_called_once()
+            mocks["command"].assert_called_once()
+            self.assertEqual(self.installation.receipt.read_bytes(), receipt)
+
+    def test_completed_capture_repair_rejects_registration_replaced_during_stop(self):
+        with ExitStack() as stack:
+            manifest, mocked, _ = self.repair_mocks(stack)
+            mocked["registrations_match_live"].return_value = {}
+            mocked["boot"].side_effect = AssertionError("unchecked Capture resume reached boot")
+            mocked["command"].return_value = SimpleNamespace(stdout='{"complete":true}')
+            mocked["stop"].side_effect = lambda *_: host.atomic_write(
+                self.installation.registration("old"), b"unchecked registration")
+            original_receipt = self.installation.receipt.read_bytes()
+
+            with self.assertRaisesRegex(ValueError, "Lean registrations changed before boot"):
+                manage.repair_captured_puzzles(self.installation, manifest)
+
+            mocked["stop"].assert_called_once()
+            mocked["boot"].assert_not_called()
+            self.assertEqual(self.installation.receipt.read_bytes(), original_receipt)
+            self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
 
     def test_failed_capture_repair_delivery_preserves_possible_commits_and_restarts(self):
         with ExitStack() as stack:
@@ -615,6 +690,194 @@ while True:
                 self.cutover()
             mocked["stop"].assert_not_called()
         self.assertFalse(self.installation.journal.exists())
+
+    def replace_registered_database(self, *, symlink=False):
+        database = self.installation.database
+        archived = database.with_suffix(".original")
+        replacement = database.with_suffix(".replacement")
+        original = database.stat()
+        replacement.write_bytes(database.read_bytes())
+        os.replace(database, archived)
+        if symlink:
+            database.symlink_to(replacement)
+        else:
+            os.replace(replacement, database)
+        self.assertFalse(os.path.samestat(original, database.stat()))
+        self.assertEqual(database.read_bytes(), archived.read_bytes())
+
+    def test_managed_restart_rejects_database_clone_during_readiness(self):
+        with ExitStack() as stack:
+            mocks = self.start_mocks(stack)
+            stack.enter_context(patch.object(host, "verify_runtime_locks"))
+            receipt = self.installation.receipt.read_bytes()
+
+            def readiness(*_, **__):
+                self.replace_registered_database()
+                return self.running, {}, self.study_readback
+
+            mocks["readiness"].side_effect = readiness
+            with self.assertRaisesRegex(ValueError, "Registered database file was replaced"):
+                manage.start(self.installation)
+            mocks["boot"].assert_called_once()
+            self.assertEqual(self.installation.receipt.read_bytes(), receipt)
+            self.assertFalse(self.installation.journal.exists())
+
+    def test_cutover_rejects_database_clone_during_readiness_without_restore(self):
+        with ExitStack() as stack:
+            mocks = self.cutover_mocks(stack)
+            receipt = self.installation.receipt.read_bytes()
+
+            def readiness(*_, **__):
+                self.replace_registered_database()
+                return self.running, {}, self.study_readback
+
+            mocks["readiness"].side_effect = readiness
+            with self.assertRaisesRegex(ValueError, "Registered database file was replaced"):
+                self.cutover()
+            mocks["boot"].assert_called_once()
+            mocks["restore"].assert_not_called()
+            self.assertEqual(self.installation.receipt.read_bytes(), receipt)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"],
+                             "retained_after_possible_acceptance")
+
+    def test_already_running_candidate_rejects_database_clone_during_readiness(self):
+        with ExitStack() as stack:
+            entry, _, _ = self.recovery_fixture(stack)
+            database = self.installation.database
+            with closing(sqlite3.connect(database)) as db, db:
+                db.execute("UPDATE attempts SET result='accepted' WHERE id=1")
+            receipt = self.installation.receipt.read_bytes()
+            readiness = host.readiness
+
+            def checked_readiness(*args, **kwargs):
+                observed = readiness(*args, **kwargs)
+                self.replace_registered_database()
+                return observed
+
+            with patch.object(host, "readiness", side_effect=checked_readiness):
+                with self.assertRaisesRegex(ValueError, "Retained candidate database file was replaced"):
+                    manage.finalize_cutover(self.installation)
+            host.boot.assert_not_called()
+            host.restore.assert_not_called()
+            self.assertEqual(self.installation.receipt.read_bytes(), receipt)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), entry)
+            with closing(sqlite3.connect(database)) as db:
+                self.assertEqual(db.execute("SELECT result FROM attempts WHERE id=1").fetchone(), ("accepted",))
+
+    def test_predecessor_recovery_rejects_database_clone_during_readiness(self):
+        with ExitStack() as stack:
+            entry, _, _ = self.recovery_fixture(stack)
+            entry.update(phase="stopping", predecessor_dataset="retained")
+            database = self.installation.database
+            with closing(sqlite3.connect(database)) as db, db:
+                db.execute("PRAGMA user_version=28")
+                db.execute("UPDATE attempts SET result='accepted' WHERE id=1")
+            host.write_json(self.installation.journal, entry)
+            receipt = self.installation.receipt.read_bytes()
+
+            def readiness(*_, **__):
+                self.replace_registered_database()
+                return self.running, {}, self.study_readback
+
+            with (patch.object(host, "stop"),
+                  patch.object(host, "boot") as boot,
+                  patch.object(manage, "use_registrations", self.write_registration_files),
+                  patch.object(host, "readiness", side_effect=readiness)):
+                with self.assertRaisesRegex(ValueError, "Registered database file was replaced"):
+                    manage.recover_pre_activation(self.installation, entry)
+            boot.assert_called_once_with(self.installation)
+            host.restore.assert_not_called()
+            self.assertEqual(self.installation.receipt.read_bytes(), receipt)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"],
+                             "predecessor_may_accept_writes")
+
+    def test_managed_restart_rejects_database_path_swap_during_stop(self):
+        for symlink in (False, True):
+            with self.subTest(symlink=symlink), ExitStack() as stack:
+                mocks = self.start_mocks(stack)
+                stack.enter_context(patch.object(host, "verify_runtime_locks"))
+                mocks["stop"].side_effect = lambda *_: self.replace_registered_database(symlink=symlink)
+                mocks["boot"].side_effect = AssertionError("replacement registered database reached restart boot")
+                receipt = self.installation.receipt.read_bytes()
+                with self.assertRaisesRegex(ValueError, "Registered database file"):
+                    manage.start(self.installation)
+                mocks["boot"].assert_not_called()
+                self.assertEqual(self.installation.receipt.read_bytes(), receipt)
+                self.assertFalse(self.installation.journal.exists())
+                self.installation.database.unlink()
+
+    def test_capture_repair_rejects_database_clone_during_stop(self):
+        with ExitStack() as stack:
+            manifest, mocks, _ = self.repair_mocks(stack)
+            mocks["stop"].side_effect = lambda *_: self.replace_registered_database()
+            mocks["command"].return_value = SimpleNamespace(stdout=manifest.read_text())
+            mocks["sqlite_backup"].side_effect = AssertionError("replacement registered database reached Capture backup")
+            with self.assertRaisesRegex(ValueError, "Registered database file"):
+                manage.repair_captured_puzzles(self.installation, manifest)
+            mocks["sqlite_backup"].assert_not_called()
+            mocks["command"].assert_called_once()
+            mocks["boot"].assert_not_called()
+
+    def test_cutover_rejects_database_clone_during_stop(self):
+        with ExitStack() as stack:
+            mocks = self.cutover_mocks(stack)
+            self.installation.database.touch()
+            mocks["stop"].side_effect = lambda *_: self.replace_registered_database()
+            mocks["sqlite_backup"].side_effect = AssertionError("replacement registered database reached cutover backup")
+            mocks["boot"].side_effect = AssertionError("replacement registered database reached cutover boot")
+            with self.assertRaisesRegex(ValueError, "Registered database file"):
+                self.cutover()
+            mocks["sqlite_backup"].assert_not_called()
+            mocks["migrate"].assert_not_called()
+            mocks["restore"].assert_not_called()
+            mocks["boot"].assert_not_called()
+
+    def test_predecessor_recovery_rejects_database_clone_during_stop(self):
+        with ExitStack() as stack:
+            entry, backup, _ = self.recovery_fixture(stack)
+            entry.update(phase="backup_verified", backup_sha256=host.sha256(backup),
+                         retained=host.identity(backup), predecessor_dataset="retained",
+                         upgraded_schema=29, uploads=None)
+            with closing(sqlite3.connect(self.installation.database)) as db, db:
+                db.execute("PRAGMA user_version=28")
+            host.write_json(self.installation.journal, entry)
+            with patch.object(host, "stop", side_effect=lambda *_: self.replace_registered_database()):
+                with self.assertRaisesRegex(ValueError, "Registered database file"):
+                    manage.recover_pre_activation(self.installation, entry)
+            host.restore.assert_not_called()
+            host.boot.assert_not_called()
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), entry)
+
+    def test_managed_restart_rechecks_artifact_and_registration_after_stop(self):
+        for change in ("artifact", "registration"):
+            with self.subTest(change=change), ExitStack() as stack:
+                mocks = self.start_mocks(stack)
+                stack.enter_context(patch.object(host, "verify_runtime_locks"))
+                mocks["boot"].side_effect = AssertionError("unchecked managed restart reached boot")
+                binary = self.old / "bin/tempo"
+                binary.parent.mkdir(parents=True, exist_ok=True)
+                host.atomic_write(binary, b"reviewed executable", mode=0o700)
+                hashes = {"bin/tempo": host.sha256(binary)}
+                original_receipt = self.installation.receipt.read_bytes()
+
+                def stop(*_):
+                    if change == "artifact":
+                        host.atomic_write(binary, b"unchecked executable", mode=0o700)
+
+                def verify(release, installation):
+                    manage.verify_artifact_bytes(installation.release(release.commit), hashes)
+                    if change == "registration":
+                        host.atomic_write(installation.registration("old"), b"unchecked registration")
+
+                mocks["stop"].side_effect = stop
+                message = ("Staged file differs: bin/tempo" if change == "artifact"
+                           else "Lean registrations changed before boot")
+                with patch.object(manage.Release, "verify", verify):
+                    with self.assertRaisesRegex(ValueError, message):
+                        manage.start(self.installation)
+                mocks["stop"].assert_called_once()
+                mocks["boot"].assert_not_called()
+                self.assertEqual(self.installation.receipt.read_bytes(), original_receipt)
 
     def test_no_pending_candidate_restarts_in_place_on_each_start(self):
         with ExitStack() as stack:
@@ -905,7 +1168,7 @@ while True:
                 manage.verify_recovery_qualification((revision, manifest.read_bytes()), manage.Release.candidate(candidate),
                                                      self.installation.receipt, release)
 
-    def recovery_fixture(self, stack):
+    def recovery_fixture(self, stack, *, verify_release_files=False, candidate_schema=29):
         database = self.study_database(schema=28, active=1)
         directory = self.installation.state / "backups/20261206T133504.384482Z-before-managed-cutover"
         directory.mkdir()
@@ -914,7 +1177,7 @@ while True:
             db.execute("PRAGMA user_version=28")
         host.sqlite_backup(database, backup)
         with closing(sqlite3.connect(database)) as db, db:
-            db.execute("PRAGMA user_version=29")
+            db.execute(f"PRAGMA user_version={candidate_schema}")
             db.execute("UPDATE study SET active=2")
 
         private = b"private"
@@ -922,7 +1185,7 @@ while True:
                   **{name: hashlib.sha256(b"artifact").hexdigest() for name in self.hashes}}
         hashes["bin/tempo-tactic-worker"] = hashlib.sha256(b"tactic binary").hexdigest()
         predecessor = replace(self.previous, hashes=hashes)
-        candidate = replace(self.candidate, hashes=hashes)
+        candidate = replace(self.candidate, hashes=hashes, schema=candidate_schema)
         origin = "https://study.example"
         predecessor_receipt = dict(
             self.receipt, service=host.SERVER, database=str(database), artifact_hashes=hashes,
@@ -945,17 +1208,46 @@ while True:
         for label, record in records.items():
             (directory / f"{label}.plist").write_bytes(record)
         current = host.replacement_registrations(records, self.new)
+        self.write_registration_files(self.installation, current)
         selected = {"commit": candidate.commit, "reviewed_tree": candidate.tree, "artifacts": hashes,
                     "core_version": candidate.core, "inputs": candidate.inputs, "sqlite_schema": candidate.schema,
                     "private_browser_surface": candidate.private_browser_surface}
         installed = {**predecessor_receipt, "sqlite_schema": predecessor.schema,
                      "private_browser_surface": predecessor.private_browser_surface}
+        if verify_release_files:
+            files = {name: b"artifact" for name in hashes}
+            files.update({"ui/dist/private.html": private, "bin/tempo-tactic-worker": b"tactic binary"})
+            inputs = {
+                "Cargo.lock": b"rust dependencies",
+                "ui/package-lock.json": b"ui dependencies",
+                f"ui/vendor/tempo-v2-core-components-{candidate.core}.tgz": b"core package",
+            }
+            selected["inputs"] = {name: hashlib.sha256(data).hexdigest() for name, data in inputs.items()}
+            installed["inputs"] = selected["inputs"]
+            predecessor = replace(predecessor, inputs=selected["inputs"])
+            candidate = replace(candidate, inputs=selected["inputs"])
+            for root, tree in ((self.old, predecessor.tree), (self.new, candidate.tree)):
+                for name, data in (files | inputs).items():
+                    path = root / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(data)
+                    if name.startswith("bin/"):
+                        path.chmod(0o700)
+                (root / "staged-source-tree").write_text(tree)
+                host.write_json(root / "artifact-hashes.json", hashes)
+
+            def qualify(_publication, release, _receipt, _path):
+                release.verify(self.installation)
+                return "d" * 40
+
+            stack.enter_context(patch.object(manage, "verify_recovery_qualification", side_effect=qualify))
+        else:
+            stack.enter_context(patch.object(manage.Release, "verify"))
+            stack.enter_context(patch.object(manage, "verify_recovery_qualification", return_value="d" * 40))
         publication = ("a" * 40, json.dumps({"profile": "lean", "installed": installed, "candidate": selected}).encode())
         stack.enter_context(redirect_stdout(io.StringIO()))
         stack.enter_context(patch.object(manage, "published_planning", return_value=publication))
         stack.enter_context(patch.object(manage.Release, "installed", return_value=predecessor))
-        stack.enter_context(patch.object(manage.Release, "verify"))
-        stack.enter_context(patch.object(manage, "verify_recovery_qualification", return_value="d" * 40))
         stack.enter_context(patch.object(manage, "verify_published_candidate"))
         stack.enter_context(patch.object(manage, "read_stage_seal", return_value=manage.stage_identity(selected)))
         for name in ("stop", "boot", "rehearse", "migrate", "restore", "sqlite_backup", "compare_database", "command"):
@@ -1005,6 +1297,168 @@ while True:
             candidate.verify_receipt(result)
             self.assertEqual(json.loads(self.installation.journal.read_bytes()), {**entry, "phase": "verified"})
 
+    def test_recovery_resumes_stopped_candidate_without_replacing_accepted_writes(self):
+        self.assert_resumes_candidate("retained_after_possible_acceptance", {})
+
+    def test_recovery_resumes_when_cutover_exits_before_boot(self):
+        self.assert_resumes_candidate("candidate_may_accept_writes", {})
+
+    def test_recovery_resumes_when_cutover_exits_during_boot(self):
+        self.assert_resumes_candidate("candidate_may_accept_writes", {host.SERVER: self.running[host.SERVER]})
+
+    def test_recovery_resumes_same_schema_candidate_and_preserves_accepted_writes(self):
+        self.assert_resumes_candidate("candidate_may_accept_writes", {}, candidate_schema=28)
+
+    def assert_resumes_candidate(self, phase, running, *, candidate_schema=29):
+        with ExitStack() as stack:
+            entry, backup, candidate = self.recovery_fixture(stack, candidate_schema=candidate_schema)
+            entry.update(phase=phase, backup_sha256=host.sha256(backup), retained=host.identity(backup))
+            host.write_json(self.installation.journal, entry)
+            database = self.installation.database
+            with closing(sqlite3.connect(database)) as db, db:
+                db.execute("UPDATE attempts SET result='accepted' WHERE id=1")
+            original_database = database.read_bytes()
+            original_backup = backup.read_bytes()
+
+            def boot(installation):
+                self.assertEqual(installation, self.installation)
+                self.assertEqual(database.read_bytes(), original_database)
+                self.assertEqual(json.loads(installation.journal.read_bytes()), entry)
+                running.update(self.running)
+
+            def wait_for(probe, message):
+                observed = probe()
+                if not observed:
+                    raise RuntimeError(message)
+                return observed
+
+            def clone(command, flag, source, destination, *, check):
+                self.assertEqual((command, flag, source, check), ("cp", "-c", backup, False))
+                self.assertEqual(destination.parent.parent, backup.parent)
+                return SimpleNamespace(returncode=1)
+
+            with (patch.object(host, "registrations_match_live", side_effect=lambda *_: dict(running)),
+                  patch.object(host, "command", side_effect=clone),
+                  patch.object(host, "wait_for", side_effect=wait_for),
+                  patch.object(host, "stop") as stop,
+                  patch.object(host, "boot", side_effect=boot) as start):
+                manage.finalize_cutover(self.installation)
+                stop.assert_called_once()
+                self.assertEqual(stop.call_args.args[0], self.installation)
+                self.assertEqual(stop.call_args.args[2], self.new)
+                start.assert_called_once_with(self.installation)
+
+            self.assertEqual(database.read_bytes(), original_database)
+            self.assertEqual(backup.read_bytes(), original_backup)
+            self.assertEqual(json.loads(self.installation.receipt.read_bytes())["commit"], candidate.commit)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), {**entry, "phase": "verified"})
+
+    def test_candidate_recovery_rejects_registration_replaced_during_artifact_verification(self):
+        with ExitStack() as stack:
+            entry, backup, candidate = self.recovery_fixture(stack, verify_release_files=True)
+            database = self.installation.database
+            original = {path: path.read_bytes() for path in (
+                database, backup, self.installation.receipt, self.installation.journal)}
+            registration = self.installation.registration(host.SERVER)
+            verify = manage.Release.verify
+            calls = 0
+
+            def replace_registration(release, installation):
+                nonlocal calls
+                verify(release, installation)
+                if release.commit == candidate.commit:
+                    calls += 1
+                    if calls == 2:
+                        host.atomic_write(registration, b"replacement registration")
+
+            with (patch.object(host, "registrations_match_live", return_value={}),
+                  patch.object(host, "stop") as shutdown,
+                  patch.object(manage.Release, "verify", replace_registration)):
+                with self.assertRaisesRegex(ValueError, "Lean registrations changed before boot"):
+                    manage.finalize_cutover(self.installation)
+                shutdown.assert_called_once()
+                host.boot.assert_not_called()
+
+            self.assertEqual(calls, 2)
+            self.assertEqual({path: path.read_bytes() for path in original}, original)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), entry)
+
+    def test_predecessor_recovery_rejects_executable_replaced_during_stop(self):
+        with ExitStack() as stack:
+            entry, backup, _ = self.recovery_fixture(stack, verify_release_files=True)
+            database = self.installation.database
+            with closing(sqlite3.connect(database)) as db, db:
+                db.execute("PRAGMA user_version=28")
+                db.execute("UPDATE attempts SET result='accepted' WHERE id=1")
+            entry.update(phase="stopping", predecessor_dataset="retained")
+            host.write_json(self.installation.journal, entry)
+            original = {path: path.read_bytes() for path in (
+                database, backup, self.installation.receipt, self.installation.journal)}
+            binary = self.old / "bin/tempo"
+
+            def stop(*_):
+                self.assertEqual(binary.read_bytes(), b"artifact")
+                replacement = binary.with_name("replacement")
+                replacement.write_bytes(b"unchecked executable")
+                replacement.chmod(0o700)
+                replacement.replace(binary)
+
+            with (patch.object(host, "stop", side_effect=stop) as shutdown,
+                  patch.object(manage, "use_registrations", self.write_registration_files)):
+                with self.assertRaisesRegex(ValueError, "Staged file differs: bin/tempo"):
+                    manage.recover_pre_activation(self.installation, entry)
+                shutdown.assert_called_once()
+                host.boot.assert_not_called()
+
+            self.assertEqual({path: path.read_bytes() for path in original}, original)
+
+    def test_candidate_recovery_rejects_executable_replaced_during_stop(self):
+        with ExitStack() as stack:
+            entry, backup, _ = self.recovery_fixture(stack, verify_release_files=True)
+            database = self.installation.database
+            with closing(sqlite3.connect(database)) as db, db:
+                db.execute("UPDATE attempts SET result='accepted' WHERE id=1")
+            original_database = database.read_bytes()
+            original_backup = backup.read_bytes()
+            original_receipt = self.installation.receipt.read_bytes()
+            binary = self.new / "bin/tempo"
+
+            def stop(*_):
+                self.assertEqual(binary.read_bytes(), b"artifact")
+                replacement = binary.with_name("replacement")
+                replacement.write_bytes(b"unchecked executable")
+                replacement.chmod(0o700)
+                replacement.replace(binary)
+
+            with (patch.object(host, "registrations_match_live", return_value={}),
+                  patch.object(host, "stop", side_effect=stop) as shutdown):
+                with self.assertRaisesRegex(ValueError, "Staged file differs: bin/tempo"):
+                    manage.finalize_cutover(self.installation)
+                shutdown.assert_called_once()
+                host.boot.assert_not_called()
+
+            self.assertEqual(database.read_bytes(), original_database)
+            self.assertEqual(backup.read_bytes(), original_backup)
+            self.assertEqual(self.installation.receipt.read_bytes(), original_receipt)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), entry)
+
+    def test_stopped_candidate_recovery_rejects_an_unexpected_database_before_boot(self):
+        with ExitStack() as stack:
+            entry, backup, _ = self.recovery_fixture(stack)
+            database = self.installation.database
+            with closing(sqlite3.connect(database)) as db, db:
+                db.execute("PRAGMA user_version=28")
+            original_receipt = self.installation.receipt.read_bytes()
+            original_database = database.read_bytes()
+            original_backup = backup.read_bytes()
+            with patch.object(host, "registrations_match_live", return_value={}):
+                with self.assertRaisesRegex(ValueError, "Retained candidate database differs"):
+                    manage.finalize_cutover(self.installation)
+            self.assertEqual(self.installation.receipt.read_bytes(), original_receipt)
+            self.assertEqual(database.read_bytes(), original_database)
+            self.assertEqual(backup.read_bytes(), original_backup)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), entry)
+
     def test_recovery_retries_after_receipt_lands_before_the_journal(self):
         with ExitStack() as stack:
             entry, _, candidate = self.recovery_fixture(stack)
@@ -1030,6 +1484,88 @@ while True:
                 manage.finalize_cutover(self.installation)
                 writes.assert_not_called()
 
+    def test_recovery_rechecks_retained_schema_after_stopping_before_boot(self):
+        with ExitStack() as stack:
+            entry, _, _ = self.recovery_fixture(stack)
+            entry["phase"] = "candidate_may_accept_writes"
+            host.write_json(self.installation.journal, entry)
+            original_receipt = self.installation.receipt.read_bytes()
+
+            def stop(*_):
+                with closing(sqlite3.connect(self.installation.database)) as db, db:
+                    db.execute("PRAGMA user_version=28")
+
+            with (patch.object(host, "registrations_match_live", return_value={}),
+                  patch.object(host, "stop", side_effect=stop)):
+                with self.assertRaisesRegex(ValueError, "Retained candidate database changed while stopping"):
+                    manage.finalize_cutover(self.installation)
+            self.assertEqual(self.installation.receipt.read_bytes(), original_receipt)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), entry)
+
+    def test_recovery_rejects_replacement_database_with_matching_identity(self):
+        with ExitStack() as stack:
+            entry, _, _ = self.recovery_fixture(stack)
+            entry["phase"] = "candidate_may_accept_writes"
+            host.write_json(self.installation.journal, entry)
+            receipt = self.installation.receipt.read_bytes()
+            database = self.installation.database
+            identity = host.identity(database)
+            original = database.stat()
+
+            def stop(*_):
+                replacement = database.with_suffix(".replacement")
+                replacement.write_bytes(database.read_bytes())
+                os.replace(replacement, database)
+                self.assertFalse(os.path.samestat(original, database.stat()))
+                self.assertEqual(host.identity(database), identity)
+
+            with (patch.object(host, "registrations_match_live", return_value={}),
+                  patch.object(host, "stop", side_effect=stop)):
+                with self.assertRaisesRegex(ValueError, "Retained candidate database file was replaced before boot"):
+                    manage.finalize_cutover(self.installation)
+            self.assertEqual(self.installation.receipt.read_bytes(), receipt)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), entry)
+
+    def test_recovery_refreshes_candidate_receipt_after_restart(self):
+        with ExitStack() as stack:
+            entry, _, candidate = self.recovery_fixture(stack)
+            entry["phase"] = "candidate_may_accept_writes"
+            entry["preservation"] = {"predecessor_rows": 24}
+            host.write_json(self.installation.journal, entry)
+            with closing(sqlite3.connect(self.installation.database)) as db, db:
+                db.execute("UPDATE attempts SET result='accepted' WHERE id=1")
+
+            write = host.write_json
+
+            def interrupt(path, value):
+                if path == self.installation.journal:
+                    raise InterruptedError("before journal publication")
+                write(path, value)
+
+            with patch.object(host, "write_json", side_effect=interrupt):
+                with self.assertRaisesRegex(InterruptedError, "before journal publication"):
+                    manage.finalize_cutover(self.installation)
+            before = json.loads(self.installation.receipt.read_bytes())
+            self.assertEqual(before["commit"], candidate.commit)
+            self.assertEqual(before["verified_pid"], self.running[host.SERVER])
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), entry)
+
+            new_pids = {label: pid + 100 for label, pid in self.running.items()}
+            running = {}
+            with (patch.object(host, "registrations_match_live", side_effect=lambda *_: dict(running)),
+                  patch.object(host, "listener_pids", return_value={new_pids[host.SERVER]}),
+                  patch.object(host, "stop"),
+                  patch.object(host, "boot", side_effect=lambda _: running.update(new_pids))):
+                manage.finalize_cutover(self.installation)
+
+            current = json.loads(self.installation.receipt.read_bytes())
+            self.assertEqual(current["verified_pid"], new_pids[host.SERVER])
+            self.assertEqual(current["tactic_worker"]["verified_pid"], new_pids[host.TACTICS])
+            self.assertEqual(current["daily_queue_worker"]["verified_pid"], new_pids[host.QUEUE])
+            for key in ("commit", "previous_commit", "previous_database_backup", "preservation", "cutover_recovery"):
+                self.assertEqual(current[key], before[key])
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), {**entry, "phase": "verified"})
+
     def test_recovery_blocks_changed_required_context(self):
         with ExitStack() as stack:
             entry, _, _ = self.recovery_fixture(stack)
@@ -1039,6 +1575,116 @@ while True:
                     manage.finalize_cutover(self.installation)
             self.assertEqual(self.installation.receipt.read_bytes(), original)
             self.assertEqual(json.loads(self.installation.journal.read_bytes()), entry)
+
+    def test_cutover_marker_error_keeps_forward_fence_only_if_write_landed(self):
+        write_json = host.write_json
+        for landed in (True, False):
+            with self.subTest(landed=landed), ExitStack() as stack:
+                host.write_json(self.installation.receipt, self.receipt)
+                mocks = self.cutover_mocks(stack)
+
+                def write_marker(path, payload):
+                    if path == self.installation.journal and payload.get("phase") == "candidate_may_accept_writes":
+                        if landed:
+                            write_json(path, payload)
+                        raise OSError("activation journal sync failed")
+                    write_json(path, payload)
+
+                with patch.object(host, "write_json", side_effect=write_marker):
+                    with self.assertRaisesRegex(OSError, "activation journal sync failed"):
+                        self.cutover()
+
+                phase = json.loads(self.installation.journal.read_bytes())["phase"]
+                if landed:
+                    self.assertEqual(phase, "candidate_may_accept_writes")
+                    mocks["restore"].assert_not_called()
+                    mocks["boot"].assert_not_called()
+                    self.assertEqual(json.loads(self.installation.receipt.read_bytes()), self.receipt)
+                else:
+                    self.assertEqual(phase, "restored")
+                    mocks["restore"].assert_called_once()
+                    mocks["boot"].assert_called_once_with(self.installation)
+
+    def test_cutover_registration_failure_keeps_preactivation_marker_during_interrupted_restore(self):
+        with ExitStack() as stack:
+            mocks = self.cutover_mocks(stack)
+
+            def redirect_registrations(installation, records):
+                self.write_registration_files(installation, records)
+                if records == self.new_specs:
+                    host.atomic_write(installation.registration("new"), b"unchecked registration")
+
+            stack.enter_context(patch.object(manage, "use_registrations", redirect_registrations))
+            mocks["restore"].side_effect = InterruptedError("restore interrupted")
+            with self.assertRaisesRegex(InterruptedError, "restore interrupted"):
+                self.cutover()
+            mocks["boot"].assert_not_called()
+            mocks["restore"].assert_called_once()
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "backup_verified")
+            self.assertEqual(json.loads(self.installation.receipt.read_bytes())["commit"], self.previous.commit)
+
+    def test_cutover_rechecks_candidate_after_capture_expectations_before_migration(self):
+        binary = self.new / "bin/tempo"
+        binary.parent.mkdir(parents=True)
+        binary.write_bytes(b"reviewed executable")
+        binary.chmod(0o700)
+        candidate_hashes = {"bin/tempo": host.sha256(binary)}
+
+        def capture(*_):
+            replacement = binary.with_name("replacement")
+            replacement.write_bytes(b"unchecked executable")
+            replacement.chmod(0o700)
+            replacement.replace(binary)
+
+        def verify(release, installation):
+            if release.commit == self.candidate.commit:
+                manage.verify_artifact_bytes(installation.release(release.commit), candidate_hashes)
+
+        with ExitStack() as stack:
+            mocks = self.cutover_mocks(stack)
+            stack.enter_context(patch.object(manage.Release, "verify", verify))
+            stack.enter_context(patch.object(host, "capture_expectation", side_effect=capture))
+            with self.assertRaisesRegex(ValueError, "Staged file differs: bin/tempo"):
+                self.cutover()
+            mocks["migrate"].assert_not_called()
+            mocks["restore"].assert_not_called()
+            mocks["boot"].assert_called_once_with(self.installation)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "restored")
+            self.assertEqual(json.loads(self.installation.receipt.read_bytes())["commit"], self.previous.commit)
+
+    def test_cutover_rejects_candidate_executable_replaced_during_migration(self):
+        binary = self.new / "bin/tempo"
+        binary.parent.mkdir(parents=True)
+        binary.write_bytes(b"reviewed executable")
+        binary.chmod(0o700)
+        candidate_hashes = {"bin/tempo": host.sha256(binary)}
+
+        def migrate(*_):
+            replacement = binary.with_name("replacement")
+            replacement.write_bytes(b"unchecked executable")
+            replacement.chmod(0o700)
+            replacement.replace(binary)
+
+        def verify(release, installation):
+            if release.commit == self.candidate.commit:
+                manage.verify_artifact_bytes(installation.release(release.commit), candidate_hashes)
+
+        with ExitStack() as stack:
+            mocks = self.cutover_mocks(stack)
+            stack.enter_context(patch.object(manage.Release, "verify", verify))
+            mocks["migrate"].side_effect = migrate
+
+            def boot(installation):
+                self.assertEqual(installation.registration("old").read_bytes(), self.old_specs["old"])
+
+            mocks["boot"].side_effect = boot
+            with self.assertRaisesRegex(ValueError, "Staged file differs: bin/tempo"):
+                self.cutover()
+            mocks["migrate"].assert_called_once()
+            mocks["restore"].assert_called_once()
+            mocks["boot"].assert_called_once_with(self.installation)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "restored")
+            self.assertEqual(json.loads(self.installation.receipt.read_bytes())["commit"], self.previous.commit)
 
     def test_migration_failure_restores_the_stopped_predecessor(self):
         with ExitStack() as stack:
@@ -1066,6 +1712,20 @@ while True:
         self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"],
                          "retained_after_possible_acceptance")
         self.assertEqual(json.loads(self.installation.receipt.read_bytes())["commit"], self.previous.commit)
+
+    def test_failed_same_schema_start_retains_candidate_for_forward_recovery(self):
+        self.candidate = replace(self.candidate, schema=self.previous.schema)
+        with ExitStack() as stack:
+            mocks = self.cutover_mocks(stack)
+            mocks["readiness"].side_effect = OSError("Candidate not ready")
+            with self.assertRaisesRegex(OSError, "Candidate not ready"):
+                self.cutover()
+            mocks["restore"].assert_not_called()
+            mocks["stop"].assert_called_with(self.installation, self.new_specs, self.new)
+            mocks["boot"].assert_called_once_with(self.installation)
+        self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"],
+                         "retained_after_possible_acceptance")
+        self.assertEqual(json.loads(self.installation.receipt.read_bytes()), self.receipt)
 
     def test_registered_upgrade_records_only_the_ready_candidate(self):
         with ExitStack() as stack:
@@ -1845,7 +2505,9 @@ while True:
             self.assertEqual(mocks["compare_database"].call_args,
                              call(saved, self.installation.database, 46, capture_fens=capture_fens, fork_payoffs=None))
             mocks["restore"].assert_called_once_with(self.installation, saved, backup / "failed-migration",
-                                                     None, 46, capture_fens=capture_fens, fork_payoffs=None)
+                                                     None, 46, capture_fens=capture_fens, fork_payoffs=None,
+                                                     expected_sha256="a" * 64, expected_identity=self.identity,
+                                                     database_file=host.registered_database_file(self.installation))
             mocks["boot"].assert_called_once_with(self.installation)
 
     def test_schema57_cutover_carries_stopped_backup_expectation_into_rollback(self):
@@ -1868,7 +2530,9 @@ while True:
                              call(saved, self.installation.database, 57,
                                   capture_fens=None, fork_payoffs=witness))
             mocks["restore"].assert_called_once_with(self.installation, saved, backup / "failed-migration",
-                                                     None, 57, capture_fens=None, fork_payoffs=witness)
+                                                     None, 57, capture_fens=None, fork_payoffs=witness,
+                                                     expected_sha256="a" * 64, expected_identity=self.identity,
+                                                     database_file=host.registered_database_file(self.installation))
             mocks["boot"].assert_called_once_with(self.installation)
 
     def test_schema42_cutover_requires_exact_retained_answer_archive(self):
@@ -1915,6 +2579,189 @@ while True:
             db.execute("UPDATE study_answer_archive SET played_in_game='c2c4'")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in study_answer_archive"):
             host.compare_database(before, after, 43)
+
+    def test_start_resumes_pre_activation_restore_and_preserves_predecessor_writes_after_boot(self):
+        installation = self.installation
+        database = installation.database
+        previous = replace(self.previous, schema=81)
+        directory = installation.state / "backups/20261206T092003.123456Z-before-managed-cutover"
+        directory.mkdir()
+        backup = directory / database.name
+        evidence = directory / "failed-migration"
+        predecessor = dict(self.receipt, schema=81, service=host.SERVER, database=str(database))
+        host.write_json(installation.receipt, predecessor)
+        host.write_json(directory / "installed.json", predecessor)
+        for label in host.EXECUTABLES:
+            (directory / f"{label}.plist").write_bytes(b"previous")
+        with closing(sqlite3.connect(database)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=81;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES ('retained');
+                CREATE TABLE study(active INTEGER);
+                INSERT INTO study VALUES (12);
+                CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
+                CREATE TABLE opening_session_run(id INTEGER,state TEXT,exercise TEXT);
+                CREATE TABLE cards(id TEXT,kind TEXT,answer_version INTEGER);
+                CREATE TABLE prepared_queue(card_id TEXT,opening_due_at INTEGER);
+                CREATE TABLE opening_next_study_day(card TEXT,version INTEGER,due_at INTEGER);
+                CREATE TABLE jobs(upload_file TEXT);
+                CREATE TABLE accepted(request TEXT);
+                INSERT INTO accepted VALUES ('before-cutover');
+            """)
+        host.sqlite_backup(database, backup)
+        with closing(sqlite3.connect(database)) as db, db:
+            db.executescript("""
+                PRAGMA user_version=83;
+                CREATE TABLE game_payload_migration(singleton INTEGER,ready INTEGER);
+                INSERT INTO game_payload_migration VALUES (1,0);
+            """)
+        entry = {"phase": "backup_verified", "backup": str(backup), "backup_sha256": host.sha256(backup),
+                 "candidate": self.candidate.commit, "upgraded_schema": 82, "predecessor": previous.commit,
+                 "uploads": None, "retained": host.identity(backup), "predecessor_dataset": "retained"}
+        host.write_json(installation.journal, entry)
+        replace_file = os.replace
+
+        def interrupt_after_archive(source, destination):
+            replace_file(source, destination)
+            if Path(destination) == evidence / database.name:
+                raise InterruptedError("archive finished before promotion")
+
+        def accept_before_readiness(_):
+            with closing(sqlite3.connect(database)) as db, db:
+                db.execute("INSERT INTO accepted VALUES ('after-predecessor-boot')")
+            raise InterruptedError("predecessor accepted a command before readiness")
+
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(manage.Release, "installed", return_value=previous))
+            stack.enter_context(patch.object(manage.Release, "verify_receipt"))
+            stack.enter_context(patch.object(manage.Release, "verify"))
+            stack.enter_context(patch.object(manage, "verify_installed_identity"))
+            stack.enter_context(patch.object(manage, "use_registrations", self.write_registration_files))
+            stack.enter_context(patch.object(manage, "published_planning",
+                return_value=("b" * 40, b'{"profile":"lean","installed":{}}')))
+            mocks = self.mocks(stack, stop={}, verify_runtime_locks={}, verify_registered_profile={},
+                               boot={"side_effect": accept_before_readiness},
+                               readiness={"return_value": (self.running, {}, self.study_readback)})
+            bad_entry = {**entry, "backup_sha256": "0" * 64}
+            host.write_json(installation.journal, bad_entry)
+            with self.assertRaisesRegex(ValueError, "backup differs"):
+                manage.start(installation)
+            self.assertEqual(host.identity(database)["schema"], 83)
+            mocks["boot"].assert_not_called()
+
+            host.write_json(installation.journal, entry)
+            with patch.object(host.os, "replace", side_effect=interrupt_after_archive):
+                with self.assertRaisesRegex(InterruptedError, "archive finished"):
+                    manage.start(installation)
+            self.assertFalse(database.exists())
+            self.assertEqual(host.identity(evidence / database.name)["schema"], 83)
+            mocks["boot"].assert_not_called()
+
+            with self.assertRaisesRegex(InterruptedError, "accepted a command"):
+                manage.start(installation)
+            self.assertEqual(host.identity(database)["schema"], 81)
+            self.assertEqual(json.loads(installation.journal.read_bytes())["phase"], "predecessor_may_accept_writes")
+            mocks["boot"].side_effect = None
+            with patch.object(host, "restore", side_effect=AssertionError("rollback after predecessor boot")):
+                manage.start(installation)
+            with closing(sqlite3.connect(database)) as db:
+                self.assertEqual(db.execute("SELECT request FROM accepted ORDER BY rowid").fetchall(),
+                                 [("before-cutover",), ("after-predecessor-boot",)])
+            self.assertEqual(json.loads(installation.journal.read_bytes())["phase"], "restored")
+            self.assertEqual(host.identity(evidence / database.name)["schema"], 83)
+
+    def test_restore_rejects_live_clone_after_interrupted_archive_before_first_move(self):
+        database = self.study_database(schema=28, active=1)
+        backup = self.installation.state / "backups/previous.sqlite3"
+        evidence = self.installation.state / "backups/recovery"
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("PRAGMA user_version=28")
+        host.sqlite_backup(database, backup)
+        saved = backup.read_bytes()
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("PRAGMA user_version=29")
+        replace = os.replace
+
+        def interrupt(source, target):
+            if Path(source) == database and Path(target) == evidence / database.name:
+                raise InterruptedError("before first archive move")
+            replace(source, target)
+
+        with patch.object(host.os, "replace", side_effect=interrupt):
+            with self.assertRaisesRegex(InterruptedError, "before first archive move"):
+                host.restore(self.installation, backup, evidence, None, 29)
+        self.assertEqual(json.loads((evidence / "restore.json").read_bytes())["phase"], "archiving")
+        self.replace_registered_database()
+
+        with self.assertRaisesRegex(ValueError, "Registered database file differs from restore archive"):
+            host.restore(self.installation, backup, evidence, None, 29)
+        self.assertFalse((evidence / database.name).exists())
+        self.assertEqual(host.identity(database)["schema"], 29)
+        self.assertEqual(backup.read_bytes(), saved)
+
+    def test_restore_rejects_unstamped_live_clone_after_interrupted_archive(self):
+        database = self.study_database(schema=28, active=1)
+        backup = self.installation.state / "backups/previous.sqlite3"
+        evidence = self.installation.state / "backups/recovery"
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("PRAGMA user_version=28")
+        host.sqlite_backup(database, backup)
+        saved = backup.read_bytes()
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("PRAGMA user_version=29")
+        sqlite_backup = host.sqlite_backup
+
+        def interrupt(source, target):
+            if target.parent.name.startswith(".restore-copy-"):
+                raise InterruptedError("before promotion identity")
+            sqlite_backup(source, target)
+
+        with patch.object(host, "sqlite_backup", side_effect=interrupt):
+            with self.assertRaisesRegex(InterruptedError, "before promotion identity"):
+                host.restore(self.installation, backup, evidence, None, 29)
+        self.assertFalse(database.exists())
+        state = json.loads((evidence / "restore.json").read_bytes())
+        self.assertEqual(state["phase"], "promoting")
+        self.assertNotIn("promoted_file", state)
+        sqlite_backup(backup, database)
+
+        with self.assertRaisesRegex(ValueError, "Registered database file differs from restore promotion"):
+            host.restore(self.installation, backup, evidence, None, 29)
+        self.assertEqual(host.identity(evidence / database.name)["schema"], 29)
+        self.assertEqual(backup.read_bytes(), saved)
+        self.assertEqual(json.loads((evidence / "restore.json").read_bytes()), state)
+
+    def test_restore_rejects_clone_of_promoted_database_on_retry(self):
+        database = self.study_database(schema=28, active=1)
+        backup = self.installation.state / "backups/previous.sqlite3"
+        evidence = self.installation.state / "backups/recovery"
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("PRAGMA user_version=28")
+        host.sqlite_backup(database, backup)
+        saved = backup.read_bytes()
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("PRAGMA user_version=29")
+        active_file = host.registered_database_file(self.installation)
+        replace = os.replace
+
+        def replace_after_promotion(source, target):
+            replace(source, target)
+            if Path(target) == database and Path(source).parent.name.startswith(".restore-copy-"):
+                replacement = database.with_suffix(".replacement")
+                replacement.write_bytes(database.read_bytes())
+                replace(replacement, database)
+
+        with patch.object(host.os, "replace", side_effect=replace_after_promotion):
+            with self.assertRaisesRegex(ValueError, "Registered database file was replaced"):
+                host.restore(self.installation, backup, evidence, None, 29, database_file=active_file)
+        self.assertEqual(host.identity(evidence / database.name)["schema"], 29)
+        self.assertEqual(host.identity(database)["schema"], 28)
+        with self.assertRaisesRegex(ValueError, "Registered database file differs from restore promotion"):
+            host.restore(self.installation, backup, evidence, None, 29)
+        self.assertEqual(backup.read_bytes(), saved)
+        self.assertEqual(json.loads((evidence / "restore.json").read_bytes())["phase"], "promoting")
 
     def test_restore_waits_for_writer_ownership_and_refuses_newer_accepted_data(self):
         database = self.installation.database

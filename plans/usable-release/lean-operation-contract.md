@@ -24,6 +24,13 @@ The [daily Study queue contract](lean-daily-queue.md) supersedes the prior selec
 | Games | Provider adapters supply normalized games. Runner owns checkpoints and retries. Scanner returns versioned observations, and Tactics publishes puzzles through its existing intake. | Archive acceptance, scanning and publication have separate durable progress and retry. Status reads never advance jobs. No provider, scan or optional enrichment gates Study acceptance or issuance. |
 | Content and settings | Chess validates submitted content. Openings owns the repertoire destination, position and one-active-reply rule. Settings saves one authoritative value per preference. | Ordinary online content saves that would change more than 128 rows reject atomically. Openings owns authoring, including the explicit Study shortcut to the repertoire reply editor and its bounded publication operation. Study has no engine-review path. Settings and catalog mutations update only their addressed facts and affected projection. Large Games uploads retain the 64 MiB limit and run in bounded, resumable batches. |
 
+Daily Queue settings are dataset-owned. A Settings save includes its observed
+dataset and settings revision. The writer compares both before changing the four
+preferences, and each accepted update advances the revision. A stale request
+returns a typed conflict and current values without changing the user's draft.
+Retrying an old ambiguous request cannot revert a later revision. Provider
+usernames and the opening move pause retain their installation scope.
+
 The runtime has one write connection, at most eight waiting proposals, two seconds to enter execution, and at most four foreground turns ahead of a waiting background apply. A claimed proposal can finish after a disconnect. Parse, network, ranking, and scanning run outside write transactions. Offline writers acquire the same exclusive database lock as the service. Ordinary JSON uses the 16 KiB budget. Deliberate PGN inputs have a separate bounded path. Online applies count all affected rows, including projection changes.
 
 Display titles, provenance, optional game metadata and equivalent representation do not change acceptance or queue policy. A changed authoritative due time, card availability, saved rank or committed repeat position may change selection. Qualification uses the real HTTP and browser consumers, read-only SQL access checks and row budgets, writer contention, restarted imports, and original pending Answer envelopes from the preceding installed build on disposable data.
@@ -275,9 +282,13 @@ Learning and Study operation rules. The schema-5 merge is serving on the managed
 | Games turns | Games runs one inventory, provider download, PGN record, scanned game, or publication turn under the same 60-second deadline. The writer uses two-second admission for recovery and claims. | A provider download retains the 32 MiB cap. A nonempty window is staged durably before record processing. Game acceptance or rejection is atomic with its byte offset and ready order. An unsupported game counts once at its physical boundary. The next claim records a failed turn atomically. Unclaimed work expires while a claimed write resolves its result. Restart and Retry reuse the retained file and checkpoint. |
 | Repertoire picker | Openings owns the existing repertoire and practice-color identity and the durable display name initialized from the first authored line. | The editor reads 50 choices per indexed page with a separate physical read slot, 250 ms deadline and two-million-step SQL limit. A selected choice survives refresh, and branching uses the saved opening's exact repertoire and practice color. Migration seeds the durable projection and an opening save applies its projection row in the same transaction. The projection write counts toward the online row limit. |
 
-Local filesystem calls retain their physical worker until they return.
-The turn deadline prevents new work after expiry. A successful claimed
-write is interpreted by its durable result.
+The schema-5 implementation retained its physical worker until local
+filesystem calls returned, and its deadline only prevented subsequent work.
+That historical behavior does not meet the current whole-operation and
+shutdown bound: an individual call can remain blocked. Games staging and
+retained upload recovery remain blocked on a bounded physical completion or
+an approved retirement and preservation path. A successful claimed write is
+interpreted by its durable result.
 
 An unfinished predecessor PGN upload with a saved rejection may point
 inside the rejected record. Schema 5 keeps its existing staged bytes,
@@ -653,19 +664,24 @@ retained ledger before explicitly preparing unresolved events again.
 
 ## Opening book miss recovery
 
+Application owns the Book Miss workflow and starts its worker independently
+of the Games worker. Games supplies accepted archive facts. Application
+coordinates the authored-book decision and opening-miss acceptance through
+the existing Learning, Queue and Store interfaces.
+
 | Operation and owner | Semantic inputs | Result and lifetime |
 | --- | --- | --- |
-| Evaluate a book departure, Games adapter and Chess | Canonical mainline with archived learner side, exact authored line prefixes for that side, and active versioned replies | A matching reply on any remaining line follows the book. An unfamiliar opponent move ends the walk. Only the first learner departure is eligible, and only when one reply identifies one exact active card. Repertoire titles, comparator reports and later transpositions do not decide the result. |
-| Prepare a thirty-day backfill, Games worker | Fixed study-local calendar window, preparation time, archive ordinal cutoff, and authoring generation | Read bounded archive pages and persist outcomes and exact candidate previews. Unknown dates are counted separately. A changed book invalidates an unfinished preparation. Status is a bounded read. |
-| Apply a book miss, existing application, Learning, Queue and Store | Exactly selected book event and current target, authoring and Learning preconditions through the existing opening-miss command | Reuse archived game, repertoire and position receipt identity. Persist one terminal book disposition per game. Ordinary Again and introduction priority keep their existing owners and retry semantics. Stale Learning is reported for human review. |
-| Automatic processing, Settings and Games worker | Explicit saved opt-in, frozen archive boundary and current book, restricted to newly archived games within the forward date rule | Prepare and apply through the same commands. Disable stops new automatic acceptance. Neither import nor its comparison publication depends on Learning or recovery. Existing explicit miss APIs remain available. |
+| Evaluate a book departure, Application, Catalog and Chess | Canonical mainline with archived learner side, exact authored line prefixes for that side, and active versioned replies | A matching reply on any remaining line follows the book. An unfamiliar opponent move ends the walk. Only the first learner departure is eligible, and only when one reply identifies one exact active card. Repertoire titles, comparator reports and later transpositions do not decide the result. |
+| Prepare a thirty-day backfill, Application Book Miss worker | Fixed study-local calendar window, preparation time, archive ordinal cutoff, and authoring generation | Read bounded archive pages and persist outcomes and exact candidate previews. Unknown dates are counted separately. A changed book invalidates an unfinished preparation. Status is a bounded read. |
+| Apply a book miss, Application, Learning, Queue and Store | Exactly selected book event and current target, authoring and Learning preconditions through the existing opening-miss command | Reuse archived game, repertoire and position receipt identity. Application commits the miss effect, receipt and terminal book disposition in one writer transaction. Ordinary Again and introduction priority keep their existing owners and retry semantics. Stale Learning is reported for human review. |
+| Automatic processing, Settings and Application Book Miss worker | Explicit saved opt-in, frozen archive boundary and current book, restricted to newly archived games within the forward date rule | Prepare and apply through the same commands. Disable stops new automatic acceptance. Neither import nor its comparison publication depends on Learning or recovery. Existing explicit miss APIs remain available. |
 
 ## Study attempt ownership and recovery admission
 
 | Operation and owner | Authoritative inputs | Effect, independence and lifetime |
 | --- | --- | --- |
 | Answer, Study and Store | The addressed attempt's stored assessment kind, the existing activity surface, and the operation's existing identity and acceptance checks. | An external opening-miss assessment is rejected with the existing wrong-surface conflict. An ordinary Answer or exact replay uses Study and Learning state independently of opening-miss receipts. Titles, source evidence, and the state of the recovery worker do not determine the surface. Store records the kind at creation; the fenced migration backfills from retained unique assessment links and verifies the predecessor marker agrees in both directions. Existing IDs, outcomes and wire replies survive. |
-| Schedule book recovery, Games and application composition | The saved run, archive cursor and authoring basis, and the saved opt-in for automatic acceptance. | One separately scheduled worker owns recovery reads, computation and retries. Games import and comparison claim and publish their work independently. Recovery uses its existing 15-second turn, 32 MiB capture and page limits, and at most one outstanding proposal to the same application writer. Each recovery write turn has at most 128 trigger-inclusive effects and existing opening-miss acceptance retains its VM budget. Shutdown cancels unclaimed work and lets a claimed transaction resolve. Restart resumes the existing durable cursor and exact command. |
+| Schedule book recovery, Application composition | The saved run, archive cursor and authoring basis, and the saved opt-in for automatic acceptance. | Application schedules one worker for recovery reads, computation, checkpointing and retries. It consumes accepted archive facts. Games import and comparison claim and publish their work independently. Recovery uses its existing 15-second turn, 32 MiB capture and page limits, and at most one outstanding proposal to the same application writer. Each recovery write turn has at most 128 trigger-inclusive effects and existing opening-miss acceptance retains its VM budget. Shutdown cancels unclaimed work and lets a claimed transaction resolve. Restart resumes the existing durable cursor and exact command. |
 
 
 ## HTTP storage access
@@ -1324,3 +1340,24 @@ when the bound prevents a complete decision. A route
 edit reads at most 32 KiB of its addressed saved route. Repertoire replacement
 planning reads at most 4 MiB of saved route text across its bounded scope. It
 checks each payload against the remaining allowance before materializing it.
+
+## Manual Games upload receipts
+
+Manual PGN intake uses the observed dataset and one client-generated request
+identity. The receiver accepts at most 128 MiB plus 4 KiB of JSON and 64 MiB of
+decoded PGN within its ten-second operation budget. The browser checks these
+public limits before saving a new request and keeps its exact payload while
+delivery is uncertain. The independent Games job controls and Study do not
+wait for confirmation of the upload.
+
+Job Store owns the upload identity and durable receipt. On exact replay, the
+stored receipt takes precedence over worker availability and admission limits.
+For a decoded payload with a valid address, a definite validation refusal is
+HTTP 422 `game_upload_payload_rejected` with the dataset, request and error
+message. Job Store can return it only after the existing bounded receipt
+read confirms the same dataset and finds no durable receipt for that
+request. It performs no writes. Failure to resolve the address or check the
+receipt leaves the outcome unresolved. The browser releases only its exact
+matching intent on that refusal and preserves the editable PGN. A transport
+error, including a generic HTTP 413, leaves the journal available for exact
+retry.

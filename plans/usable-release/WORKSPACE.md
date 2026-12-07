@@ -62,8 +62,9 @@ It preserves the stopped database, staged uploads and registrations before
 migration. A failed atomic migration leaves the predecessor database in place.
 Before restoring an upgraded database, recovery takes the exclusive database
 lock and verifies that the predecessor rows and retained attempt still match
-the stopped backup. Once an upgraded service may have accepted work, recovery
-retains the migrated database and the cutover journal. During disposable
+the stopped backup. Once the candidate may have accepted work, recovery
+retains its database and cutover journal, including when the schema is
+unchanged. During disposable
 startup and after boot, `/api/context` independently confirms the dataset.
 Study queue preparation and tactic reporting are separate operational
 observations. Each Study verification probe compares one read of
@@ -75,20 +76,25 @@ command receipt for the exact retained run and revision. Leaving or replacing
 that run also requires its final Leave or Repeat receipt. A changing view is
 retried within the existing readiness poll.
 
-### Finalize a running candidate after an interrupted cutover
+### Finalize a candidate after an interrupted cutover
 
-When the managed journal records that a schema-upgraded candidate may have
-accepted writes and all three registered processes are running that candidate,
+When the managed journal records that the candidate may have accepted writes,
 run `python3 -B PATH_TO_PLANNING/scripts/manage_lean.py finalize-cutover` from
 the checkout containing this command. The command takes the managed
 installation lock and reads the current published selection from Planning
 main. It requires the same still-selected candidate on Tempo main, the sealed
 package, the qualification from the Planning revision identified by the
 published proof's log digest, and the stopped predecessor database, receipt
-and registrations. It verifies the running candidate and retained Study activity through the normal activation
-readback. The operation writes only the installed receipt and cutover journal.
-It records the receipt first and can finish the journal on retry if
-interrupted between those atomic writes.
+and registrations.
+
+Recovery preserves the candidate database for both schema upgrades and
+same-schema changes. If the candidate's registered services are stopped or
+only partially running, recovery stops the remaining services and rechecks
+the retained database, pinned artifacts and exact registrations before
+booting that candidate. It verifies the candidate and retained Study activity
+through the normal activation readback. It records the installed receipt
+before completing the cutover journal and can finish the journal on retry if
+interrupted between those writes.
 
 The stopped backup remains the predecessor recovery point. The recorded
 activation phase establishes that the stopped preservation comparison

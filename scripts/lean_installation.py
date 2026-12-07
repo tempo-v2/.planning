@@ -1,8 +1,9 @@
 """macOS registration, backup and verification for the managed Lean installation."""
 
 from calendar import monthrange
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass
+from io import BytesIO
 import fcntl
 import hashlib
 import http.client
@@ -36,6 +37,15 @@ PRIVATE_PORT = 41824
 HEALTH = {"status": "ready", "profile": "lean"}
 OPENING_LINE_SCHEMA = 32
 OPENING_SESSION_SCHEMA = 37
+QUEUE_SETTINGS_REVISION_SCHEMA = 78
+OPENING_MISS_AUTHORITY_SCHEMA = 79
+GAME_UPLOAD_RECEIPT_SCHEMA = 80
+OPENING_WITNESS_FENCE_SCHEMA = 81
+GAME_PAYLOAD_SCHEMA = 82
+COVERAGE_APPLY_RECEIPT_SCHEMA = 82
+GAME_FORK_REVIEW_SCHEMA = 82
+GAME_PAYLOAD_INCOMPLETE_SCHEMA = 83
+GAME_PAYLOAD_CHUNK = 262144
 STUDY_37_RETIRED = frozenset("""
     approved_opening_edit opening_line_receipt opening_line_assessment opening_review_claim
     opening_line_current opening_root_run opening_line_run opening_root_step opening_root_anchor
@@ -988,6 +998,189 @@ def stage_game_puzzle_recency(db):
     return changes
 
 
+def retained_game_output_kind(provider, operation, has_source):
+    if provider in ("lichess", "chesscom") and operation in ("new", "all"):
+        return "provider"
+    if provider != "archive":
+        return None
+    if operation == "compare_game":
+        return "comparison"
+    if operation in ("compare_all", "compare_new"):
+        return "detector" if has_source else "feeder"
+    if operation in ("capture_all", "capture_new", "fork_all", "fork_new",
+                     "mate_all", "mate_backfill", "mate_new", "mate_audit"):
+        return "detector"
+    return None
+
+
+def retained_game_payloads(db, before):
+    migration = db.execute("SELECT singleton,ready,last_job FROM main.game_payload_migration").fetchall()
+    require(len(migration) == 1 and migration[0][:2] == (1, 1), "Games payload migration did not finish")
+    leases = []
+    for job, provider, operation, has_source in db.execute(
+        """SELECT id,provider,operation,upload_file IS NOT NULL OR payload IS NOT NULL
+           FROM predecessor.jobs WHERE status<>'done' OR upload_file IS NOT NULL OR payload IS NOT NULL
+           ORDER BY id"""
+    ):
+        kind = retained_game_output_kind(provider, operation, has_source)
+        if kind is not None:
+            leases.append((job, kind, 1))
+    require(db.execute("SELECT job,kind,grandfathered FROM main.game_output_lease ORDER BY job").fetchall()
+            == leases, "Retained Games output leases differ")
+    require(db.execute("""SELECT 1 FROM main.jobs
+                          WHERE deferred_intake IS NOT NULL OR intake_visible IS NOT 1 LIMIT 1""").fetchone()
+            is None, "Migration changed predecessor Games admission or visibility")
+    source_rows = db.execute(
+        """SELECT id,provider,operation,upload_file,length(CAST(payload AS BLOB))
+           FROM predecessor.jobs WHERE upload_file IS NOT NULL OR payload IS NOT NULL ORDER BY id"""
+    )
+    expected = set()
+    byte_count = 0
+    witness = hashlib.sha256()
+    last_job = None
+    caps = {"pgn": 64 * 1024**2, "provider": 32 * 1024**2, "detector": 32 * 1024**2,
+            "comparison": GAME_PAYLOAD_CHUNK}
+    for job, provider, operation, file, inline_size in source_rows:
+        last_job = job
+        kind = "pgn" if (provider, operation) == ("pgn", "upload") else retained_game_output_kind(
+            provider, operation, has_source=True)
+        require(kind in caps, f"Unexpected retained Games payload owner for job {job}")
+        cap = caps[kind]
+        if file is None:
+            require(kind == "pgn" and 0 <= inline_size <= cap, f"Invalid inline Games payload for job {job}")
+            inline, = db.execute("SELECT CAST(payload AS BLOB) FROM predecessor.jobs WHERE id=?", (job,)).fetchone()
+            size = inline_size
+            source = BytesIO(inline)
+        else:
+            require(inline_size is None and re.fullmatch(r"[0-9a-fA-F]{32}", file),
+                    f"Invalid retained Games sidecar identity for job {job}")
+            path = regular_file(before.with_suffix(".uploads"), file)
+            size = path.stat().st_size
+            source = path.open("rb")
+        identity = f"legacy-{job}"
+        with source:
+            require(size <= cap, f"Retained Games payload exceeds its limit for job {job}")
+            output_job, basis = (None, None) if kind == "pgn" else (job, "predecessor")
+            require(db.execute(
+                """SELECT kind,size,written,state,reap_after,grandfathered,output_job,output_basis
+                   FROM main.game_payload WHERE id=?""", (identity,)
+            ).fetchone() == (kind, size, size, 1, 0, 1, output_job, basis),
+                    f"Games payload attachment differs for job {job}")
+            require(db.execute("SELECT game_payload_id FROM main.jobs WHERE id=?", (job,)).fetchone()
+                    == (identity,), f"Retained Games payload identity differs for job {job}")
+            archive = db.execute(
+                "SELECT source,bytes,digest FROM main.game_payload_legacy_archive WHERE job=?", (job,)
+            ).fetchone()
+            require(archive is not None and archive[:2] == (file or "inline", size),
+                    f"Games payload archive differs for job {job}")
+            source_sha = hashlib.sha256()
+            stored_sha = hashlib.sha256()
+            chunks = db.execute(
+                "SELECT ordinal,bytes,sha256 FROM main.game_payload_chunk WHERE payload=? ORDER BY ordinal",
+                (identity,)
+            )
+            for ordinal, offset in enumerate(range(0, size, GAME_PAYLOAD_CHUNK)):
+                length = min(GAME_PAYLOAD_CHUNK, size - offset)
+                data = source.read(length)
+                chunk = chunks.fetchone()
+                require(len(data) == length and chunk is not None and chunk[:2] == (ordinal, data),
+                        f"Retained Games payload bytes differ for job {job} at offset {offset}")
+                require(chunk[2] == hashlib.sha256(chunk[1]).digest(),
+                        f"Retained Games payload chunk digest differs for job {job} at offset {offset}")
+                source_sha.update(data)
+                stored_sha.update(chunk[1])
+            require(chunks.fetchone() is None and source.read(1) == b"",
+                    f"Retained Games payload length differs for job {job}")
+            require(archive[2] == source_sha.hexdigest() == stored_sha.hexdigest(),
+                    f"Retained Games payload archive digest differs for job {job}")
+        witness.update(f"{job}:{kind}:{size}:{source_sha.hexdigest()}\n".encode("ascii"))
+        expected.add(identity)
+        byte_count += size
+    require(migration[0][2] == last_job, "Games payload migration checkpoint differs")
+    require(db.execute("""SELECT singleton,files,bytes,worker_files,worker_bytes,
+                                 provider_files,detector_files,comparison_files
+                          FROM main.game_payload_quota""").fetchall() == [(1, len(expected), byte_count, 0, 0, 0, 0, 0)],
+            "Retained Games payload quota differs")
+    actual = {identity for identity, in db.execute("SELECT id FROM main.game_payload")}
+    require(actual == expected, "Unexpected retained Games payloads")
+    require(db.execute("SELECT count(*) FROM main.game_payload_legacy_archive").fetchone() == (len(expected),),
+            "Unexpected retained Games payload archive entries")
+    require(db.execute(
+        """SELECT 1 FROM main.jobs WHERE game_payload_id IS NOT NULL AND NOT EXISTS
+           (SELECT 1 FROM main.game_payload_legacy_archive a
+            WHERE a.job=jobs.id AND jobs.game_payload_id='legacy-' || a.job) LIMIT 1"""
+    ).fetchone() is None, "A job gained an unexpected retained Games payload attachment")
+    return {"retained_game_payloads": len(expected), "retained_game_output_leases": len(leases),
+            "retained_game_payload_bytes": byte_count,
+            "retained_game_payload_sha256": witness.hexdigest()}
+
+
+def verify_opening_miss_authority(db):
+    basis = """SELECT r.card,p.availability_version AS availability,d.authoring,r.epoch
+               FROM predecessor.current_opening_catalog_reply r
+               JOIN predecessor.prepared_queue p ON p.card_id=r.card AND p.active=1 AND p.kind='opening'
+               CROSS JOIN predecessor.daily_clock d"""
+    equal_rows(db, basis, "SELECT card,availability,authoring,epoch FROM main.opening_miss_legacy_basis",
+               "opening miss legacy basis")
+    equal_rows(db,
+               "SELECT card_id,schedule_version FROM predecessor.prepared_queue "
+               "WHERE kind='opening' AND schedule_version<>0",
+               "SELECT card,revision FROM main.opening_learning_revision", "opening Learning revisions")
+    epoch = ("coalesce((SELECT b.epoch FROM (" + basis + ") b "
+             "WHERE b.card=o.target AND b.availability=o.availability),-1)")
+    return epoch
+
+
+def verify_coverage_apply_receipts(db, predecessor_tables):
+    destination = "SELECT command,report,cards FROM main.applied_forecast"
+    if "applied_forecast" not in predecessor_tables:
+        equal_rows(db, "SELECT NULL,NULL,NULL WHERE 0", destination, "Coverage Apply receipts")
+        return 0
+
+    rank_exists = "coverage_rank_input" in predecessor_tables
+    rank_count = "p.card_count" if rank_exists else "NULL"
+    rank_join = ("LEFT JOIN predecessor.coverage_rank_input p ON p.report_id=a.report"
+                 if rank_exists else "")
+    source = f"""
+        SELECT a.command,a.report,{rank_count} AS projected_cards,
+               CASE WHEN json_valid(r.report) THEN
+                   CASE WHEN json_type(r.report,'$.reach')='object' THEN
+                       (SELECT CASE WHEN count(*)=count(DISTINCT entry.key) THEN count(*) END
+                        FROM json_each(r.report,'$.reach') entry)
+                   END
+               END AS cards
+        FROM predecessor.applied_forecast a
+        LEFT JOIN predecessor.coverage_report r ON r.id=a.report
+        {rank_join}
+    """
+    require(db.execute(
+        f"SELECT 1 FROM ({source}) WHERE cards IS NULL "
+        "OR (projected_cards IS NOT NULL AND projected_cards IS NOT cards) LIMIT 1"
+    ).fetchone() is None, "Predecessor Coverage Apply receipt proof differs or is unavailable")
+    equal_rows(db, f"SELECT command,report,cards FROM ({source})", destination, "Coverage Apply receipts")
+    return db.execute("SELECT count(*) FROM predecessor.applied_forecast").fetchone()[0]
+
+
+def verify_game_fork_review(db, predecessor_schema, predecessor_tables):
+    destination = "SELECT game_id,ply,piece,movement FROM main.game_fork_review"
+    if "fork_findings" not in predecessor_tables:
+        source = "SELECT NULL,NULL,NULL,NULL WHERE 0"
+    else:
+        # Schema 49 first persisted the already accepted move. Earlier eligible
+        # results recorded it as the first move of their verified evidence.
+        movement = ("f.verified_move" if predecessor_schema >= 49 else
+                    """CASE WHEN f.outcome IN ('published','kept','played_best')
+                           THEN json_extract(f.evidence,'$.lines[0].first_move') END""")
+        source = f"""
+            SELECT f.game_id,f.ply,r.value ->> '$.piece',{movement}
+            FROM predecessor.fork_findings f
+            CROSS JOIN json_each(CASE WHEN {movement} IS NULL THEN '[]' ELSE f.roots END) r
+            WHERE {movement} = (r.value ->> '$.movement')
+        """
+    equal_rows(db, source, destination, "Games fork review facts")
+    return db.execute(f"SELECT count(*) FROM ({source})").fetchone()[0]
+
+
 def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
@@ -997,9 +1190,33 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                 and db.execute("PRAGMA foreign_key_check").fetchone() is None,
                 "Retained database failed its integrity or foreign-key check")
         db.execute("ATTACH DATABASE ? AS predecessor", (before.as_uri() + "?mode=ro",))
+        authority_upgrade = predecessor["schema"] < OPENING_MISS_AUTHORITY_SCHEMA <= schema
+        if authority_upgrade:
+            priority_epoch = verify_opening_miss_authority(db)
+        if predecessor["schema"] < QUEUE_SETTINGS_REVISION_SCHEMA <= schema:
+            require(db.execute("SELECT 1 FROM main.new_opening_settings WHERE revision IS NOT 0 LIMIT 1").fetchone()
+                    is None, "Migrated queue settings revision differs")
+        payload_upgrade = predecessor["schema"] < GAME_PAYLOAD_SCHEMA <= schema
+        payload_evidence = retained_game_payloads(db, before) if payload_upgrade else {}
+        if payload_upgrade:
+            require(db.execute("""SELECT 1 FROM main.repertoire_feedback
+                                  WHERE checkpoint_damaged IS NOT 0 LIMIT 1""").fetchone() is None,
+                    "Migrated repertoire feedback damage status differs")
+        if predecessor["schema"] < GAME_UPLOAD_RECEIPT_SCHEMA <= schema:
+            require(db.execute("SELECT count(*) FROM main.game_upload_receipt").fetchone() == (0,),
+                    "Migration fabricated a Games upload receipt")
         tables = db.execute(
             "SELECT name FROM predecessor.sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'"
         ).fetchall()
+        game_fork_evidence = {}
+        if predecessor["schema"] < GAME_FORK_REVIEW_SCHEMA <= schema:
+            game_fork_evidence["retained_game_fork_reviews"] = verify_game_fork_review(
+                db, predecessor["schema"], {name for name, in tables})
+        coverage_receipt_evidence = {}
+        if predecessor["schema"] < COVERAGE_APPLY_RECEIPT_SCHEMA <= schema:
+            coverage_receipt_evidence["retained_coverage_apply_receipts"] = verify_coverage_apply_receipts(
+                db, {name for name, in tables}
+            )
         transformed = (study_37_preservation(db, {name for name, in tables})
                        if predecessor["schema"] < 37 <= schema else set())
         if predecessor["schema"] == 37 and schema >= 38:
@@ -1124,6 +1341,14 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                 continue
             new = f"SELECT {columns} FROM main.{table}"
             retained = old
+            if authority_upgrade and name == "opening_priority":
+                epoch_columns = ["reply_epoch" if column == "availability" else quoted_column
+                                 for column, quoted_column in zip(column_names, quoted)]
+                new = f"SELECT {', '.join(epoch_columns)},legacy_availability FROM main.opening_priority"
+                selectors = [priority_epoch if column == "availability" else f"o.{quoted_column}"
+                             for column, quoted_column in zip(column_names, quoted)]
+                retained = (f"SELECT {', '.join(selectors)},o.availability "
+                            "FROM predecessor.opening_priority o")
             if name == "attempts" and predecessor["schema"] < 42 <= schema and "issued_answers" in column_names:
                 selectors = [f"a.{column}" for column in quoted]
                 review_only = "AND a.assessment_kind='review' " if "assessment_kind" in column_names else ""
@@ -1224,6 +1449,24 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                     }
                 elif name == "opening_study_branch_basis":
                     changes = {**changes, "source": f"o.source+{unavailable_count}"}
+            if authority_upgrade and name == "daily_clock":
+                bump = ("EXISTS(SELECT 1 FROM predecessor.opening_priority o "
+                        "WHERE o.state IN ('preparing','pending','blocked') AND " + priority_epoch + "<0)")
+                changes = {**changes, **{column: f"({changes.get(column, f'o.{column}')}) + ({bump})"
+                                        for column in ("priority", "openings")}}
+            if name == "study_order_state" and predecessor["schema"] < OPENING_WITNESS_FENCE_SCHEMA <= schema:
+                basis = changes.get("basis", "o.basis")
+                captured = changes.get("captured_revision", "o.captured_revision")
+                revision = changes.get("revision", "o.revision")
+                fence = f"o.singleton=1 AND (({basis}) IS NOT NULL OR ({captured}) IS NOT NULL)"
+                changes = {
+                    **changes,
+                    "basis": f"CASE WHEN {fence} THEN NULL ELSE ({basis}) END",
+                    "captured_revision": f"CASE WHEN {fence} THEN NULL ELSE ({captured}) END",
+                    "revision": f"({revision}) + CASE WHEN {fence} THEN 1 ELSE 0 END",
+                }
+            if payload_upgrade and name == "jobs":
+                changes = {**changes, "upload_file": "NULL", "payload": "NULL"}
             if changes:
                 selectors = [f"{changes.get(column, f'o.{quoted_column}')} AS {quoted_column}"
                              for column, quoted_column in zip(column_names, quoted)]
@@ -1250,7 +1493,8 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
             require(actual == capture_fens and actual.keys() == source_keys
                     and all(isinstance(fen, str) and fen for fen in actual.values()),
                     "Archived capture FENs differ from the addressed disposable migration")
-    result = {"predecessor_tables": len(tables), "predecessor_rows": count,
+    result = {**payload_evidence, **coverage_receipt_evidence, **game_fork_evidence,
+              "predecessor_tables": len(tables), "predecessor_rows": count,
               "retained_study_attempt": expected["active"]}
     if "opening_line" in expected:
         result["retained_opening_line"] = expected["opening_line"]
@@ -1270,6 +1514,39 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
 def sqlite_backup(source, destination):
     with closing(read_db(source)) as old:
         backup_connection(old, destination)
+
+
+def require_no_backup_overlay(path):
+    for suffix in ("-wal", "-journal"):
+        overlay = Path(str(path) + suffix)
+        try:
+            metadata = overlay.lstat()
+        except FileNotFoundError:
+            continue
+        require(S_ISREG(metadata.st_mode) and metadata.st_size == 0,
+                f"Stopped backup has an unsealed SQLite overlay: {overlay.name}")
+
+
+@contextmanager
+def sealed_stopped_backup(source, expected_sha256=None):
+    """Open SQLite only on a private physical copy of the verified main file."""
+    regular_file(source.parent, source.name)
+    require_no_backup_overlay(source)
+    with TemporaryDirectory(prefix=".sealed-backup-", dir=source.parent) as directory:
+        sealed = Path(directory) / source.name
+        # Prefer a CoW clone on the managed backup volume. Never use
+        # sqlite3.backup on the source path, which could attach a new WAL.
+        if command("cp", "-c", source, sealed, check=False).returncode != 0:
+            sealed.unlink(missing_ok=True)
+            fd = os.open(source, os.O_RDONLY | os.O_NOFOLLOW)
+            with os.fdopen(fd, "rb") as original, sealed.open("xb") as copy:
+                require(S_ISREG(os.fstat(original.fileno()).st_mode), "Stopped backup is not a regular file")
+                shutil.copyfileobj(original, copy)
+        fingerprint = sha256(sealed)
+        require(expected_sha256 is None or fingerprint == expected_sha256,
+                "Stopped backup differs from the verified cutover snapshot")
+        require_no_backup_overlay(source)
+        yield sealed, fingerprint
 
 
 def backup_connection(old, destination):
@@ -1301,7 +1578,7 @@ def referenced_uploads(db):
     )}
 
 
-def backup_uploads(source, database_copy):
+def backup_uploads(source, database_copy, *, sealed_database=None):
     uploads = source.with_suffix(".uploads")
     destination = database_copy.with_suffix(".uploads")
     names = upload_inventory(uploads)
@@ -1313,8 +1590,9 @@ def backup_uploads(source, database_copy):
             with open(target, "rb") as file:
                 os.fsync(file.fileno())
         sync_directory(destination)
+        sync_directory(destination.parent)
         require(upload_inventory(destination) == names, "The staged upload backup differs")
-    with closing(read_db(database_copy)) as db:
+    with closing(read_db(sealed_database or database_copy)) as db:
         require(referenced_uploads(db) <= (names or {}).keys(),
                 "A retained job points to a missing staged upload")
     return names
@@ -1326,7 +1604,7 @@ def rehearsal_backup(source, database_copy, upload_copy):
         with closing(read_db(source)) as old, ExitStack() as pinned:
             old.execute("BEGIN")
             names = referenced_uploads(old)
-            require(all(re.fullmatch(r"[0-9a-f]{32}", name) for name in names),
+            require(all(re.fullmatch(r"[0-9a-fA-F]{32}", name) for name in names),
                     "A job has an invalid staged upload identity")
             opened = {}
             try:
@@ -1358,6 +1636,7 @@ def rehearsal_backup(source, database_copy, upload_copy):
                         target.flush()
                         os.fsync(target.fileno())
                 sync_directory(upload_copy)
+                sync_directory(upload_copy.parent)
                 require(upload_inventory(upload_copy) == hashes, "The staged rehearsal files differ")
             return
     raise ValueError("Could not capture all staged files in a live rehearsal snapshot")
@@ -1371,7 +1650,7 @@ def expected_capture_fens(binary, before, schema):
     expected = migration_identity(before, schema)
     with TemporaryDirectory(prefix="tl-", dir="/tmp") as directory:
         reference = Path(directory).resolve() / "reference.sqlite3"
-        sqlite_backup(before, reference)
+        disposable_migration_copy(before, reference)
         enable_wal(reference)
         migrate(binary, reference)
         require(identity(reference) == expected, "Capture verification migration changed dataset or Study identity")
@@ -1397,10 +1676,17 @@ def disposable_database_copy(source, destination):
     sqlite_backup(source, destination)
 
 
+def disposable_migration_copy(source, destination):
+    disposable_database_copy(source, destination)
+    uploads = source.with_suffix(".uploads")
+    if uploads.exists() or uploads.is_symlink():
+        backup_uploads(source, destination)
+
+
 def tactic_feedback_expectation(binary, before, schema=62):
     with TemporaryDirectory(prefix="tl-tactic-feedback-", dir="/tmp") as directory:
         reference = Path(directory).resolve() / "reference.sqlite3"
-        disposable_database_copy(before, reference)
+        disposable_migration_copy(before, reference)
         enable_wal(reference)
         migrate(binary, reference)
         with closing(read_db(reference)) as db:
@@ -1445,7 +1731,7 @@ def fork_payoff_expectation(binary, before, predecessor, schema):
         return None
     with TemporaryDirectory(prefix="tl-fork-", dir="/tmp") as directory:
         reference = Path(directory).resolve() / "reference.sqlite3"
-        sqlite_backup(before, reference)
+        disposable_migration_copy(before, reference)
         enable_wal(reference)
         migrate(binary, reference)
         with closing(read_db(reference)) as db:
@@ -1518,11 +1804,11 @@ def stop_rehearsal_server(server, output, diagnostics):
 def rehearse(installation, binary, schema, directory):
     before = directory / "before.sqlite3"
     trial = directory / "trial.sqlite3"
-    rehearsal_backup(installation.database, before, trial.with_suffix(".uploads"))
+    rehearsal_backup(installation.database, before, before.with_suffix(".uploads"))
     predecessor = identity(before)["schema"]
     capture_fens = capture_expectation(binary, before, predecessor, schema)
     fork_payoffs = fork_payoff_expectation(binary, before, predecessor, schema)
-    disposable_database_copy(before, trial)
+    disposable_migration_copy(before, trial)
     enable_wal(trial)
     migrate(binary, trial)
     result = compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs)
@@ -1559,44 +1845,166 @@ def rehearse(installation, binary, schema, directory):
     return result
 
 
+def registered_database_file(installation, *, allow_missing=False):
+    require(installation.state.resolve(strict=True) == installation.state, "Registered database directory is redirected")
+    try:
+        selected = installation.database.lstat()
+    except FileNotFoundError:
+        if allow_missing:
+            return None
+        raise ValueError("Registered database file is missing") from None
+    require(S_ISREG(selected.st_mode), "Registered database file is not regular")
+    return selected.st_dev, selected.st_ino
+
+
+def verify_database_file(installation, expected):
+    require(registered_database_file(installation, allow_missing=expected is None) == expected,
+            "Registered database file was replaced")
+
+
 def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
-            capture_fens=None, fork_payoffs=None):
-    database = regular_file(installation.state, installation.database.name)
+            capture_fens=None, fork_payoffs=None, expected_sha256=None, expected_identity=None,
+            database_file=..., cutover_database_file=None):
+    database = installation.database
     fd = os.open(database.with_suffix(".worker.lock"), os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "w") as lock:
         try:
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
             raise ValueError("Another writer owns the stopped Lean database") from error
-        original = identity(saved)
-        current = identity(database)
-        require(current["dataset"] == original["dataset"], "The stopped Lean dataset changed")
-        if current["schema"] == original["schema"]:
-            # A failed atomic migration left the predecessor in place.
-            return
-        require(current["schema"] == upgraded_schema, "The stopped Lean database has an unexpected schema")
-        compare_database(saved, database, upgraded_schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs)
+        if database_file is ...:
+            database_file = registered_database_file(installation, allow_missing=True)
+        verify_database_file(installation, database_file)
+        with sealed_stopped_backup(saved, expected_sha256) as (sealed, fingerprint):
+            original = identity(sealed)
+            require(expected_identity is None or original == expected_identity,
+                    "Stopped backup differs from the verified cutover identity")
+            saved_uploads = saved.with_suffix(".uploads")
+            require(upload_inventory(saved_uploads) == expected_uploads, "Backup upload inventory differs")
+            uploads = database.with_suffix(".uploads")
+            provenance = {"backup": str(saved), "backup_sha256": fingerprint, "identity": original,
+                          "uploads": expected_uploads, "upgraded_schema": upgraded_schema}
+            journal = evidence / "restore.json"
+            if evidence.exists() or evidence.is_symlink():
+                require(evidence.resolve(strict=True) == evidence and evidence.is_dir(), "Restore evidence is redirected")
+                state = json.loads(regular_file(evidence, journal.name).read_bytes())
+                require(state["provenance"] == provenance and state["phase"] in ("archiving", "promoting", "verified")
+                        and type(state["archive_uploads"]) is bool, "Restore evidence differs from the stopped backup")
+            else:
+                verify_database_file(installation, database_file)
+                current = identity(regular_file(installation.state, database.name))
+                require(current["dataset"] == original["dataset"], "The stopped Lean dataset changed")
+                chunked = original["schema"] < GAME_PAYLOAD_SCHEMA <= upgraded_schema
+                if current["schema"] == original["schema"]:
+                    if chunked:
+                        compare_database(sealed, database, original["schema"])
+                        require(upload_inventory(uploads) == expected_uploads,
+                                "Staged uploads differ after a failed migration")
+                    verify_database_file(installation, database_file)
+                    return database_file
+                incomplete = (chunked and upgraded_schema == GAME_PAYLOAD_SCHEMA
+                              and current["schema"] == GAME_PAYLOAD_INCOMPLETE_SCHEMA)
+                if incomplete:
+                    with closing(read_db(database)) as db:
+                        require(db.execute("SELECT singleton,ready FROM game_payload_migration").fetchall() == [(1, 0)],
+                                "Incomplete Games migration marker differs")
+                require(current["schema"] == upgraded_schema or incomplete,
+                        "The stopped Lean database has an unexpected schema")
+                if not chunked:
+                    compare_database(sealed, database, upgraded_schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs)
+                # Before possible activation, a partial candidate is evidence only.
+                archive_file = list(database_file)
+                require(cutover_database_file is None or cutover_database_file == archive_file,
+                        "Registered database file differs from the cutover journal")
+                state = {"provenance": provenance, "phase": "archiving", "file_identity_version": 1,
+                         "archive_file": archive_file,
+                         "archive_uploads": upload_inventory(uploads) != expected_uploads}
+                with TemporaryDirectory(prefix=".restore-record-", dir=evidence.parent) as work:
+                    Path(work).chmod(0o700)
+                    write_json(Path(work) / journal.name, state)
+                    os.replace(work, evidence)
+                    sync_directory(evidence.parent)
 
-        uploads = database.with_suffix(".uploads")
-        saved_uploads = saved.with_suffix(".uploads")
-        require(upload_inventory(saved_uploads) == expected_uploads, "Backup upload inventory differs")
-        temporary = database.with_suffix(".restore")
-        sqlite_backup(saved, temporary)
-        enable_wal(temporary)
-        compare_database(saved, temporary, original["schema"])
-        evidence.mkdir(mode=0o700)
-        for suffix in ("", "-wal", "-shm", "-journal"):
-            live = Path(str(database) + suffix)
-            if live.exists():
-                os.replace(live, evidence / live.name)
-        os.replace(temporary, database)
-        if upload_inventory(uploads) != expected_uploads:
-            if uploads.exists():
-                os.replace(uploads, evidence / uploads.name)
-            if expected_uploads is not None:
-                backup_uploads(saved, database)
-        sync_directory(installation.state)
-        compare_database(saved, database, original["schema"])
+            versioned = "file_identity_version" in state
+            if versioned:
+                require(type(state["file_identity_version"]) is int and state["file_identity_version"] == 1
+                        and "archive_file" in state, "Unsupported restore file identity")
+            # Older journals may lack the archive inode. A cutover marker can still bind it.
+            archive_file = state.get("archive_file", cutover_database_file)
+            if versioned:
+                require(isinstance(archive_file, list) and len(archive_file) == 2
+                        and all(type(value) is int and value >= 0 for value in archive_file),
+                        "Invalid restore archive file identity")
+            require(cutover_database_file is None or archive_file == cutover_database_file,
+                    "Restore archive differs from the cutover journal")
+            def verify_archive_file():
+                archived = regular_file(evidence, database.name).lstat()
+                require(archive_file is None or archive_file == [archived.st_dev, archived.st_ino],
+                        "Registered database file differs from restore archive")
+
+            if state["phase"] == "archiving":
+                verify_database_file(installation, database_file)
+                if database_file is None:
+                    verify_archive_file()
+                else:
+                    require(archive_file is None or archive_file == list(database_file),
+                            "Registered database file differs from restore archive")
+                paths = [Path(str(database) + suffix) for suffix in ("", "-wal", "-shm", "-journal")]
+                if state["archive_uploads"]:
+                    paths.append(uploads)
+                for live in paths:
+                    if live.exists():
+                        archived = evidence / live.name
+                        require(not archived.exists() and not archived.is_symlink(),
+                                f"Restore would overwrite archived evidence: {live.name}")
+                        if live == database:
+                            verify_database_file(installation, database_file)
+                        os.replace(live, archived)
+                        if live == database:
+                            moved = archived.lstat()
+                            require((moved.st_dev, moved.st_ino) == database_file,
+                                    "Registered database file changed during archive")
+                            database_file = None
+                verify_archive_file()
+                sync_directory(evidence)
+                sync_directory(installation.state)
+                state["phase"] = "promoting"
+                write_json(journal, state)
+
+            if state["phase"] in ("promoting", "verified"):
+                verify_archive_file()
+                if database_file is not None and (versioned or "promoted_file" in state):
+                    require(list(database_file) == state.get("promoted_file"),
+                            "Registered database file differs from restore promotion")
+            if state["phase"] == "promoting":
+                with TemporaryDirectory(prefix=".restore-copy-", dir=installation.state) as work:
+                    temporary = Path(work) / database.name
+                    sqlite_backup(sealed, temporary)
+                    enable_wal(temporary)
+                    compare_database(sealed, temporary, original["schema"])
+                    if upload_inventory(uploads) != expected_uploads:
+                        require(not uploads.exists() and not uploads.is_symlink() and expected_uploads is not None,
+                                "Cannot promote the stopped upload backup over unexpected files")
+                        require(backup_uploads(saved, temporary) == expected_uploads,
+                                "Copied upload inventory differs from the verified stopped backup")
+                        os.replace(temporary.with_suffix(".uploads"), uploads)
+                    verify_database_file(installation, database_file)
+                    if database_file is None:
+                        promoted = temporary.lstat()
+                        database_file = promoted.st_dev, promoted.st_ino
+                        state["promoted_file"] = list(database_file)
+                        write_json(journal, state)
+                        verify_database_file(installation, None)
+                        os.replace(temporary, database)
+                    sync_directory(installation.state)
+
+            verify_database_file(installation, database_file)
+            compare_database(sealed, regular_file(installation.state, database.name), original["schema"])
+            require(upload_inventory(uploads) == expected_uploads, "Restored upload inventory differs")
+            if state["phase"] != "verified":
+                write_json(journal, {**state, "phase": "verified"})
+            verify_database_file(installation, database_file)
+            return database_file
 
 
 def registrations(installation, release):
