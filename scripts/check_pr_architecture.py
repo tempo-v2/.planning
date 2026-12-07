@@ -6,6 +6,8 @@ extract a complete dependency graph or independently verify reported tests.
 """
 
 import argparse
+import base64
+import gzip
 import hashlib
 import heapq
 import json
@@ -16,6 +18,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import zlib
 from urllib.parse import quote
 
 
@@ -26,6 +29,7 @@ DIAGRAM_END = "<!-- /tempo-architecture-diagrams -->"
 KINDS = {"import", "call", "read", "write", "policy", "freshness", "recovery"}
 STATUSES = {"added", "removed", "modified", "renamed", "copied", "changed", "unchanged"}
 MAX_BYTES = 4 * 1024 * 1024
+MAX_PR_BODY_BYTES = 65536
 MAX_FILES = 3000  # GitHub's pull-request-files endpoint has this ceiling.
 
 
@@ -114,10 +118,31 @@ def marked(body, start, end):
 
 def extract(body):
     require(isinstance(body, str) and len(body.encode()) <= MAX_BYTES, "PR body missing or too large")
-    content = marked(body, EVIDENCE_START, EVIDENCE_END)
-    match = re.fullmatch(r"```json\s*\n([\s\S]*?)\n```", content)
-    require(match is not None, "evidence marker must contain exactly one fenced JSON object")
-    return load_json(match.group(1))
+    content = marked(body, EVIDENCE_START, EVIDENCE_END).replace("\r\n", "\n")
+    match = re.fullmatch(r"```(json|gzip-base64)\s*\n([\s\S]*?)\n```", content)
+    require(match is not None, "evidence marker must contain one json or gzip-base64 fence")
+    encoding, record = match.groups()
+    if encoding == "gzip-base64":
+        record = decompress_record(record)
+    return load_json(record)
+
+
+def decompress_record(encoded):
+    try:
+        compressed = base64.b64decode(encoded, validate=True)
+    except ValueError as error:
+        raise Invalid("invalid base64 architecture record") from error
+    require(base64.b64encode(compressed).decode("ascii") == encoded,
+            "compressed evidence requires canonical base64")
+    decoder = zlib.decompressobj(wbits=31)
+    try:
+        decoded = decoder.decompress(compressed, MAX_BYTES + 1)
+    except zlib.error as error:
+        raise Invalid("invalid gzip architecture record") from error
+    require(len(decoded) <= MAX_BYTES, "decompressed architecture record exceeds the byte limit")
+    require(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,
+            "compressed evidence requires exactly one complete gzip member")
+    return decoded.decode("utf-8")
 
 
 def file_identity(value, live=False):
@@ -321,6 +346,17 @@ def diagram_text(record):
     return DIAGRAM_START + "\n\n" + "\n\n".join(parts) + "\n\n" + DIAGRAM_END
 
 
+def compact_body(record):
+    diagrams = diagram_text(record)
+    raw = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    require(len(raw) <= MAX_BYTES, "JSON exceeds the byte limit")
+    encoded = base64.b64encode(gzip.compress(raw, mtime=0)).decode("ascii")
+    body = f"{EVIDENCE_START}\n```gzip-base64\n{encoded}\n```\n{EVIDENCE_END}\n\n{diagrams}\n"
+    require(len(body.encode("utf-8")) <= MAX_PR_BODY_BYTES,
+            "compact evidence exceeds the PR body byte budget")
+    return body
+
+
 def validate(snapshot, body):
     require(isinstance(snapshot, dict), "snapshot must be an object")
     record = extract(body)
@@ -508,6 +544,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--render", metavar="RECORD.json", help="render diagrams from a standalone evidence record")
+    mode.add_argument("--pack", metavar="RECORD.json", help="render diagrams and compact evidence for a PR body")
+    mode.add_argument("--extract", metavar="BODY.md", help="print the readable JSON record from a PR body")
     mode.add_argument("--snapshot", metavar="SNAPSHOT.json", help="validate a complete offline PR snapshot")
     mode.add_argument("--github-event", metavar="EVENT.json", help="read and validate the live PR using GITHUB_TOKEN")
     parser.add_argument("--evidence", metavar="BODY.md", help="PR body override for --snapshot only")
@@ -516,6 +554,12 @@ def main(argv=None):
         require(not args.evidence or args.snapshot, "--evidence is only valid with --snapshot")
         if args.render:
             print(diagram_text(load_json(read(args.render))))
+            return 0
+        if args.pack:
+            print(compact_body(load_json(read(args.pack))), end="")
+            return 0
+        if args.extract:
+            print(json.dumps(extract(read(args.extract)), indent=2, ensure_ascii=False))
             return 0
         snapshot = (load_json(read(args.snapshot)) if args.snapshot else
                     from_github(load_json(read(args.github_event)), GitHub(os.environ.get("GITHUB_TOKEN"))))
