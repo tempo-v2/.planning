@@ -42,6 +42,7 @@ OPENING_MISS_AUTHORITY_SCHEMA = 79
 GAME_UPLOAD_RECEIPT_SCHEMA = 80
 OPENING_WITNESS_FENCE_SCHEMA = 81
 GAME_PAYLOAD_SCHEMA = 82
+COVERAGE_APPLY_RECEIPT_SCHEMA = 82
 GAME_PAYLOAD_INCOMPLETE_SCHEMA = 83
 GAME_PAYLOAD_CHUNK = 262144
 STUDY_37_RETIRED = frozenset("""
@@ -1129,6 +1130,36 @@ def verify_opening_miss_authority(db):
     return epoch
 
 
+def verify_coverage_apply_receipts(db, predecessor_tables):
+    destination = "SELECT command,report,cards FROM main.applied_forecast"
+    if "applied_forecast" not in predecessor_tables:
+        equal_rows(db, "SELECT NULL,NULL,NULL WHERE 0", destination, "Coverage Apply receipts")
+        return 0
+
+    rank_exists = "coverage_rank_input" in predecessor_tables
+    rank_count = "p.card_count" if rank_exists else "NULL"
+    rank_join = ("LEFT JOIN predecessor.coverage_rank_input p ON p.report_id=a.report"
+                 if rank_exists else "")
+    source = f"""
+        SELECT a.command,a.report,{rank_count} AS projected_cards,
+               CASE WHEN json_valid(r.report) THEN
+                   CASE WHEN json_type(r.report,'$.reach')='object' THEN
+                       (SELECT CASE WHEN count(*)=count(DISTINCT entry.key) THEN count(*) END
+                        FROM json_each(r.report,'$.reach') entry)
+                   END
+               END AS cards
+        FROM predecessor.applied_forecast a
+        LEFT JOIN predecessor.coverage_report r ON r.id=a.report
+        {rank_join}
+    """
+    require(db.execute(
+        f"SELECT 1 FROM ({source}) WHERE cards IS NULL "
+        "OR (projected_cards IS NOT NULL AND projected_cards IS NOT cards) LIMIT 1"
+    ).fetchone() is None, "Predecessor Coverage Apply receipt proof differs or is unavailable")
+    equal_rows(db, f"SELECT command,report,cards FROM ({source})", destination, "Coverage Apply receipts")
+    return db.execute("SELECT count(*) FROM predecessor.applied_forecast").fetchone()[0]
+
+
 def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
@@ -1156,6 +1187,11 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
         tables = db.execute(
             "SELECT name FROM predecessor.sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'"
         ).fetchall()
+        coverage_receipt_evidence = {}
+        if predecessor["schema"] < COVERAGE_APPLY_RECEIPT_SCHEMA <= schema:
+            coverage_receipt_evidence["retained_coverage_apply_receipts"] = verify_coverage_apply_receipts(
+                db, {name for name, in tables}
+            )
         transformed = (study_37_preservation(db, {name for name, in tables})
                        if predecessor["schema"] < 37 <= schema else set())
         if predecessor["schema"] == 37 and schema >= 38:
@@ -1432,7 +1468,7 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
             require(actual == capture_fens and actual.keys() == source_keys
                     and all(isinstance(fen, str) and fen for fen in actual.values()),
                     "Archived capture FENs differ from the addressed disposable migration")
-    result = {**payload_evidence, "predecessor_tables": len(tables), "predecessor_rows": count,
+    result = {**payload_evidence, **coverage_receipt_evidence, "predecessor_tables": len(tables), "predecessor_rows": count,
               "retained_study_attempt": expected["active"]}
     if "opening_line" in expected:
         result["retained_opening_line"] = expected["opening_line"]

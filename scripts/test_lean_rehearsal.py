@@ -1093,6 +1093,19 @@ class GamesPayloadRehearsalTest(unittest.TestCase):
                 INSERT INTO mismatches VALUES ('game-complete',9,'position','rep','answers','e2e4',2);
                 CREATE TABLE game_upload_receipt(request TEXT PRIMARY KEY,fingerprint TEXT,job INTEGER);
                 INSERT INTO game_upload_receipt VALUES ('request','fingerprint',1);
+                CREATE TABLE coverage_report(id TEXT PRIMARY KEY,report TEXT NOT NULL) STRICT;
+                INSERT INTO coverage_report VALUES
+                    ('projected','{"reach":{"a":1.0,"b":0.5}}'),
+                    ('unprojected','{"reach":{"c":0.3}}'),
+                    ('empty','{"reach":{}}'),
+                    ('unused','{"reach":{"a":1.0,"b":0.5}}');
+                CREATE TABLE coverage_rank_input(report_id TEXT PRIMARY KEY REFERENCES coverage_report(id),
+                    reach TEXT NOT NULL,card_count INTEGER NOT NULL CHECK(card_count>=0)) STRICT;
+                INSERT INTO coverage_rank_input VALUES ('projected','{"a":1.0,"b":0.5}',2);
+                CREATE TABLE applied_forecast(command TEXT PRIMARY KEY,
+                    report TEXT NOT NULL REFERENCES coverage_report(id)) STRICT;
+                INSERT INTO applied_forecast VALUES ('projected-command','projected'),
+                    ('unprojected-command','unprojected'),('empty-command','empty');
             """)
             db.executemany("INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?)", [
                 (1, "pgn", "upload", self.name, None, "queued", 10, 21, 7),
@@ -1134,6 +1147,12 @@ class GamesPayloadRehearsalTest(unittest.TestCase):
                 ALTER TABLE jobs ADD COLUMN deferred_intake TEXT;
                 ALTER TABLE repertoire_feedback ADD COLUMN checkpoint_damaged INTEGER NOT NULL DEFAULT 0
                     CHECK(checkpoint_damaged IN (0,1));
+                DROP TABLE applied_forecast;
+                CREATE TABLE applied_forecast(command TEXT PRIMARY KEY,
+                    report TEXT NOT NULL REFERENCES coverage_report(id),
+                    cards INTEGER NOT NULL CHECK(cards>=0)) STRICT;
+                INSERT INTO applied_forecast VALUES ('projected-command','projected',2),
+                    ('unprojected-command','unprojected',1),('empty-command','empty',0);
             """)
             db.execute("INSERT INTO game_payload_quota VALUES (1,?,?,0,0,0,0,0)",
                        (len(payloads), self.payload_bytes))
@@ -1150,6 +1169,43 @@ class GamesPayloadRehearsalTest(unittest.TestCase):
                     chunk = payload[offset:offset + host.GAME_PAYLOAD_CHUNK]
                     db.execute("INSERT INTO game_payload_chunk VALUES (?,?,?,?)",
                                (identity, ordinal, chunk, sha256(chunk).digest()))
+
+    def test_coverage_apply_receipts_preserve_exact_command_report_and_count(self):
+        observed = host.compare_database(self.before, self.trial, host.COVERAGE_APPLY_RECEIPT_SCHEMA)
+        self.assertEqual(observed["retained_coverage_apply_receipts"], 3)
+        mutations = (
+            "UPDATE applied_forecast SET command='changed' WHERE command='projected-command'",
+            # The reports have the same count, so verifying only counts would miss this.
+            "UPDATE applied_forecast SET report='unused' WHERE command='projected-command'",
+            "UPDATE applied_forecast SET cards=3 WHERE command='projected-command'",
+            "DELETE FROM applied_forecast WHERE command='empty-command'",
+            "INSERT INTO applied_forecast VALUES ('invented','projected',2)",
+        )
+        for index, mutation in enumerate(mutations):
+            with self.subTest(mutation=mutation):
+                broken = self.state / f"broken-coverage-receipt-{index}.sqlite3"
+                host.sqlite_backup(self.trial, broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute(mutation)
+                with self.assertRaisesRegex(ValueError, "Retained rows differ in Coverage Apply receipts"):
+                    host.compare_database(self.before, broken, host.COVERAGE_APPLY_RECEIPT_SCHEMA)
+
+    def test_coverage_apply_receipt_comparison_rejects_unprovable_predecessor(self):
+        mutations = (
+            "UPDATE coverage_rank_input SET card_count=3 WHERE report_id='projected'",
+            "UPDATE coverage_report SET report='malformed' WHERE id='projected'",
+            """UPDATE coverage_report SET report='{"reach":[]}' WHERE id='projected'""",
+            """UPDATE coverage_report SET report='{"reach":{"a":1.0,"a":0.5}}' WHERE id='projected'""",
+            "DELETE FROM coverage_report WHERE id='projected'",
+        )
+        for index, mutation in enumerate(mutations):
+            with self.subTest(mutation=mutation):
+                broken = self.state / f"broken-coverage-proof-{index}.sqlite3"
+                host.disposable_migration_copy(self.before, broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute(mutation)
+                with self.assertRaisesRegex(ValueError, "Predecessor Coverage Apply receipt proof"):
+                    host.compare_database(broken, self.trial, host.COVERAGE_APPLY_RECEIPT_SCHEMA)
 
     def test_snapshot_copy_and_comparison_preserve_payload_bytes_offsets_and_receipts(self):
         reference = self.state / "reference.sqlite3"
