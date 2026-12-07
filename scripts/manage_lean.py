@@ -528,7 +528,9 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
         updated = live_receipt(receipt, candidate, observed)
         updated.pop("cutover_recovery", None)
         updated.update(previous_commit=installed.commit, previous_database_backup=str(backup), preservation=preserved)
+        host.verify_database_file(installation, database_file)
         host.write_json(installation.receipt, updated)
+        host.verify_database_file(installation, database_file)
         record("verified")
     except BaseException:
         if activation_attempted:
@@ -615,7 +617,9 @@ def restart_predecessor(installation, installed, receipt, specs, retained, datab
     release = installation.release(installed.commit)
     observed = host.readiness(installation, release, specs, installed.hashes, retained,
                               private_browser_surface=installed.private_browser_surface)
+    host.verify_database_file(installation, database_file)
     host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
+    host.verify_database_file(installation, database_file)
     record("restored")
 
 
@@ -748,6 +752,10 @@ def finalize_cutover(installation):
         # Journals written before the physical backup seal retain their older verification scope.
         require(host.identity(backup)["schema"] == installed.schema, "Stopped backup has the wrong predecessor schema")
         expected = host.migration_identity(backup, candidate.schema)
+    def check_database_file(message):
+        current = regular_file(installation.state, database.name)
+        require(os.path.samestat(database_stat, current.stat(follow_symlinks=False)), message)
+
     resumed = (phase != "verified"
                and host.registrations_match_live(installation, records, release).keys() != host.EXECUTABLES.keys())
     if resumed:
@@ -758,12 +766,7 @@ def finalize_cutover(installation):
                 "Retained candidate database differs from the verified cutover")
         host.stop(installation, records, release)
         host.verify_runtime_locks(installation.database, {})
-        def check_database_file():
-            current = regular_file(installation.state, database.name)
-            require(os.path.samestat(database_stat, current.stat(follow_symlinks=False)),
-                    "Retained candidate database file was replaced before boot")
-
-        check_database_file()
+        check_database_file("Retained candidate database file was replaced before boot")
         stopped = host.identity(database)
         require(all(stopped[key] == expected[key] for key in ("dataset", "schema")),
                 "Retained candidate database changed while stopping")
@@ -774,7 +777,7 @@ def finalize_cutover(installation):
                 "The managed installation changed before candidate recovery")
         verify_published_candidate(candidate)
         candidate.verify(installation)
-        check_database_file()
+        check_database_file("Retained candidate database file was replaced before boot")
         verify_boot_registrations(installation, records)
         host.boot(installation)
     observed = host.readiness(installation, release, records, candidate.hashes, expected,
@@ -786,6 +789,7 @@ def finalize_cutover(installation):
             and host.registrations_match_live(installation, records, release) == observed[0],
             "The managed installation changed during recovery")
     host.verify_runtime_locks(installation.database, observed[0])
+    check_database_file("Retained candidate database file was replaced before recording readiness")
 
     if phase != "verified":
         if receipt["commit"] != candidate.commit:
@@ -804,6 +808,7 @@ def finalize_cutover(installation):
                 host.QUEUE: receipt["daily_queue_worker"].get("verified_pid"),
         }:
             host.write_json(installation.receipt, live_receipt(receipt, candidate, observed))
+        check_database_file("Retained candidate database file was replaced before recording readiness")
         host.write_json(journal, {**entry, "phase": "verified"})
     print(f"Verified running Tempo Lean {candidate.commit} on schema {candidate.schema}. Backup {backup}")
 
@@ -851,6 +856,7 @@ def start(installation):
     host.boot(installation)
     observed = host.readiness(installation, old_path, old_specs, installed.hashes, retained,
                               private_browser_surface=installed.private_browser_surface)
+    host.verify_database_file(installation, database_file)
     host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
     print(f"Restarted verified Tempo Lean {installed.commit} on schema {installed.schema}")
 
@@ -919,12 +925,14 @@ def repair_captured_puzzles(installation, manifest, *, mate_reversal=False):
         host.boot(installation)
         observed = host.readiness(installation, release, records, installed.hashes, retained,
                                   private_browser_surface=installed.private_browser_surface)
+        host.verify_database_file(installation, database_file)
         host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
 
     if current["complete"]:
         if running.keys() == host.EXECUTABLES.keys():
             host.readiness(installation, release, records, installed.hashes, expected,
                            private_browser_surface=installed.private_browser_surface)
+            host.verify_database_file(installation, database_file)
             print("Capture repair is complete. Verified the running managed service.")
         else:
             host.verify_database_file(installation, database_file)
@@ -984,6 +992,7 @@ def repair_captured_puzzles(installation, manifest, *, mate_reversal=False):
             # A partially stopped launchd profile must be stopped fully before boot.
             host.stop(installation, records, release)
         resume()
+        host.verify_database_file(installation, database_file)
         record("verified" if applied else "resumed_after_error")
     print(f"Verified running Tempo Lean after Capture repair. Backup and repair reply: {directory}")
 

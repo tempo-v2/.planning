@@ -483,6 +483,24 @@ while True:
         backup, = (self.installation.state / "backups").iterdir()
         self.assertEqual(json.loads((backup / "repair-status.json").read_bytes())["phase"], "stopping")
 
+    def test_completed_capture_repair_rejects_database_clone_during_readiness(self):
+        with ExitStack() as stack:
+            manifest, mocks, _ = self.repair_mocks(stack)
+            mocks["registrations_match_live"].return_value = {}
+            mocks["command"].return_value = SimpleNamespace(stdout='{"complete":true}')
+            receipt = self.installation.receipt.read_bytes()
+
+            def readiness(*_, **__):
+                self.replace_registered_database()
+                return self.running, {}, self.study_readback
+
+            mocks["readiness"].side_effect = readiness
+            with self.assertRaisesRegex(ValueError, "Registered database file was replaced"):
+                manage.repair_captured_puzzles(self.installation, manifest)
+            mocks["boot"].assert_called_once()
+            mocks["command"].assert_called_once()
+            self.assertEqual(self.installation.receipt.read_bytes(), receipt)
+
     def test_completed_capture_repair_rejects_registration_replaced_during_stop(self):
         with ExitStack() as stack:
             manifest, mocked, _ = self.repair_mocks(stack)
@@ -686,6 +704,92 @@ while True:
             os.replace(replacement, database)
         self.assertFalse(os.path.samestat(original, database.stat()))
         self.assertEqual(database.read_bytes(), archived.read_bytes())
+
+    def test_managed_restart_rejects_database_clone_during_readiness(self):
+        with ExitStack() as stack:
+            mocks = self.start_mocks(stack)
+            stack.enter_context(patch.object(host, "verify_runtime_locks"))
+            receipt = self.installation.receipt.read_bytes()
+
+            def readiness(*_, **__):
+                self.replace_registered_database()
+                return self.running, {}, self.study_readback
+
+            mocks["readiness"].side_effect = readiness
+            with self.assertRaisesRegex(ValueError, "Registered database file was replaced"):
+                manage.start(self.installation)
+            mocks["boot"].assert_called_once()
+            self.assertEqual(self.installation.receipt.read_bytes(), receipt)
+            self.assertFalse(self.installation.journal.exists())
+
+    def test_cutover_rejects_database_clone_during_readiness_without_restore(self):
+        with ExitStack() as stack:
+            mocks = self.cutover_mocks(stack)
+            receipt = self.installation.receipt.read_bytes()
+
+            def readiness(*_, **__):
+                self.replace_registered_database()
+                return self.running, {}, self.study_readback
+
+            mocks["readiness"].side_effect = readiness
+            with self.assertRaisesRegex(ValueError, "Registered database file was replaced"):
+                self.cutover()
+            mocks["boot"].assert_called_once()
+            mocks["restore"].assert_not_called()
+            self.assertEqual(self.installation.receipt.read_bytes(), receipt)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"],
+                             "retained_after_possible_acceptance")
+
+    def test_already_running_candidate_rejects_database_clone_during_readiness(self):
+        with ExitStack() as stack:
+            entry, _, _ = self.recovery_fixture(stack)
+            database = self.installation.database
+            with closing(sqlite3.connect(database)) as db, db:
+                db.execute("UPDATE attempts SET result='accepted' WHERE id=1")
+            receipt = self.installation.receipt.read_bytes()
+            readiness = host.readiness
+
+            def checked_readiness(*args, **kwargs):
+                observed = readiness(*args, **kwargs)
+                self.replace_registered_database()
+                return observed
+
+            with patch.object(host, "readiness", side_effect=checked_readiness):
+                with self.assertRaisesRegex(ValueError, "Retained candidate database file was replaced"):
+                    manage.finalize_cutover(self.installation)
+            host.boot.assert_not_called()
+            host.restore.assert_not_called()
+            self.assertEqual(self.installation.receipt.read_bytes(), receipt)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes()), entry)
+            with closing(sqlite3.connect(database)) as db:
+                self.assertEqual(db.execute("SELECT result FROM attempts WHERE id=1").fetchone(), ("accepted",))
+
+    def test_predecessor_recovery_rejects_database_clone_during_readiness(self):
+        with ExitStack() as stack:
+            entry, _, _ = self.recovery_fixture(stack)
+            entry.update(phase="stopping", predecessor_dataset="retained")
+            database = self.installation.database
+            with closing(sqlite3.connect(database)) as db, db:
+                db.execute("PRAGMA user_version=28")
+                db.execute("UPDATE attempts SET result='accepted' WHERE id=1")
+            host.write_json(self.installation.journal, entry)
+            receipt = self.installation.receipt.read_bytes()
+
+            def readiness(*_, **__):
+                self.replace_registered_database()
+                return self.running, {}, self.study_readback
+
+            with (patch.object(host, "stop"),
+                  patch.object(host, "boot") as boot,
+                  patch.object(manage, "use_registrations", self.write_registration_files),
+                  patch.object(host, "readiness", side_effect=readiness)):
+                with self.assertRaisesRegex(ValueError, "Registered database file was replaced"):
+                    manage.recover_pre_activation(self.installation, entry)
+            boot.assert_called_once_with(self.installation)
+            host.restore.assert_not_called()
+            self.assertEqual(self.installation.receipt.read_bytes(), receipt)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"],
+                             "predecessor_may_accept_writes")
 
     def test_managed_restart_rejects_database_path_swap_during_stop(self):
         for symlink in (False, True):
