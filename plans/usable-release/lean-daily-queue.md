@@ -209,15 +209,18 @@ its own intake decision. Existing additions and receipts retain their IDs
 and results.
 
 The application admits an immutable request ID, dataset, day, card type and
-quantity at `POST /api/study/add-new`. It accepts up to eight pending requests
-and returns pending or the exact receipt. The normal daily worker completes
-requests in admission order and rechecks the dataset day, content versions,
-charges, lane head and opening priority/ranking before publication. A bounded
-preparation slice runs for up to 15 seconds, and a request has a 60-second
-lease before it ends without a grant. The UI checks the addressed receipt
-through a passive GET while visible and retains the original request in its tab
-for retry. A pending request cannot grant anything after
-midnight. Accepted receipts can be read after midnight.
+quantity at `POST /api/study/add-new` and returns pending or the exact receipt.
+It accepts up to eight pending opening requests and eight pending tactic requests
+for the current study day. The daily worker processes the two lanes independently.
+Each lane takes the current day's earliest expiration first, breaking ties by
+insertion order. The opening lane also expires pending requests outside the
+current day for both card types. Before publication the worker rechecks the
+dataset day, content versions, charges, lane head and opening priority/ranking.
+A bounded preparation slice runs for up to 15 seconds, and a request has a
+60-second lease before it ends without a grant. The UI checks the addressed
+receipt through a passive GET while visible and retains the original request in
+its tab for retry. A pending request cannot grant anything after midnight.
+Accepted receipts can be read after midnight.
 
 Store stages larger introduction plans in batches of up to 64 slots, with one
 aggregate update per slot. It publishes the new lane head, today's actual
