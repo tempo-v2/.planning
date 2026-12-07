@@ -1340,3 +1340,24 @@ when the bound prevents a complete decision. A route
 edit reads at most 32 KiB of its addressed saved route. Repertoire replacement
 planning reads at most 4 MiB of saved route text across its bounded scope. It
 checks each payload against the remaining allowance before materializing it.
+
+## Manual Games upload receipts
+
+Manual PGN intake uses the observed dataset and one client-generated request
+identity. The receiver accepts at most 128 MiB plus 4 KiB of JSON and 64 MiB of
+decoded PGN within its ten-second operation budget. The browser checks these
+public limits before saving a new request and keeps its exact payload while
+delivery is uncertain. The independent Games job controls and Study do not
+wait for confirmation of the upload.
+
+Job Store owns the upload identity and durable receipt. On exact replay, the
+stored receipt takes precedence over worker availability and admission limits.
+For a decoded payload with a valid address, a definite validation refusal is
+HTTP 422 `game_upload_payload_rejected` with the dataset, request and error
+message. Job Store can return it only after the existing bounded receipt
+read confirms the same dataset and finds no durable receipt for that
+request. It performs no writes. Failure to resolve the address or check the
+receipt leaves the outcome unresolved. The browser releases only its exact
+matching intent on that refusal and preserves the editable PGN. A transport
+error, including a generic HTTP 413, leaves the journal available for exact
+retry.
