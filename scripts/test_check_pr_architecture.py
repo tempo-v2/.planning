@@ -2,6 +2,8 @@
 
 from contextlib import redirect_stdout, redirect_stderr
 from copy import deepcopy
+import base64
+import gzip
 import io
 import json
 from pathlib import Path
@@ -74,6 +76,63 @@ def snapshot(value):
 class EvidenceTests(unittest.TestCase):
     def validate(self, value):
         return gate.validate(snapshot(value), body(value))
+
+    def test_compact_record_preserves_diagrams_inventory_and_graph_checks(self):
+        value = record()
+        packed = gate.compact_body(value)
+        self.assertEqual(gate.extract(packed), value)
+        self.assertEqual(gate.extract(packed.replace("\n", "\r\n")), value)
+        result = gate.validate(snapshot(value), packed)
+        plain = self.validate(value)
+        self.assertNotEqual(result.pop("body_sha256"), plain.pop("body_sha256"))
+        self.assertEqual(result, plain)
+        with self.assertRaisesRegex(gate.Invalid, "diagrams differ"):
+            gate.validate(snapshot(value), packed.replace("Application / application", "Changed / application"))
+        value["mode"] = "changed"
+        del value["no_dependency_change_reason"]
+        value["dependencies"]["after"].extend([edge("study", "queue"), edge("queue", "study")])
+        with self.assertRaisesRegex(gate.Invalid, "dependency cycle"):
+            gate.validate(snapshot(value), gate.compact_body(value))
+
+    def test_compact_record_rejects_extra_incomplete_and_oversize_gzip(self):
+        compressed = gzip.compress(b'{}')
+        cases = [
+            (compressed[:-1], "exactly one complete gzip"),
+            (compressed + b"extra", "exactly one complete gzip"),
+            (compressed + compressed, "exactly one complete gzip"),
+            (b"not gzip", "invalid gzip"),
+            (gzip.compress(b"x" * (gate.MAX_BYTES + 1)), "exceeds the byte limit"),
+        ]
+        for raw, failure in cases:
+            with self.subTest(failure=failure), self.assertRaisesRegex(gate.Invalid, failure):
+                gate.decompress_record(base64.b64encode(raw).decode("ascii"))
+        with self.assertRaisesRegex(gate.Invalid, "invalid base64"):
+            gate.decompress_record("YQ==!")
+        with self.assertRaisesRegex(gate.Invalid, "canonical base64"):
+            gate.decompress_record("YR==")
+
+    def test_compact_record_uses_the_same_strict_json_loader(self):
+        encoded = base64.b64encode(gzip.compress(b'{"key": 1, "key": 2}')).decode("ascii")
+        packed = f"{gate.EVIDENCE_START}\n```gzip-base64\n{encoded}\n```\n{gate.EVIDENCE_END}"
+        with self.assertRaisesRegex(gate.Invalid, "duplicate JSON key"):
+            gate.extract(packed)
+
+    def test_compact_cli_round_trip_and_upload_budget(self):
+        value = record()
+        with TemporaryDirectory() as directory:
+            saved = Path(directory) / "record.json"
+            saved.write_text(json.dumps(value))
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(gate.main(["--pack", str(saved)]), 0)
+            packed = Path(directory) / "body.md"
+            packed.write_text(output.getvalue())
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(gate.main(["--extract", str(packed)]), 0)
+            self.assertEqual(json.loads(output.getvalue()), value)
+        with patch.object(gate, "MAX_PR_BODY_BYTES", 1), self.assertRaisesRegex(gate.Invalid, "byte budget"):
+            gate.compact_body(value)
 
     def test_valid_record_has_deterministic_diagrams_and_two_topological_orders(self):
         value = record()

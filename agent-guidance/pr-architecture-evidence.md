@@ -124,8 +124,13 @@ changing any node, edge or payload; the rendered views and JSON must agree.
 
 ## Record and commands
 
-Put one JSON record between `<!-- tempo-architecture-evidence -->` and
-`<!-- /tempo-architecture-evidence -->` in the PR body. Put the four generated
+Put one evidence record between `<!-- tempo-architecture-evidence -->` and
+`<!-- /tempo-architecture-evidence -->` in the PR body. Use a fenced `json`
+record for ordinary bodies. If the complete body would exceed GitHub's limit,
+use `--pack` to generate a fenced `gzip-base64` record alongside the same four
+human-readable diagrams. The compact fence contains canonical base64 on one
+line and one complete gzip member. The checker bounds the decoded JSON to
+4 MiB and applies the same validation to either encoding. Put the four generated
 Mermaid views between `<!-- tempo-architecture-diagrams -->` and
 `<!-- /tempo-architecture-diagrams -->`. Use the generator rather than drawing a
 second independently maintained graph.
@@ -152,6 +157,8 @@ From the Planning checkout, render a saved record and validate a saved PR body:
 
 ```sh
 python3 scripts/check_pr_architecture.py --render architecture-evidence.json
+python3 scripts/check_pr_architecture.py --pack architecture-evidence.json > pr-body.md
+python3 scripts/check_pr_architecture.py --extract pr-body.md > readable-evidence.json
 python3 scripts/check_pr_architecture.py --snapshot pr-snapshot.json --evidence pr-body.md
 ```
 
