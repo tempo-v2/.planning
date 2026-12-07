@@ -1819,8 +1819,26 @@ def rehearse(installation, binary, schema, directory):
     return result
 
 
+def registered_database_file(installation, *, allow_missing=False):
+    require(installation.state.resolve(strict=True) == installation.state, "Registered database directory is redirected")
+    try:
+        selected = installation.database.lstat()
+    except FileNotFoundError:
+        if allow_missing:
+            return None
+        raise ValueError("Registered database file is missing") from None
+    require(S_ISREG(selected.st_mode), "Registered database file is not regular")
+    return selected.st_dev, selected.st_ino
+
+
+def verify_database_file(installation, expected):
+    require(registered_database_file(installation, allow_missing=expected is None) == expected,
+            "Registered database file was replaced")
+
+
 def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
-            capture_fens=None, fork_payoffs=None, expected_sha256=None, expected_identity=None):
+            capture_fens=None, fork_payoffs=None, expected_sha256=None, expected_identity=None,
+            database_file=..., cutover_database_file=None):
     database = installation.database
     fd = os.open(database.with_suffix(".worker.lock"), os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "w") as lock:
@@ -1828,6 +1846,9 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
             raise ValueError("Another writer owns the stopped Lean database") from error
+        if database_file is ...:
+            database_file = registered_database_file(installation, allow_missing=True)
+        verify_database_file(installation, database_file)
         with sealed_stopped_backup(saved, expected_sha256) as (sealed, fingerprint):
             original = identity(sealed)
             require(expected_identity is None or original == expected_identity,
@@ -1844,6 +1865,7 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
                 require(state["provenance"] == provenance and state["phase"] in ("archiving", "promoting", "verified")
                         and type(state["archive_uploads"]) is bool, "Restore evidence differs from the stopped backup")
             else:
+                verify_database_file(installation, database_file)
                 current = identity(regular_file(installation.state, database.name))
                 require(current["dataset"] == original["dataset"], "The stopped Lean dataset changed")
                 chunked = original["schema"] < GAME_PAYLOAD_SCHEMA <= upgraded_schema
@@ -1852,7 +1874,8 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
                         compare_database(sealed, database, original["schema"])
                         require(upload_inventory(uploads) == expected_uploads,
                                 "Staged uploads differ after a failed migration")
-                    return
+                    verify_database_file(installation, database_file)
+                    return database_file
                 incomplete = (chunked and upgraded_schema == GAME_PAYLOAD_SCHEMA
                               and current["schema"] == GAME_PAYLOAD_INCOMPLETE_SCHEMA)
                 if incomplete:
@@ -1864,7 +1887,11 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
                 if not chunked:
                     compare_database(sealed, database, upgraded_schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs)
                 # Before possible activation, a partial candidate is evidence only.
-                state = {"provenance": provenance, "phase": "archiving",
+                archive_file = list(database_file)
+                require(cutover_database_file is None or cutover_database_file == archive_file,
+                        "Registered database file differs from the cutover journal")
+                state = {"provenance": provenance, "phase": "archiving", "file_identity_version": 1,
+                         "archive_file": archive_file,
                          "archive_uploads": upload_inventory(uploads) != expected_uploads}
                 with TemporaryDirectory(prefix=".restore-record-", dir=evidence.parent) as work:
                     Path(work).chmod(0o700)
@@ -1872,7 +1899,30 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
                     os.replace(work, evidence)
                     sync_directory(evidence.parent)
 
+            versioned = "file_identity_version" in state
+            if versioned:
+                require(type(state["file_identity_version"]) is int and state["file_identity_version"] == 1
+                        and "archive_file" in state, "Unsupported restore file identity")
+            # Older journals may lack the archive inode. A cutover marker can still bind it.
+            archive_file = state.get("archive_file", cutover_database_file)
+            if versioned:
+                require(isinstance(archive_file, list) and len(archive_file) == 2
+                        and all(type(value) is int and value >= 0 for value in archive_file),
+                        "Invalid restore archive file identity")
+            require(cutover_database_file is None or archive_file == cutover_database_file,
+                    "Restore archive differs from the cutover journal")
+            def verify_archive_file():
+                archived = regular_file(evidence, database.name).lstat()
+                require(archive_file is None or archive_file == [archived.st_dev, archived.st_ino],
+                        "Registered database file differs from restore archive")
+
             if state["phase"] == "archiving":
+                verify_database_file(installation, database_file)
+                if database_file is None:
+                    verify_archive_file()
+                else:
+                    require(archive_file is None or archive_file == list(database_file),
+                            "Registered database file differs from restore archive")
                 paths = [Path(str(database) + suffix) for suffix in ("", "-wal", "-shm", "-journal")]
                 if state["archive_uploads"]:
                     paths.append(uploads)
@@ -1881,13 +1931,25 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
                         archived = evidence / live.name
                         require(not archived.exists() and not archived.is_symlink(),
                                 f"Restore would overwrite archived evidence: {live.name}")
+                        if live == database:
+                            verify_database_file(installation, database_file)
                         os.replace(live, archived)
-                require((evidence / database.name).is_file(), "Restore evidence lacks the failed database")
+                        if live == database:
+                            moved = archived.lstat()
+                            require((moved.st_dev, moved.st_ino) == database_file,
+                                    "Registered database file changed during archive")
+                            database_file = None
+                verify_archive_file()
                 sync_directory(evidence)
                 sync_directory(installation.state)
                 state["phase"] = "promoting"
                 write_json(journal, state)
 
+            if state["phase"] in ("promoting", "verified"):
+                verify_archive_file()
+                if database_file is not None and (versioned or "promoted_file" in state):
+                    require(list(database_file) == state.get("promoted_file"),
+                            "Registered database file differs from restore promotion")
             if state["phase"] == "promoting":
                 with TemporaryDirectory(prefix=".restore-copy-", dir=installation.state) as work:
                     temporary = Path(work) / database.name
@@ -1900,14 +1962,23 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
                         require(backup_uploads(saved, temporary) == expected_uploads,
                                 "Copied upload inventory differs from the verified stopped backup")
                         os.replace(temporary.with_suffix(".uploads"), uploads)
-                    if not database.exists():
+                    verify_database_file(installation, database_file)
+                    if database_file is None:
+                        promoted = temporary.lstat()
+                        database_file = promoted.st_dev, promoted.st_ino
+                        state["promoted_file"] = list(database_file)
+                        write_json(journal, state)
+                        verify_database_file(installation, None)
                         os.replace(temporary, database)
                     sync_directory(installation.state)
 
+            verify_database_file(installation, database_file)
             compare_database(sealed, regular_file(installation.state, database.name), original["schema"])
             require(upload_inventory(uploads) == expected_uploads, "Restored upload inventory differs")
             if state["phase"] != "verified":
                 write_json(journal, {**state, "phase": "verified"})
+            verify_database_file(installation, database_file)
+            return database_file
 
 
 def registrations(installation, release):
