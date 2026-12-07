@@ -459,12 +459,16 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
         host.atomic_write(directory / f"{label}.plist", data)
 
     def record(phase):
-        entry = {"phase": phase, "backup": str(backup),
-                 "candidate": candidate.commit, "predecessor": installed.commit}
+        entry = {"phase": phase, "backup": str(backup), "upgraded_schema": candidate.schema,
+                 "candidate": candidate.commit, "predecessor": installed.commit,
+                 "predecessor_dataset": expected["dataset"]}
+        if backup_sha is not None:
+            entry.update(backup_sha256=backup_sha, uploads=inventory, retained=retained)
         if phase in ("candidate_may_accept_writes", "retained_after_possible_acceptance", "verified"):
             entry["preservation"] = preserved
         host.write_json(installation.journal, entry)
 
+    backup_sha = None
     migration_attempted = False
     activation_attempted = False
     inventory = None
@@ -476,19 +480,23 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     try:
         host.stop(installation, old_specs, old_path)
         host.sqlite_backup(installation.database, backup)
-        retained = host.identity(backup)
-        require(retained["dataset"] == expected["dataset"] and retained["schema"] == installed.schema,
-                "Stopped backup differs from the preflight dataset or schema")
-        host.compare_database(installation.database, backup, installed.schema)
-        inventory = host.backup_uploads(installation.database, backup)
-        record("backup_verified")
-        capture_fens = host.capture_expectation(binary, backup, installed.schema, candidate.schema)
-        fork_payoffs = host.fork_payoff_expectation(binary, backup, installed.schema, candidate.schema)
-        migration_attempted = True
-        host.migrate(binary, installation.database)
-        preserved = host.compare_database(backup, installation.database, candidate.schema,
-                                          capture_fens=capture_fens, fork_payoffs=fork_payoffs)
-        activated_identity = host.migration_identity(backup, candidate.schema)
+        with host.sealed_stopped_backup(backup) as (sealed, fingerprint):
+            retained = host.identity(sealed)
+            require(retained["dataset"] == expected["dataset"] and retained["schema"] == installed.schema,
+                    "Stopped backup differs from the preflight dataset or schema")
+            host.compare_database(installation.database, sealed, installed.schema)
+            inventory = host.backup_uploads(installation.database, backup, sealed_database=sealed)
+            if inventory is not None:
+                require(host.backup_uploads(backup, sealed) == inventory, "Sealed upload inventory differs")
+            backup_sha = fingerprint
+            record("backup_verified")
+            capture_fens = host.capture_expectation(binary, sealed, installed.schema, candidate.schema)
+            fork_payoffs = host.fork_payoff_expectation(binary, sealed, installed.schema, candidate.schema)
+            migration_attempted = True
+            host.migrate(binary, installation.database)
+            preserved = host.compare_database(sealed, installation.database, candidate.schema,
+                                              capture_fens=capture_fens, fork_payoffs=fork_payoffs)
+            activated_identity = host.migration_identity(sealed, candidate.schema)
         require(host.upload_inventory(installation.database.with_suffix(".uploads")) == inventory,
                 "Staged uploads changed during migration")
         use_registrations(installation, new_specs)
@@ -516,15 +524,11 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
                 host.stop(installation, old_specs, old_path)
                 if migration_attempted:
                     host.restore(installation, backup, directory / "failed-migration", inventory, candidate.schema,
-                                 capture_fens=capture_fens, fork_payoffs=fork_payoffs)
-            use_registrations(installation, old_specs)
+                                 capture_fens=capture_fens, fork_payoffs=fork_payoffs,
+                                 expected_sha256=backup_sha, expected_identity=retained)
             if retained is None:
                 retained = host.identity(installation.database)
-            host.boot(installation)
-            observed = host.readiness(installation, old_path, old_specs, installed.hashes, retained,
-                                      private_browser_surface=installed.private_browser_surface)
-            host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
-            record("restored")
+            restart_predecessor(installation, installed, receipt, old_specs, retained, record)
         raise
     print(f"Activated {candidate.commit} in {monotonic() - started:.1f}s", file=sys.stderr)
     print(f"Installed Tempo Lean {candidate.commit} on schema {candidate.schema}. Backup {backup}")
@@ -560,8 +564,84 @@ def verify_recovery_qualification(publication, candidate, backup_receipt, releas
     return gate
 
 
+def stopped_cutover_path(installation, entry):
+    path = Path(entry["backup"])
+    require(path.name == installation.database.name
+            and path.parent.parent == installation.state / "backups"
+            and re.fullmatch(r"\d{8}T\d{6}\.\d{6}Z-before-managed-cutover", path.parent.name)
+            and path.parent.resolve(strict=True) == path.parent,
+            "Cutover journal does not identify a managed stopped backup")
+    return path
+
+
+def restart_predecessor(installation, installed, receipt, specs, retained, record):
+    use_registrations(installation, specs)
+    record("predecessor_may_accept_writes")
+    host.boot(installation)
+    release = installation.release(installed.commit)
+    observed = host.readiness(installation, release, specs, installed.hashes, retained,
+                              private_browser_surface=installed.private_browser_surface)
+    host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
+    record("restored")
+
+
+def recover_pre_activation(installation, entry):
+    phase = entry["phase"]
+    require(phase in ("stopping", "backup_verified", "predecessor_may_accept_writes"),
+            "The managed journal does not allow predecessor recovery")
+    backup = stopped_cutover_path(installation, entry)
+    saved_receipt = regular_file(backup.parent, "installed.json").read_bytes()
+    predecessor = json.loads(saved_receipt)
+    current_receipt = read_installed_receipt(installation)
+    publication = published_planning(recovery=True)
+    manifest = json.loads(publication[1])
+    installed = Release.installed(manifest)
+    require(manifest["profile"] == "lean" and entry["predecessor"] == installed.commit
+            and predecessor["service"] == host.SERVER and predecessor["database"] == str(installation.database),
+            "The interrupted cutover does not identify the published predecessor")
+    verify_installed_identity(manifest["installed"], predecessor)
+    installed.verify_receipt(predecessor)
+    installed.verify(installation)
+    if phase == "predecessor_may_accept_writes":
+        current = json.loads(current_receipt)
+        installed.verify_receipt(current)
+        require(current["service"] == predecessor["service"] and current["database"] == predecessor["database"],
+                "Current receipt does not identify the restored predecessor")
+    else:
+        require(current_receipt == saved_receipt, "Predecessor receipt differs from the stopped cutover")
+    specs = {label: regular_file(backup.parent, f"{label}.plist").read_bytes() for label in host.EXECUTABLES}
+    release = installation.release(installed.commit)
+    host.verify_registered_profile(specs, predecessor)
+    host.stop(installation, specs, release)
+    host.verify_runtime_locks(installation.database, {})
+    if phase == "backup_verified":
+        saved = regular_file(backup.parent, backup.name)
+        retained = entry["retained"]
+        require(retained["schema"] == installed.schema and retained["dataset"] == entry["predecessor_dataset"]
+                and re.fullmatch(r"[0-9a-f]{64}", entry["backup_sha256"]),
+                "Stopped backup differs from the verified cutover snapshot")
+        upgraded = entry["upgraded_schema"]
+        require(type(upgraded) is int and upgraded >= installed.schema, "Invalid interrupted candidate schema")
+        evidence = backup.parent / "failed-migration"
+        # Older releases retain their original request-specific comparison gates.
+        require(installed.schema < host.GAME_PAYLOAD_SCHEMA <= upgraded or evidence.exists()
+                or host.identity(installation.database)["schema"] == installed.schema,
+                "The interrupted older migration requires its original comparison")
+        host.restore(installation, saved, evidence, entry["uploads"], upgraded,
+                     expected_sha256=entry["backup_sha256"], expected_identity=retained)
+    else:
+        # The old process may have accepted writes since the last boot attempt.
+        # Use its current state and never restore the stopped backup over it.
+        retained = host.identity(installation.database)
+        require(retained["schema"] == installed.schema and retained["dataset"] == entry["predecessor_dataset"],
+                "The registered predecessor database changed")
+    restart_predecessor(installation, installed, predecessor, specs, retained,
+                        lambda next_phase: host.write_json(installation.journal, {**entry, "phase": next_phase}))
+    print(f"Recovered verified Tempo Lean {installed.commit} on schema {installed.schema}")
+
+
 def finalize_cutover(installation):
-    """Record the verified running candidate after an interrupted schema cutover."""
+    """Verify or resume the same candidate after an interrupted schema cutover."""
     require(not any(os.environ.get(key) for key in ("TEMPO_DB", "TEMPO_PORT", "TEMPO_SOURCE")),
             "Managed cutover recovery accepts only the registered database")
     journal = regular_file(installation.state, installation.journal.name)
@@ -578,11 +658,7 @@ def finalize_cutover(installation):
     require(entry["predecessor"] == installed.commit and entry["candidate"] == candidate.commit
             and candidate.schema > installed.schema,
             "Cutover journal differs from the published schema upgrade")
-    backup = Path(entry["backup"])
-    require(backup.name == installation.database.name
-            and backup.parent.parent == installation.state / "backups"
-            and re.fullmatch(r"\d{8}T\d{6}\.\d{6}Z-before-managed-cutover", backup.parent.name),
-            "Cutover journal does not identify a managed stopped backup")
+    backup = stopped_cutover_path(installation, entry)
     backup = regular_file(backup.parent, backup.name)
     backup_receipt = regular_file(backup.parent, "installed.json")
     predecessor_bytes = backup_receipt.read_bytes()
@@ -615,9 +691,44 @@ def finalize_cutover(installation):
     require(records == host.replacement_registrations(old_specs, release),
             "Candidate registrations differ from the stopped predecessor configuration")
     host.verify_registered_profile(records, predecessor)
-    regular_file(installation.state, installation.database.name)
-    require(host.identity(backup)["schema"] == installed.schema, "Stopped backup has the wrong predecessor schema")
-    expected = host.migration_identity(backup, candidate.schema)
+    database = regular_file(installation.state, installation.database.name)
+    database_stat = database.stat(follow_symlinks=False)
+    if "backup_sha256" in entry:
+        with host.sealed_stopped_backup(backup, entry["backup_sha256"]) as (sealed, _):
+            require(host.identity(sealed) == entry["retained"] and entry["retained"]["schema"] == installed.schema,
+                    "Stopped backup differs from the verified cutover identity")
+            expected = host.migration_identity(sealed, candidate.schema)
+    else:
+        # Journals written before the physical backup seal retain their older verification scope.
+        require(host.identity(backup)["schema"] == installed.schema, "Stopped backup has the wrong predecessor schema")
+        expected = host.migration_identity(backup, candidate.schema)
+    resumed = (phase != "verified"
+               and host.registrations_match_live(installation, records, release).keys() != host.EXECUTABLES.keys())
+    if resumed:
+        # The candidate may already have durable writes. Start only this
+        # verified release against the retained candidate database.
+        retained = host.identity(installation.database)
+        require(all(retained[key] == expected[key] for key in ("dataset", "schema")),
+                "Retained candidate database differs from the verified cutover")
+        host.stop(installation, records, release)
+        host.verify_runtime_locks(installation.database, {})
+        def check_database_file():
+            current = regular_file(installation.state, database.name)
+            require(os.path.samestat(database_stat, current.stat(follow_symlinks=False)),
+                    "Retained candidate database file was replaced before boot")
+
+        check_database_file()
+        stopped = host.identity(database)
+        require(all(stopped[key] == expected[key] for key in ("dataset", "schema")),
+                "Retained candidate database changed while stopping")
+        require(published_planning(recovery=True) == publication
+                and read_installed_receipt(installation) == receipt_bytes
+                and journal.read_bytes() == journal_bytes
+                and host.registrations(installation, release) == records,
+                "The managed installation changed before candidate recovery")
+        verify_published_candidate(candidate)
+        check_database_file()
+        host.boot(installation)
     observed = host.readiness(installation, release, records, candidate.hashes, expected,
                               private_browser_surface=candidate.private_browser_surface)
     require(published_planning(recovery=True) == publication, "Published Planning changed during recovery")
@@ -639,6 +750,12 @@ def finalize_cutover(installation):
                 updated["preservation"] = entry["preservation"]
             updated["cutover_recovery"] = {"activation_phase": phase, "qualification_revision": qualification_revision}
             host.write_json(installation.receipt, updated)
+        elif resumed or observed[0] != {
+                host.SERVER: receipt.get("verified_pid"),
+                host.TACTICS: receipt["tactic_worker"].get("verified_pid"),
+                host.QUEUE: receipt["daily_queue_worker"].get("verified_pid"),
+        }:
+            host.write_json(installation.receipt, live_receipt(receipt, candidate, observed))
         host.write_json(journal, {**entry, "phase": "verified"})
     print(f"Verified running Tempo Lean {candidate.commit} on schema {candidate.schema}. Backup {backup}")
 
@@ -647,10 +764,13 @@ def start(installation):
     require(not any(os.environ.get(key) for key in ("TEMPO_DB", "TEMPO_PORT", "TEMPO_SOURCE")),
             "Use make start-dev for a checkout, database or port override")
     if installation.journal.exists():
-        pending = json.loads(installation.journal.read_bytes())
+        pending = json.loads(regular_file(installation.state, installation.journal.name).read_bytes())
+        if pending["phase"] in ("stopping", "backup_verified", "predecessor_may_accept_writes"):
+            recover_pre_activation(installation, pending)
+            return
         require(pending["phase"] in ("verified", "restored"),
                 f"An interrupted cutover requires recovery from {installation.journal}. "
-                "Use finalize-cutover if the candidate may have accepted writes and is still running")
+                "Use finalize-cutover to verify or resume the retained candidate")
     publication = published_planning()
     receipt_bytes = read_installed_receipt(installation)
     receipt = json.loads(receipt_bytes)
@@ -689,7 +809,7 @@ def repair_captured_puzzles(installation, manifest, *, mate_reversal=False):
         phase = json.loads(installation.journal.read_bytes())["phase"]
         require(phase in ("verified", "restored"),
                 f"An interrupted cutover requires recovery from {installation.journal}. "
-                "Use finalize-cutover if the candidate may have accepted writes and is still running")
+                "Use finalize-cutover to verify or resume the retained candidate")
     with regular_file(manifest.parent.resolve(strict=True), manifest.name).open("rb") as file:
         request = file.read(64 * 1024 + 1)
     require(0 < len(request) <= 64 * 1024, "Capture repair manifest exceeds its byte limit or is empty")

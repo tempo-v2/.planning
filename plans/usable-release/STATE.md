@@ -1,5 +1,17 @@
 # Tempo V2 usable release
 
+## Current recorded installation
+
+`current-assembly.json` and the managed installed receipt identify Tempo
+`b2adadf8fb0fb674b812be9484987075923e22c3`, schema 77, Core 0.2.11 and no
+pending candidate. The recorded predecessor comparison preserved 716,122 rows
+across 141 tables and retained Study attempt 3631. On December 6, 2026, a
+read-only check observed the server and two worker processes running from that
+release path and `/api/health` returning ready. This observation does not by
+itself reverify every artifact hash or retained data; the installed server
+binary and primary JavaScript bundle hashes matched their receipt. The entries below are
+historical release records, not current candidates.
+
 ## Installed compact mobile navigation
 
 Managed cutover activated `bf4d94a3a1f6e17d184b3a39d2c0a29807d9c442` on schema 67 with Core 0.2.10. The stopped backup comparison preserved 657,209 rows across 130 tables. Readback matched the registered server, both workers, retained dataset and Study, and 25 artifacts. [Tempo #253](https://github.com/tempo-v2/tempo/pull/253)

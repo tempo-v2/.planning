@@ -24,6 +24,13 @@ The [daily Study queue contract](lean-daily-queue.md) supersedes the prior selec
 | Games | Provider adapters supply normalized games. Runner owns checkpoints and retries. Scanner returns versioned observations, and Tactics publishes puzzles through its existing intake. | Archive acceptance, scanning and publication have separate durable progress and retry. Status reads never advance jobs. No provider, scan or optional enrichment gates Study acceptance or issuance. |
 | Content and settings | Chess validates submitted content. Openings owns the repertoire destination, position and one-active-reply rule. Settings saves one authoritative value per preference. | Ordinary online content saves that would change more than 128 rows reject atomically. Openings owns authoring, including the explicit Study shortcut to the repertoire reply editor and its bounded publication operation. Study has no engine-review path. Settings and catalog mutations update only their addressed facts and affected projection. Large Games uploads retain the 64 MiB limit and run in bounded, resumable batches. |
 
+Daily Queue settings are dataset-owned. A Settings save includes its observed
+dataset and settings revision. The writer compares both before changing the four
+preferences, and each accepted update advances the revision. A stale request
+returns a typed conflict and current values without changing the user's draft.
+Retrying an old ambiguous request cannot revert a later revision. Provider
+usernames and the opening move pause retain their installation scope.
+
 The runtime has one write connection, at most eight waiting proposals, two seconds to enter execution, and at most four foreground turns ahead of a waiting background apply. A claimed proposal can finish after a disconnect. Parse, network, ranking, and scanning run outside write transactions. Offline writers acquire the same exclusive database lock as the service. Ordinary JSON uses the 16 KiB budget. Deliberate PGN inputs have a separate bounded path. Online applies count all affected rows, including projection changes.
 
 Display titles, provenance, optional game metadata and equivalent representation do not change acceptance or queue policy. A changed authoritative due time, card availability, saved rank or committed repeat position may change selection. Qualification uses the real HTTP and browser consumers, read-only SQL access checks and row budgets, writer contention, restarted imports, and original pending Answer envelopes from the preceding installed build on disposable data.
@@ -275,9 +282,13 @@ Learning and Study operation rules. The schema-5 merge is serving on the managed
 | Games turns | Games runs one inventory, provider download, PGN record, scanned game, or publication turn under the same 60-second deadline. The writer uses two-second admission for recovery and claims. | A provider download retains the 32 MiB cap. A nonempty window is staged durably before record processing. Game acceptance or rejection is atomic with its byte offset and ready order. An unsupported game counts once at its physical boundary. The next claim records a failed turn atomically. Unclaimed work expires while a claimed write resolves its result. Restart and Retry reuse the retained file and checkpoint. |
 | Repertoire picker | Openings owns the existing repertoire and practice-color identity and the durable display name initialized from the first authored line. | The editor reads 50 choices per indexed page with a separate physical read slot, 250 ms deadline and two-million-step SQL limit. A selected choice survives refresh, and branching uses the saved opening's exact repertoire and practice color. Migration seeds the durable projection and an opening save applies its projection row in the same transaction. The projection write counts toward the online row limit. |
 
-Local filesystem calls retain their physical worker until they return.
-The turn deadline prevents new work after expiry. A successful claimed
-write is interpreted by its durable result.
+The schema-5 implementation retained its physical worker until local
+filesystem calls returned, and its deadline only prevented subsequent work.
+That historical behavior does not meet the current whole-operation and
+shutdown bound: an individual call can remain blocked. Games staging and
+retained upload recovery remain blocked on a bounded physical completion or
+an approved retirement and preservation path. A successful claimed write is
+interpreted by its durable result.
 
 An unfinished predecessor PGN upload with a saved rejection may point
 inside the rejected record. Schema 5 keeps its existing staged bytes,

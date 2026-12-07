@@ -1,5 +1,6 @@
 import os
 from contextlib import ExitStack, closing
+from hashlib import sha256
 from pathlib import Path
 import sqlite3
 import sys
@@ -1044,3 +1045,385 @@ while True:
                     host.compare_database(before, after, schema, fork_payoffs=witness)
                 with db:
                     db.execute("UPDATE prepared_queue SET opening_due_at=? WHERE card_id=?", (restored, card))
+
+
+class GamesPayloadRehearsalTest(unittest.TestCase):
+    def setUp(self):
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.state = Path(directory.name).resolve()
+        self.installation = host.Installation(self.state, self.state)
+        self.before = self.state / "before.sqlite3"
+        self.trial = self.installation.database
+        self.name = "a" * 32
+        self.file_bytes = bytes(range(256)) * 1025
+        self.inline = "1. e4 {♘}\n"
+        self.provider_file = "b" * 32
+        self.detector_file = "c" * 32
+        payloads = (
+            (1, "pgn", self.name, self.file_bytes),
+            (2, "pgn", "inline", self.inline.encode()),
+            (9, "provider", self.provider_file, b"retained provider page"),
+            (10, "detector", self.detector_file, b"retained comparison feeder output"),
+        )
+        self.payload_bytes = sum(len(payload) for _, _, _, payload in payloads)
+        with closing(sqlite3.connect(self.before)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=81;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES ('retained');
+                CREATE TABLE study(active INTEGER);
+                INSERT INTO study VALUES (12);
+                CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
+                CREATE TABLE opening_session_run(id INTEGER,state TEXT,exercise TEXT);
+                CREATE TABLE cards(id TEXT,kind TEXT,answer_version INTEGER);
+                CREATE TABLE prepared_queue(card_id TEXT,opening_due_at INTEGER);
+                CREATE TABLE opening_next_study_day(card TEXT,version INTEGER,due_at INTEGER);
+                CREATE TABLE jobs(id INTEGER PRIMARY KEY,provider TEXT,operation TEXT,upload_file TEXT,
+                                  payload TEXT,status TEXT,cursor INTEGER,window_offset INTEGER,window_rejected INTEGER);
+                CREATE TABLE repertoire_feedback(game_id TEXT,repertoire_id TEXT,job_id INTEGER UNIQUE,
+                    generation INTEGER,completed_generation INTEGER,repertoire_revision INTEGER,
+                    comparator_version INTEGER,report BLOB,PRIMARY KEY(game_id,repertoire_id));
+                INSERT INTO repertoire_feedback VALUES ('game-pending','rep',6,1,NULL,NULL,NULL,NULL),
+                    ('game-complete','rep',11,4,4,18,2,X'7B7D');
+                CREATE TABLE mismatches(game_id TEXT,ply INTEGER,position_id TEXT,repertoire_id TEXT,
+                    answer_version TEXT,played_move TEXT,detector_version INTEGER,
+                    PRIMARY KEY(game_id,ply,repertoire_id,answer_version,detector_version));
+                INSERT INTO mismatches VALUES ('game-complete',9,'position','rep','answers','e2e4',2);
+                CREATE TABLE game_upload_receipt(request TEXT PRIMARY KEY,fingerprint TEXT,job INTEGER);
+                INSERT INTO game_upload_receipt VALUES ('request','fingerprint',1);
+            """)
+            db.executemany("INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?)", [
+                (1, "pgn", "upload", self.name, None, "queued", 10, 21, 7),
+                (2, "pgn", "upload", None, self.inline, "running", 0, 0, 0),
+                (3, "lichess", "new", None, None, "queued", 0, 0, 0),
+                (4, "archive", "mate_backfill", None, None, "failed", 10, 0, 0),
+                (5, "archive", "scan", None, None, "running", 20, 0, 0),
+                (6, "archive", "compare_game", None, None, "queued", 0, 0, 0),
+                (7, "archive", "compare_new", None, None, "failed", 40, 0, 0),
+                (8, "lichess", "all", None, None, "done", 90, 0, 0),
+                (9, "chesscom", "all", self.provider_file, None, "done", 2, 17, 3),
+                (10, "archive", "compare_all", self.detector_file, None, "running", 8, 11, 1),
+                (11, "archive", "compare_game", None, None, "done", 0, 0, 0),
+            ])
+        self.before.with_suffix(".uploads").mkdir()
+        for _, _, name, payload in payloads:
+            if name != "inline":
+                (self.before.with_suffix(".uploads") / name).write_bytes(payload)
+        host.disposable_migration_copy(self.before, self.trial)
+        with closing(sqlite3.connect(self.trial)) as db, db:
+            db.executescript("""
+                PRAGMA user_version=82;
+                CREATE TABLE game_payload(id TEXT PRIMARY KEY,kind TEXT,size INTEGER,written INTEGER,state INTEGER,
+                                          reap_after INTEGER,grandfathered INTEGER,output_job INTEGER,output_basis TEXT);
+                CREATE TABLE game_output_lease(job INTEGER PRIMARY KEY,kind TEXT,grandfathered INTEGER);
+                INSERT INTO game_output_lease VALUES (3,'provider',1),(4,'detector',1),(6,'comparison',1),
+                    (7,'feeder',1),(9,'provider',1),(10,'detector',1);
+                CREATE TABLE game_payload_quota(singleton INTEGER PRIMARY KEY,files INTEGER,bytes INTEGER,
+                    worker_files INTEGER,worker_bytes INTEGER,provider_files INTEGER,detector_files INTEGER,
+                    comparison_files INTEGER);
+                CREATE TABLE game_payload_chunk(payload TEXT,ordinal INTEGER,bytes BLOB,
+                                                sha256 BLOB NOT NULL CHECK(length(sha256)=32),
+                                                PRIMARY KEY(payload,ordinal));
+                CREATE TABLE game_payload_legacy_archive(job INTEGER PRIMARY KEY,source TEXT,bytes INTEGER,digest TEXT);
+                CREATE TABLE game_payload_migration(singleton INTEGER PRIMARY KEY,ready INTEGER,last_job INTEGER);
+                INSERT INTO game_payload_migration VALUES (1,1,10);
+                ALTER TABLE jobs ADD COLUMN game_payload_id TEXT;
+                ALTER TABLE jobs ADD COLUMN intake_visible INTEGER NOT NULL DEFAULT 1;
+                ALTER TABLE jobs ADD COLUMN deferred_intake TEXT;
+                ALTER TABLE repertoire_feedback ADD COLUMN checkpoint_damaged INTEGER NOT NULL DEFAULT 0
+                    CHECK(checkpoint_damaged IN (0,1));
+            """)
+            db.execute("INSERT INTO game_payload_quota VALUES (1,?,?,0,0,0,0,0)",
+                       (len(payloads), self.payload_bytes))
+            for job, kind, source, payload in payloads:
+                identity = f"legacy-{job}"
+                output_job, output_basis = (None, None) if kind == "pgn" else (job, "predecessor")
+                db.execute("INSERT INTO game_payload VALUES (?,?,?,?,1,0,1,?,?)",
+                           (identity, kind, len(payload), len(payload), output_job, output_basis))
+                db.execute("INSERT INTO game_payload_legacy_archive VALUES (?,?,?,?)",
+                           (job, source, len(payload), sha256(payload).hexdigest()))
+                db.execute("UPDATE jobs SET payload=NULL,upload_file=NULL,game_payload_id=? WHERE id=?",
+                           (identity, job))
+                for ordinal, offset in enumerate(range(0, len(payload), host.GAME_PAYLOAD_CHUNK)):
+                    chunk = payload[offset:offset + host.GAME_PAYLOAD_CHUNK]
+                    db.execute("INSERT INTO game_payload_chunk VALUES (?,?,?,?)",
+                               (identity, ordinal, chunk, sha256(chunk).digest()))
+
+    def test_snapshot_copy_and_comparison_preserve_payload_bytes_offsets_and_receipts(self):
+        reference = self.state / "reference.sqlite3"
+        host.disposable_migration_copy(self.before, reference)
+        trial_upload = self.trial.with_suffix(".uploads") / self.name
+        self.assertEqual((reference.with_suffix(".uploads") / self.name).read_bytes(), self.file_bytes)
+        trial_upload.unlink()
+        result = host.compare_database(self.before, self.trial, 82)
+        self.assertEqual(result["retained_game_payloads"], 4)
+        self.assertEqual(result["retained_game_output_leases"], 6)
+        self.assertEqual(result["retained_game_payload_bytes"], self.payload_bytes)
+        self.assertEqual(len(result["retained_game_payload_sha256"]), 64)
+        self.assertEqual(host.compare_database(self.before, self.trial, 82), result)
+        cases = (
+            ("UPDATE game_payload_chunk SET bytes=zeroblob(length(bytes)) "
+             "WHERE payload='legacy-1' AND ordinal=1", "bytes differ .* offset 262144"),
+            ("UPDATE game_payload_chunk SET sha256=zeroblob(32) "
+             "WHERE payload='legacy-1' AND ordinal=1", "chunk digest differs .* offset 262144"),
+            ("UPDATE game_payload_legacy_archive SET digest='" + "a" * 64 + "' WHERE job=1",
+             "archive digest differs for job 1"),
+            ("UPDATE jobs SET window_offset=22 WHERE id=1", "Retained rows differ in jobs"),
+            ("UPDATE game_upload_receipt SET fingerprint='another'", "differ in game_upload_receipt"),
+            ("UPDATE game_payload_migration SET ready=0", "migration did not finish"),
+            ("UPDATE game_payload_migration SET last_job=9", "migration checkpoint differs"),
+            ("DELETE FROM game_output_lease WHERE job=3", "output leases differ"),
+            ("DELETE FROM game_output_lease WHERE job=4", "output leases differ"),
+            ("INSERT INTO game_output_lease VALUES (5,'feeder',1)", "output leases differ"),
+            ("INSERT INTO game_output_lease VALUES (8,'provider',1)", "output leases differ"),
+            ("UPDATE game_output_lease SET kind='detector' WHERE job=7", "output leases differ"),
+            ("UPDATE game_output_lease SET kind='feeder' WHERE job=10", "output leases differ"),
+            ("UPDATE game_output_lease SET grandfathered=0 WHERE job=6", "output leases differ"),
+            ("UPDATE jobs SET deferred_intake='feeder' WHERE id=7", "Games admission or visibility"),
+            ("UPDATE jobs SET intake_visible=0 WHERE id=3", "Games admission or visibility"),
+            ("UPDATE game_payload SET output_basis='another' WHERE id='legacy-10'", "attachment differs for job 10"),
+            ("UPDATE game_payload SET output_job=7 WHERE id='legacy-2'", "attachment differs for job 2"),
+            ("UPDATE game_payload_quota SET worker_bytes=1", "payload quota differs"),
+        )
+        for index, (mutation, reason) in enumerate(cases):
+            with self.subTest(mutation=mutation):
+                broken = self.state / f"broken-{index}.sqlite3"
+                host.sqlite_backup(self.trial, broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute(mutation)
+                with self.assertRaisesRegex(ValueError, reason):
+                    host.compare_database(self.before, broken, 82)
+
+    def test_failed_pre_activation_migration_restores_stopped_backup(self):
+        with closing(sqlite3.connect(self.trial)) as db, db:
+            db.execute("UPDATE game_payload_migration SET ready=0")
+            db.execute("DELETE FROM game_payload_chunk")
+        with self.assertRaisesRegex(ValueError, "migration did not finish"):
+            host.compare_database(self.before, self.trial, 82)
+        upload_inventory = host.upload_inventory(self.before.with_suffix(".uploads"))
+        evidence = self.state / "failed-migration"
+        host.restore(self.installation, self.before, evidence, upload_inventory, 82)
+        host.compare_database(self.before, self.trial, 81)
+        self.assertEqual(host.upload_inventory(self.trial.with_suffix(".uploads")), upload_inventory)
+        self.assertEqual(host.identity(evidence / self.trial.name)["schema"], 82)
+        self.assertEqual(host.identity(self.before)["schema"], 81)
+
+    def test_schema77_rehearsal_accepts_only_the_declared_intervening_projections(self):
+        for path in (self.before, self.trial):
+            with closing(sqlite3.connect(path)) as db, db:
+                db.executescript("""
+                    CREATE TABLE new_opening_settings(singleton INTEGER,paused INTEGER);
+                    INSERT INTO new_opening_settings VALUES (1,0);
+                    CREATE TABLE daily_clock(authoring INTEGER,priority INTEGER,openings INTEGER);
+                    INSERT INTO daily_clock VALUES (2,5,6);
+                    CREATE TABLE study_order_state(singleton INTEGER,basis TEXT,captured_revision INTEGER,
+                                                   revision INTEGER);
+                    INSERT INTO study_order_state VALUES (1,'old-order',7,9);
+                    ALTER TABLE prepared_queue ADD COLUMN availability_version INTEGER;
+                    ALTER TABLE prepared_queue ADD COLUMN schedule_version INTEGER;
+                    ALTER TABLE prepared_queue ADD COLUMN kind TEXT;
+                    ALTER TABLE prepared_queue ADD COLUMN active INTEGER;
+                    INSERT INTO prepared_queue VALUES ('card',NULL,4,6,'opening',1);
+                    CREATE TABLE current_opening_catalog_reply(card TEXT,epoch INTEGER);
+                    INSERT INTO current_opening_catalog_reply VALUES ('card',11);
+                    CREATE TABLE opening_priority(id INTEGER,target TEXT,availability INTEGER,state TEXT);
+                    INSERT INTO opening_priority VALUES (1,'card',4,'pending'),(2,'card',3,'blocked');
+                """)
+        with closing(sqlite3.connect(self.before)) as db, db:
+            db.executescript("PRAGMA user_version=77; DROP TABLE game_upload_receipt;")
+        with closing(sqlite3.connect(self.trial)) as db, db:
+            db.executescript("""
+                ALTER TABLE new_opening_settings ADD COLUMN revision INTEGER DEFAULT 0;
+                CREATE TABLE opening_miss_legacy_basis(card TEXT,availability INTEGER,authoring INTEGER,epoch INTEGER);
+                INSERT INTO opening_miss_legacy_basis VALUES ('card',4,2,11);
+                CREATE TABLE opening_learning_revision(card TEXT,revision INTEGER);
+                INSERT INTO opening_learning_revision VALUES ('card',6);
+                ALTER TABLE opening_priority RENAME COLUMN availability TO reply_epoch;
+                ALTER TABLE opening_priority ADD COLUMN legacy_availability INTEGER;
+                UPDATE opening_priority SET legacy_availability=reply_epoch,
+                    reply_epoch=CASE id WHEN 1 THEN 11 ELSE -1 END;
+                UPDATE daily_clock SET priority=6,openings=7;
+                UPDATE study_order_state SET basis=NULL,captured_revision=NULL,revision=10;
+                DELETE FROM game_upload_receipt;
+            """)
+        self.assertEqual(host.compare_database(self.before, self.trial, 82)["retained_game_payloads"], 4)
+        for index, (mutation, reason) in enumerate((
+            ("UPDATE new_opening_settings SET revision=1", "queue settings revision differs"),
+            ("UPDATE opening_miss_legacy_basis SET authoring=3", "differ in opening miss legacy basis"),
+            ("UPDATE opening_priority SET reply_epoch=11 WHERE id=2", "differ in opening_priority"),
+            ("UPDATE daily_clock SET priority=7", "differ in daily_clock"),
+            ("UPDATE study_order_state SET basis='retained'", "differ in study_order_state"),
+            ("INSERT INTO game_upload_receipt VALUES ('request','fingerprint',1)", "fabricated .* receipt"),
+            ("UPDATE repertoire_feedback SET checkpoint_damaged=1 WHERE job_id=6",
+             "repertoire feedback damage status differs"),
+            ("UPDATE repertoire_feedback SET report=X'7B207D' WHERE job_id=11", "differ in repertoire_feedback"),
+            ("UPDATE repertoire_feedback SET completed_generation=3 WHERE job_id=11", "differ in repertoire_feedback"),
+            ("UPDATE mismatches SET played_move='e2e3'", "differ in mismatches"),
+        )):
+            with self.subTest(mutation=mutation):
+                broken = self.state / f"broken-{index}.sqlite3"
+                host.sqlite_backup(self.trial, broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute(mutation)
+                with self.assertRaisesRegex(ValueError, reason):
+                    host.compare_database(self.before, broken, 82)
+
+    def test_restore_retries_every_archive_and_promotion_move_without_overwriting_evidence(self):
+        for fault in ("journal", "archive-main", "archive-wal", "archive-shm", "archive-journal",
+                      "archive-uploads", "promoting", "promote-uploads", "promote-main", "verified"):
+            with self.subTest(fault=fault):
+                state = self.state / fault
+                state.mkdir()
+                installation = host.Installation(state, state)
+                database = installation.database
+                uploads = database.with_suffix(".uploads")
+                uploads.mkdir()
+                (uploads / self.name).write_bytes(b"failed migrated sidecar")
+                host.sqlite_backup(self.trial, database)
+                evidence = state / "failed-migration"
+                expected = host.upload_inventory(self.before.with_suffix(".uploads"))
+                actual_replace = os.replace
+                failed = False
+
+                def interrupt_after_move(source, destination):
+                    nonlocal failed
+                    source, destination = Path(source), Path(destination)
+                    event = None
+                    actual_replace(source, destination)
+                    if destination == evidence:
+                        event = "journal"
+                        for suffix in ("wal", "shm", "journal"):
+                            Path(f"{database}-{suffix}").write_bytes(f"failed {suffix}".encode())
+                    elif destination == evidence / "restore.json":
+                        event = host.json.loads(destination.read_bytes())["phase"]
+                    elif destination.parent == evidence:
+                        event = f"archive-{destination.name.rsplit('-', 1)[-1]}" if "-" in destination.name else (
+                            "archive-main" if destination.name == database.name else "archive-uploads")
+                    elif destination in (uploads, database):
+                        event = "promote-uploads" if destination == uploads else "promote-main"
+                    if event == fault and not failed:
+                        failed = True
+                        raise InterruptedError(event)
+
+                with patch.object(host.os, "replace", side_effect=interrupt_after_move):
+                    with self.assertRaisesRegex(InterruptedError, fault):
+                        host.restore(installation, self.before, evidence, expected, 82)
+                self.assertTrue(failed)
+                host.restore(installation, self.before, evidence, expected, 82)
+                host.restore(installation, self.before, evidence, expected, 82)
+                host.compare_database(self.before, database, 81)
+                self.assertEqual(host.upload_inventory(uploads), expected)
+                self.assertEqual((evidence / uploads.name / self.name).read_bytes(), b"failed migrated sidecar")
+                for suffix in ("wal", "shm", "journal"):
+                    self.assertEqual((evidence / f"{database.name}-{suffix}").read_bytes(),
+                                     f"failed {suffix}".encode())
+                other = state / "impostor.sqlite3"
+                host.disposable_migration_copy(self.before, other)
+                with self.assertRaisesRegex(ValueError, "Restore evidence differs from the stopped backup"):
+                    host.restore(installation, other, evidence, expected, 82)
+
+    def test_stopped_backup_seal_blocks_a_committed_wal_overlay_with_unchanged_main(self):
+        with closing(sqlite3.connect(self.before)) as db, db:
+            db.executescript("CREATE TABLE learning(card TEXT,schedule INTEGER);"
+                             "INSERT INTO learning VALUES ('retained-card',7);")
+        host.enable_wal(self.before)
+        original = host.identity(self.before)
+        fingerprint = host.sha256(self.before)
+        attacker = self.state / "overlay-source.sqlite3"
+        host.disposable_database_copy(self.before, attacker)
+        with closing(sqlite3.connect(attacker)) as db:
+            db.execute("PRAGMA wal_autocheckpoint=0")
+            with db:
+                db.execute("UPDATE learning SET schedule=99")
+                db.execute("UPDATE game_upload_receipt SET fingerprint='altered'")
+            self.assertGreater(Path(f"{attacker}-wal").stat().st_size, 0)
+            overlay = Path(f"{attacker}-wal").read_bytes()
+
+        wal = Path(f"{self.before}-wal")
+        wal.write_bytes(overlay)
+        with closing(host.read_db(self.before)) as db:
+            self.assertEqual(db.execute("SELECT schedule FROM learning").fetchone(), (99,))
+            self.assertEqual(db.execute("SELECT fingerprint FROM game_upload_receipt").fetchone(), ("altered",))
+        self.assertEqual(host.sha256(self.before), fingerprint)
+        expected_uploads = host.upload_inventory(self.before.with_suffix(".uploads"))
+        evidence = self.state / "failed-migration"
+
+        def restore():
+            host.restore(self.installation, self.before, evidence, expected_uploads, 82,
+                         expected_sha256=fingerprint, expected_identity=original)
+
+        with self.assertRaisesRegex(ValueError, "unsealed SQLite overlay"):
+            restore()
+        self.assertFalse(evidence.exists())
+        self.assertEqual(host.identity(self.trial)["schema"], 82)
+        wal.unlink()
+
+        # A WAL introduced after the seal check cannot enter SQLite on the private clone.
+        # Interrupt after the database archive, then retry with and without the overlay.
+        check = host.require_no_backup_overlay
+        replace_file = os.replace
+        checks = 0
+
+        def inject_after_seal(path):
+            nonlocal checks
+            check(path)
+            checks += 1
+            if checks == 2:
+                wal.write_bytes(overlay)
+
+        def interrupt_after_archive(source, destination):
+            replace_file(source, destination)
+            if Path(destination) == evidence / self.trial.name:
+                raise InterruptedError("stop after failed database archival")
+
+        with patch.object(host, "require_no_backup_overlay", side_effect=inject_after_seal), \
+             patch.object(host.os, "replace", side_effect=interrupt_after_archive):
+            with self.assertRaisesRegex(InterruptedError, "failed database archival"):
+                restore()
+        self.assertFalse(self.trial.exists())
+        self.assertTrue(wal.is_file())
+        with self.assertRaisesRegex(ValueError, "unsealed SQLite overlay"):
+            restore()
+        wal.unlink()
+        checks = 0
+        with patch.object(host, "require_no_backup_overlay", side_effect=inject_after_seal):
+            restore()
+        self.assertTrue(wal.is_file())
+        wal.unlink()
+        restore()
+        with closing(sqlite3.connect(self.trial)) as db:
+            self.assertEqual(db.execute("SELECT schedule FROM learning").fetchone(), (7,))
+            self.assertEqual(db.execute("SELECT fingerprint FROM game_upload_receipt").fetchone(), ("fingerprint",))
+
+    def test_restore_rejects_sidecar_bytes_changed_between_inventory_check_and_copy(self):
+        saved_upload = self.before.with_suffix(".uploads") / self.name
+        uploads = self.trial.with_suffix(".uploads")
+        (uploads / self.name).write_bytes(b"failed candidate sidecar")
+        expected = host.upload_inventory(saved_upload.parent)
+        evidence = self.state / "failed-migration"
+        copy_uploads = host.backup_uploads
+
+        def change_before_copy(source, destination):
+            saved_upload.write_bytes(b"replacement with an internally consistent inventory")
+            return copy_uploads(source, destination)
+
+        with patch.object(host, "backup_uploads", side_effect=change_before_copy):
+            with self.assertRaisesRegex(ValueError, "Copied upload inventory differs"):
+                host.restore(self.installation, self.before, evidence, expected, 82)
+        self.assertFalse(uploads.exists())
+        self.assertFalse(self.trial.exists())
+        archived_upload = evidence / uploads.name / self.name
+        self.assertEqual(archived_upload.read_bytes(), b"failed candidate sidecar")
+        archived_database = evidence / self.trial.name
+        archived_fingerprint = host.sha256(archived_database)
+
+        saved_upload.write_bytes(self.file_bytes)
+        host.restore(self.installation, self.before, evidence, expected, 82)
+        host.restore(self.installation, self.before, evidence, expected, 82)
+        self.assertEqual(host.upload_inventory(uploads), expected)
+        self.assertEqual((uploads / self.name).read_bytes(), self.file_bytes)
+        self.assertEqual(archived_upload.read_bytes(), b"failed candidate sidecar")
+        self.assertEqual(host.sha256(archived_database), archived_fingerprint)
+        host.compare_database(self.before, self.trial, 81)

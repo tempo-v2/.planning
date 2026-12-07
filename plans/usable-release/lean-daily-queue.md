@@ -251,27 +251,29 @@ forward opt-in. Merely importing a game remains independent of the result.
 
 ## Opening exercise delivery
 
-Queue selects one target and owns its lease, introduction accounting and pending
-retry. It passes an opaque completion ticket, card identity and kind to the
-application. Fresh, retained, released and retry targets use the same opening
-builder. A reservation is a Queue fact, never permission for a different Study
-presentation. Multi-target grouping, six-item claim windows, daily exercise-route
-projections, singleton exceptions and direct-position fallbacks are retired.
+Queue selects addressed work and owns its lease, introduction accounting and
+pending retry. It passes an opaque completion ticket and, for an opening pass,
+the authored route and version with its ordered target occurrences. Fresh,
+retained, released and retry targets use the same opening builder. A reservation
+is a Queue fact, never permission for a different Study presentation. Old
+six-item claim windows, daily exercise-route projections, singleton exceptions
+and direct-position fallbacks are retired.
 
-The opening adapter uses the selected card's saved context, authoritative
+The opening adapter uses the selected route's saved context, authoritative
 content and Learning introduction facts, and daily Study coverage. It does not
 read Queue plans or pending work. The exercise begins at the saved context root
-and ends on that target's answer. A learned prefix is recalled on its first
+and proceeds through its issued target occurrences. A learned prefix is recalled on its first
 encounter that day; exact covered versions replay later, including transpositions.
 Unknown prefix moves are shown without a grade or recall coverage. The selected
-target always receives its normal assessment. Missing or malformed context is
+issued target receives its normal assessment. Missing or malformed context is
 unavailable, not an alternate delivery mode.
 
 Correct incidental recall changes coverage only. A qualifying contextual miss
 or Reveal uses ordinary Again for that decision; it cannot consume another
 scheduled target. The selected target's introduction charge remains Queue-owned.
 First Good or Again can unlock another selected introduction, which must still
-be selected through Queue before becoming an exercise target.
+be issued through Queue before becoming an exercise target. If issuance fails,
+the unissued target is not graded and earlier accepted receipts remain valid.
 
 Again saves the failed target's obligation and original draw without selecting,
 reserving or charging filler. Retry spacing counts actual target selections,
