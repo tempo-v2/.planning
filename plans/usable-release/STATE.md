@@ -2,22 +2,9 @@
 
 ## Current recorded installation
 
-The [published assembly](current-assembly.json) records Tempo
-`d7d97a434d15faffe63b45fe1eb24ba077dc29ef` installed at schema 82 with Core
-0.2.11. There is no pending candidate. The December 7, 2026 cutover record
-shows that the stopped predecessor comparison preserved 718,212 rows across
-141 tables, including retained Study attempt 3708. All 35 installed artifact
-hashes matched the qualified package. The paired release evidence is in
-[Runtime #268](https://github.com/tempo-v2/tempo/pull/268) and
-[Planning #374](https://github.com/tempo-v2/.planning/pull/374).
+Tempo [#269](https://github.com/tempo-v2/tempo/pull/269) merged as `fd90bc417c3f32482535764e6f4570693e69ee0e` and is installed on schema 82 with Core 0.2.11. Its reviewed and tested tree is `f4b3734c967b0f51c5de89ce2f32ddd947b84577`; the paired contract is [Planning #376](https://github.com/tempo-v2/.planning/pull/376). All three native verification runners passed on the Mac. The sealed-package rehearsal and managed cutover preserved 741,889 predecessor rows across 151 tables and retained active Study attempt 3733. The stopped predecessor backup is `20261208T124926.717306Z-before-managed-cutover/tempo.sqlite3` in the managed backups directory.
 
-On December 8, 2026, a read-only Mac check matched the installed receipt,
-registered server, tactics worker and daily Queue worker, and all 35 artifacts
-to the published release. SQLite reported schema 82. Health reported ready.
-Application context and Study reported the same dataset as SQLite. The Study
-API and SQLite both showed active attempt 3733, and SQLite still held attempt
-3708 with a recorded result. The recorded predecessor backup existed and the
-cutover journal was in the verified phase.
+On December 8, readback verified all 35 artifact hashes, the server and both workers from the installed release, and the same active attempt, position and play before and after cutover. The mounted Study view showed 20 new, 374 reviews, 19 captured puzzles and 656 game puzzles with Updating while preparation continued. The ordered disposable-data regression and retained-answer replay passed. No live card was graded for verification.
 
 ## Historical observation from December 6, 2026
 
