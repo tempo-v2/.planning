@@ -2,15 +2,31 @@
 
 ## Current recorded installation
 
-`current-assembly.json` and the managed installed receipt identify Tempo
-`b2adadf8fb0fb674b812be9484987075923e22c3`, schema 77, Core 0.2.11 and no
-pending candidate. The recorded predecessor comparison preserved 716,122 rows
-across 141 tables and retained Study attempt 3631. On December 6, 2026, a
-read-only check observed the server and two worker processes running from that
-release path and `/api/health` returning ready. This observation does not by
-itself reverify every artifact hash or retained data; the installed server
-binary and primary JavaScript bundle hashes matched their receipt. The entries below are
-historical release records, not current candidates.
+The [published assembly](current-assembly.json) records Tempo
+`d7d97a434d15faffe63b45fe1eb24ba077dc29ef` installed at schema 82 with Core
+0.2.11. There is no pending candidate. The December 7, 2026 cutover record
+shows that the stopped predecessor comparison preserved 718,212 rows across
+141 tables, including retained Study attempt 3708. All 35 installed artifact
+hashes matched the qualified package. The paired release evidence is in
+[Runtime #268](https://github.com/tempo-v2/tempo/pull/268) and
+[Planning #374](https://github.com/tempo-v2/.planning/pull/374).
+
+On December 8, 2026, a read-only Mac check matched the installed receipt,
+registered server, tactics worker and daily Queue worker, and all 35 artifacts
+to the published release. SQLite reported schema 82. Health reported ready.
+Application context and Study reported the same dataset as SQLite. The Study
+API and SQLite both showed active attempt 3733, and SQLite still held attempt
+3708 with a recorded result. The recorded predecessor backup existed and the
+cutover journal was in the verified phase.
+
+## Historical observation from December 6, 2026
+
+The schema-77 installation used Tempo
+`b2adadf8fb0fb674b812be9484987075923e22c3` and Core 0.2.11. Its recorded
+predecessor comparison preserved 716,122 rows across 141 tables and retained
+Study attempt 3631. The December 6 read-only check observed the server and
+both workers running from that release path, ready health, and matching
+server binary and primary JavaScript bundle hashes.
 
 ## Installed compact mobile navigation
 
