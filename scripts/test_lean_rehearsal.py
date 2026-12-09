@@ -912,17 +912,20 @@ while True:
                 with self.assertRaisesRegex(ValueError, "Retained rows differ in active_opening_routes"):
                     host.compare_database(before, after, 77)
 
-    def test_schema74_fences_only_authored_prepared_order_tokens(self):
+    def test_study_order_migrations_fence_only_prepared_order_tokens(self):
         cases = (
-            (73, 1, 7, 8, (8, None, None)),
-            (73, 1, 6, None, (8, None, None)),
-            (72, 1, None, 6, (8, None, None)),
-            (73, 1, None, None, (7, None, None)),
-            (73, 0, 7, 8, (7, 7, 8)),
-            (74, 1, 7, 8, (7, 7, 8)),
+            (73, 74, 1, 7, 8, (8, None, None)),
+            (73, 74, 1, 6, None, (8, None, None)),
+            (72, 74, 1, None, 6, (8, None, None)),
+            (73, 74, 1, None, None, (7, None, None)),
+            (73, 74, 0, 7, 8, (7, 7, 8)),
+            (74, 74, 1, 7, 8, (7, 7, 8)),
+            (82, 84, 1, 7, 8, (8, None, None)),
+            (82, 84, 1, None, None, (7, None, None)),
+            (84, 84, 1, 7, 8, (7, 7, 8)),
         )
-        for index, (schema, ready, basis, captured, expected) in enumerate(cases):
-            with self.subTest(schema=schema, ready=ready, basis=basis, captured=captured):
+        for index, (schema, target, ready, basis, captured, expected) in enumerate(cases):
+            with self.subTest(schema=schema, target=target, ready=ready, basis=basis, captured=captured):
                 before = self.workspace / f"order-{index}-before.sqlite3"
                 after = self.workspace / f"order-{index}-after.sqlite3"
                 with closing(sqlite3.connect(before)) as db, db:
@@ -956,10 +959,13 @@ while True:
                                (ready, basis, captured))
                 host.sqlite_backup(before, after)
                 with closing(sqlite3.connect(after)) as db, db:
-                    db.execute("PRAGMA user_version=74")
+                    db.execute(f"PRAGMA user_version={target}")
                     db.execute("UPDATE study_order_state SET revision=?,basis=?,captured_revision=?",
                                expected)
-                self.assertEqual(host.compare_database(before, after, 74)["retained_study_attempt"], 9)
+                    if schema < 84 <= target:
+                        db.execute("CREATE TABLE study_order_route_defer(day,card,availability,schedule)")
+                        db.execute("CREATE TABLE study_order_witness_progress(singleton,generation)")
+                self.assertEqual(host.compare_database(before, after, target)["retained_study_attempt"], 9)
 
         # Keep the exact compared migration and introduce one unexpected effect at a time.
         before = self.workspace / "order-0-before.sqlite3"
@@ -985,6 +991,22 @@ while True:
                     db.execute(change)
                 with self.assertRaisesRegex(ValueError, f"Retained rows differ in {table}"):
                     host.compare_database(before, broken, 74)
+
+        for change, reason in (
+            ("DROP TABLE study_order_route_defer", "study_order_route_defer is missing"),
+            ("INSERT INTO study_order_route_defer VALUES ('today','opening',1,1)",
+             "study_order_route_defer has rows before startup"),
+            ("DROP TABLE study_order_witness_progress", "study_order_witness_progress is missing"),
+            ("INSERT INTO study_order_witness_progress VALUES (1,9)",
+             "study_order_witness_progress has rows before startup"),
+        ):
+            with self.subTest(change=change):
+                broken.unlink(missing_ok=True)
+                host.sqlite_backup(self.workspace / "order-6-after.sqlite3", broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute(change)
+                with self.assertRaisesRegex(ValueError, reason):
+                    host.compare_database(self.workspace / "order-6-before.sqlite3", broken, 84)
 
     def test_opening_due_projection_survives_both_upgrade_paths_to_schema62(self):
         for predecessor, schema in ((60, 61), (60, 62), (61, 62)):

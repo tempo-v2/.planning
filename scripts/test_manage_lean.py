@@ -2618,7 +2618,7 @@ while True:
                 INSERT INTO game_payload_migration VALUES (1,0);
             """)
         entry = {"phase": "backup_verified", "backup": str(backup), "backup_sha256": host.sha256(backup),
-                 "candidate": self.candidate.commit, "upgraded_schema": 82, "predecessor": previous.commit,
+                 "candidate": self.candidate.commit, "upgraded_schema": 84, "predecessor": previous.commit,
                  "uploads": None, "retained": host.identity(backup), "predecessor_dataset": "retained"}
         host.write_json(installation.journal, entry)
         replace_file = os.replace
