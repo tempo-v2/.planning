@@ -1489,6 +1489,12 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
             verify_issued_repertoire_labels(db)
         if schema >= 61:
             verify_opening_due_projection(db)
+        if predecessor["schema"] < STUDY_ORDER_ROUTE_DEFER_SCHEMA <= schema:
+            require(db.execute("SELECT 1 FROM main.sqlite_schema WHERE type='table' "
+                               "AND name='study_order_route_defer'").fetchone() is not None,
+                    "Queue route deferral table is missing")
+            require(db.execute("SELECT 1 FROM main.study_order_route_defer LIMIT 1").fetchone() is None,
+                    "Queue route deferrals were created during migration")
         if recovery == "archive":
             source_keys = set(db.execute(
                 "SELECT game_id,ply,detector_version FROM predecessor.missed_captures WHERE fen IS NULL"
@@ -1906,7 +1912,7 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
                                 "Staged uploads differ after a failed migration")
                     verify_database_file(installation, database_file)
                     return database_file
-                incomplete = (chunked and upgraded_schema == GAME_PAYLOAD_SCHEMA
+                incomplete = (chunked and upgraded_schema in (GAME_PAYLOAD_SCHEMA, STUDY_ORDER_ROUTE_DEFER_SCHEMA)
                               and current["schema"] == GAME_PAYLOAD_INCOMPLETE_SCHEMA)
                 if incomplete:
                     with closing(read_db(database)) as db:

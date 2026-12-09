@@ -129,9 +129,9 @@ published identity in place. A fully exhausted, complete basis is required to
 certify an empty session or shorten retry spacing.
 
 Schema 84 fences the predecessor's disposable order and adds Queue-owned
-deferrals for an opening that fails hydration. The deferral addresses the
-Study day and exact availability and schedule versions. It changes neither
-eligibility in Learning nor any issued pass or accepted command receipt.
+deferrals for an opening that fails hydration. The deferral addresses the Study
+day, availability and schedule versions, and current authored revision. It
+leaves Learning, issued passes and accepted command receipts intact.
 
 Capture and computation have a 15-second budget and a 32 MiB capture limit.
 The preparation deadline is 60 seconds including staging and writer admission.

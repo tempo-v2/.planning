@@ -962,6 +962,8 @@ while True:
                     db.execute(f"PRAGMA user_version={target}")
                     db.execute("UPDATE study_order_state SET revision=?,basis=?,captured_revision=?",
                                expected)
+                    if schema < 84 <= target:
+                        db.execute("CREATE TABLE study_order_route_defer(day,card,availability,schedule)")
                 self.assertEqual(host.compare_database(before, after, target)["retained_study_attempt"], 9)
 
         # Keep the exact compared migration and introduce one unexpected effect at a time.
@@ -988,6 +990,19 @@ while True:
                     db.execute(change)
                 with self.assertRaisesRegex(ValueError, f"Retained rows differ in {table}"):
                     host.compare_database(before, broken, 74)
+
+        for change, reason in (
+            ("DROP TABLE study_order_route_defer", "deferral table is missing"),
+            ("INSERT INTO study_order_route_defer VALUES ('today','opening',1,1)",
+             "deferrals were created during migration"),
+        ):
+            with self.subTest(change=change):
+                broken.unlink(missing_ok=True)
+                host.sqlite_backup(self.workspace / "order-6-after.sqlite3", broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute(change)
+                with self.assertRaisesRegex(ValueError, reason):
+                    host.compare_database(self.workspace / "order-6-before.sqlite3", broken, 84)
 
     def test_opening_due_projection_survives_both_upgrade_paths_to_schema62(self):
         for predecessor, schema in ((60, 61), (60, 62), (61, 62)):
