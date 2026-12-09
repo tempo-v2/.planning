@@ -912,17 +912,20 @@ while True:
                 with self.assertRaisesRegex(ValueError, "Retained rows differ in active_opening_routes"):
                     host.compare_database(before, after, 77)
 
-    def test_schema74_fences_only_authored_prepared_order_tokens(self):
+    def test_study_order_migrations_fence_only_prepared_order_tokens(self):
         cases = (
-            (73, 1, 7, 8, (8, None, None)),
-            (73, 1, 6, None, (8, None, None)),
-            (72, 1, None, 6, (8, None, None)),
-            (73, 1, None, None, (7, None, None)),
-            (73, 0, 7, 8, (7, 7, 8)),
-            (74, 1, 7, 8, (7, 7, 8)),
+            (73, 74, 1, 7, 8, (8, None, None)),
+            (73, 74, 1, 6, None, (8, None, None)),
+            (72, 74, 1, None, 6, (8, None, None)),
+            (73, 74, 1, None, None, (7, None, None)),
+            (73, 74, 0, 7, 8, (7, 7, 8)),
+            (74, 74, 1, 7, 8, (7, 7, 8)),
+            (82, 84, 1, 7, 8, (8, None, None)),
+            (82, 84, 1, None, None, (7, None, None)),
+            (84, 84, 1, 7, 8, (7, 7, 8)),
         )
-        for index, (schema, ready, basis, captured, expected) in enumerate(cases):
-            with self.subTest(schema=schema, ready=ready, basis=basis, captured=captured):
+        for index, (schema, target, ready, basis, captured, expected) in enumerate(cases):
+            with self.subTest(schema=schema, target=target, ready=ready, basis=basis, captured=captured):
                 before = self.workspace / f"order-{index}-before.sqlite3"
                 after = self.workspace / f"order-{index}-after.sqlite3"
                 with closing(sqlite3.connect(before)) as db, db:
@@ -956,10 +959,10 @@ while True:
                                (ready, basis, captured))
                 host.sqlite_backup(before, after)
                 with closing(sqlite3.connect(after)) as db, db:
-                    db.execute("PRAGMA user_version=74")
+                    db.execute(f"PRAGMA user_version={target}")
                     db.execute("UPDATE study_order_state SET revision=?,basis=?,captured_revision=?",
                                expected)
-                self.assertEqual(host.compare_database(before, after, 74)["retained_study_attempt"], 9)
+                self.assertEqual(host.compare_database(before, after, target)["retained_study_attempt"], 9)
 
         # Keep the exact compared migration and introduce one unexpected effect at a time.
         before = self.workspace / "order-0-before.sqlite3"

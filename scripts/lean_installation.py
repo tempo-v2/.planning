@@ -45,6 +45,7 @@ GAME_PAYLOAD_SCHEMA = 82
 COVERAGE_APPLY_RECEIPT_SCHEMA = 82
 GAME_FORK_REVIEW_SCHEMA = 82
 GAME_PAYLOAD_INCOMPLETE_SCHEMA = 83
+STUDY_ORDER_ROUTE_DEFER_SCHEMA = 84
 GAME_PAYLOAD_CHUNK = 262144
 STUDY_37_RETIRED = frozenset("""
     approved_opening_edit opening_line_receipt opening_line_assessment opening_review_claim
@@ -1454,7 +1455,10 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                         "WHERE o.state IN ('preparing','pending','blocked') AND " + priority_epoch + "<0)")
                 changes = {**changes, **{column: f"({changes.get(column, f'o.{column}')}) + ({bump})"
                                         for column in ("priority", "openings")}}
-            if name == "study_order_state" and predecessor["schema"] < OPENING_WITNESS_FENCE_SCHEMA <= schema:
+            if name == "study_order_state" and any(
+                predecessor["schema"] < fence_schema <= schema
+                for fence_schema in (OPENING_WITNESS_FENCE_SCHEMA, STUDY_ORDER_ROUTE_DEFER_SCHEMA)
+            ):
                 basis = changes.get("basis", "o.basis")
                 captured = changes.get("captured_revision", "o.captured_revision")
                 revision = changes.get("revision", "o.revision")

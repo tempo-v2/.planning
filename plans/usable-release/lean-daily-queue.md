@@ -128,6 +128,11 @@ basis has not changed, an identical empty incomplete order leaves the
 published identity in place. A fully exhausted, complete basis is required to
 certify an empty session or shorten retry spacing.
 
+Schema 84 fences the predecessor's disposable order and adds Queue-owned
+deferrals for an opening that fails hydration. The deferral addresses the
+Study day and exact availability and schedule versions. It changes neither
+eligibility in Learning nor any issued pass or accepted command receipt.
+
 Capture and computation have a 15-second budget and a 32 MiB capture limit.
 The preparation deadline is 60 seconds including staging and writer admission.
 A single required preparation worker coalesces requests. Stage and retire rows
