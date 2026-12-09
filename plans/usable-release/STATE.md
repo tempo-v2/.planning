@@ -8,7 +8,7 @@ Readback verified all 35 sealed artifacts, the registered server and both worker
 
 ## Previous release on December 9, 2026
 
-Tempo [#272](https://github.com/tempo-v2/tempo/pull/272) is running as `0ffa832020edd1fdf434fe56faf53021b2faf4fe` on schema 84 with Core 0.2.11. The tested and reviewed tree is `ae648b62576edd353843625ff61dded1d44437d7`. The Study contract and managed verification are in [Planning #378](https://github.com/tempo-v2/.planning/pull/378). The stopped comparison preserved 746,393 rows across 151 predecessor tables. The backup is `20261209T085825.474064Z-before-managed-cutover/tempo.sqlite3` in the managed backups directory.
+Tempo [#272](https://github.com/tempo-v2/tempo/pull/272) ran as `0ffa832020edd1fdf434fe56faf53021b2faf4fe` on schema 84 with Core 0.2.11. The tested and reviewed tree is `ae648b62576edd353843625ff61dded1d44437d7`. The Study contract and managed verification are in [Planning #378](https://github.com/tempo-v2/.planning/pull/378). The stopped comparison preserved 746,393 rows across 151 predecessor tables. The backup is `20261209T085825.474064Z-before-managed-cutover/tempo.sqlite3` in the managed backups directory.
 
 Readback verified all 35 sealed artifact hashes, the registered server and both workers, the retained dataset and Study activity, and an eligible prepared successor. No live Study command was issued for verification.
 
