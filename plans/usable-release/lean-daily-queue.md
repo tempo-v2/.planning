@@ -86,6 +86,13 @@ it can proceed and the balance clears. Titles, ranking source and plan
 generation identity do not affect this decision when the ready totals
 are the same.
 
+This mix applies when regular preparation has a complete basis. While regular
+work is unavailable, ready reviews precede ready introductions and leave the
+saved mix balance intact. Differences in how Queue records deferred work cannot
+change partial-order priority. When a bounded preparation turn definitively
+defers unavailable opening targets, Queue promptly continues looking for ready
+regular work and keeps any already published valid offers usable in the meantime.
+
 Queue captures the lane heads, authoritative memberships, saved balance,
 selection counter and last kind, pending obligations, settings in force for the
 day, and the day and cutoff in one Store snapshot. It merges these into one
