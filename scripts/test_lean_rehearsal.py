@@ -964,6 +964,7 @@ while True:
                                expected)
                     if schema < 84 <= target:
                         db.execute("CREATE TABLE study_order_route_defer(day,card,availability,schedule)")
+                        db.execute("CREATE TABLE study_order_witness_progress(singleton,generation)")
                 self.assertEqual(host.compare_database(before, after, target)["retained_study_attempt"], 9)
 
         # Keep the exact compared migration and introduce one unexpected effect at a time.
@@ -992,9 +993,12 @@ while True:
                     host.compare_database(before, broken, 74)
 
         for change, reason in (
-            ("DROP TABLE study_order_route_defer", "deferral table is missing"),
+            ("DROP TABLE study_order_route_defer", "study_order_route_defer is missing"),
             ("INSERT INTO study_order_route_defer VALUES ('today','opening',1,1)",
-             "deferrals were created during migration"),
+             "study_order_route_defer has rows before startup"),
+            ("DROP TABLE study_order_witness_progress", "study_order_witness_progress is missing"),
+            ("INSERT INTO study_order_witness_progress VALUES (1,9)",
+             "study_order_witness_progress has rows before startup"),
         ):
             with self.subTest(change=change):
                 broken.unlink(missing_ok=True)

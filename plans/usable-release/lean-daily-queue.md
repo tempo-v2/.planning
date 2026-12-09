@@ -92,6 +92,7 @@ saved mix balance intact. Differences in how Queue records deferred work cannot
 change partial-order priority. When a bounded preparation turn definitively
 defers unavailable opening targets, Queue promptly continues looking for ready
 regular work and keeps any already published valid offers usable in the meantime.
+The same rule applies to ordinary publication, due replacement and rank refresh.
 
 Queue captures the lane heads, authoritative memberships, saved balance,
 selection counter and last kind, pending obligations, settings in force for the
