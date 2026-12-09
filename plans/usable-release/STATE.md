@@ -2,9 +2,9 @@
 
 ## Current recorded installation
 
-Tempo [#269](https://github.com/tempo-v2/tempo/pull/269) merged as `fd90bc417c3f32482535764e6f4570693e69ee0e` and is installed on schema 82 with Core 0.2.11. Its reviewed and tested tree is `f4b3734c967b0f51c5de89ce2f32ddd947b84577`; the paired contract is [Planning #376](https://github.com/tempo-v2/.planning/pull/376). All three native verification runners passed on the Mac. The sealed-package rehearsal and managed cutover preserved 741,889 predecessor rows across 151 tables and retained active Study attempt 3733. The stopped predecessor backup is `20261208T124926.717306Z-before-managed-cutover/tempo.sqlite3` in the managed backups directory.
+Tempo [#271](https://github.com/tempo-v2/tempo/pull/271) merged as `4ddd0c1175e18e845cd644c0d894c809441e56be` and is installed on schema 82 with Core 0.2.11. The reviewed and tested tree is `0089dc5951a2bf144a1bd3c2b389c6a8287d5bc9`. The UI build and all three local verification runners passed. The sealed-package rehearsal and stopped cutover verified the predecessor and retained Study attempt 3942. The stopped predecessor comparison preserved 746,457 rows across 151 tables. The backup is `20261209T074943.369789Z-before-managed-cutover/tempo.sqlite3` in the managed backups directory.
 
-On December 8, readback verified all 35 artifact hashes, the server and both workers from the installed release, and the same active attempt, position and play before and after cutover. The mounted Study view showed 20 new, 374 reviews, 19 captured puzzles and 656 game puzzles with Updating while preparation continued. The ordered disposable-data regression and retained-answer replay passed. No live card was graded for verification.
+Readback verified all 35 artifact hashes, health, the installed dataset and the registered server and both workers. The served UI contains the fixed Study board layout, inset coordinates and the Dark mode setting. Both installed entry documents applied the saved theme before CSS in the startup script check. Manual phone rendering remains to be checked.
 
 ## Historical observation from December 6, 2026
 
