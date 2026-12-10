@@ -89,7 +89,8 @@ execution capacity for three kinds of bounded read.
 Admission, dispatch, SQLite open and query, and response encoding all count
 toward the declared deadline. Reads use zero SQLite lock wait and their
 existing SQL, row, and byte budgets. Cancellation retains capacity until the
-physical work finishes. These read executors cannot accept commands or
+physical work finishes. Drill commands use primary capacity for disposable,
+in-memory session effects. Read executors never accept durable commands or
 dispatch engine, provider, queue, or analysis jobs. Work returning 503 has
 no durable effects. Interactive failures may include stage timings, sampled
 step counts, and the SQLite error code without query text or dataset content.
@@ -97,7 +98,11 @@ step counts, and the SQLite error code without query text or dataset content.
 The Gaps browser reads the saved repertoire by exact ID, practice color, and
 dataset independently of the cursor-paged picker. A transient failure keeps
 the confirmed options, current report, and Gaps draft while either read
-recovers. A stale address or dataset cannot authorize a new mutation.
+recovers. A saved variant belonging to the active dataset must be confirmed
+before scanning it. A transient variant-list failure cannot substitute the
+base repertoire. A confirmed absence or a selection from another dataset
+may show the base scan with a notice. Every report page validates both the
+report ID and dataset. A stale address or dataset cannot authorize a mutation.
 A visible primary query may retry one temporary 503 or delivery timeout.
 Superseded reads and retries are cancelled, and replies belong to the
 request's original dataset and view identity. Pending command journals
