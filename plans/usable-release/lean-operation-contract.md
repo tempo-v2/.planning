@@ -72,13 +72,42 @@ When crossing schema 52 from schema 50 or 51, remove only active opening Queue p
 from the current catalog in a repertoire and color with a saved replacement
 generation. Preserve every projection with outstanding pending or issued work.
 
-## Optional view failures
+## Bounded interactive reads
 
 Study counts, opening labels, opening playback settings, Games status and the
 repertoire picker return HTTP 503 with `view_unavailable` when their read
-projection fails. The shared reader handles capacity, deadlines and SQLite
-resource failures. A projection's internal error cannot override these five
-views' unavailable outcome. Study Answer owns the HTTP 409
+projection fails. This translation belongs to the serving boundary and
+does not change each read's owner. The HTTP composition supplies separate
+execution capacity according to the operation's role.
+
+| Read | Inputs and authority | Capacity and failure |
+| --- | --- | --- |
+| Current Study and app context | Study's issued activity and the Store's addressed dataset metadata. | Two physical workers and two waiting deliveries reserved for these reads. Each operation admits one running and one waiting delivery within 750 ms. |
+| Primary view reads | The existing addressed catalog, game, saved report, Settings, Drill, and Study summary facts. Catalog owns repertoire choices and the addressed name. The cursor, dataset, requested record, and saved preferences provide the existing authority. | Four physical workers, eight waiting deliveries across the class, and at most one running and one waiting delivery per read operation within 750 ms. Drill commands reserve their route before reading the body and retain their 250 ms command deadline. |
+| Optional projections | The visible panel's addressed saved evidence or receipt facts from its existing owner and version. | Two physical workers, immediate admission with no waiting queue, at most one running delivery per operation, and the existing operation-specific deadline. |
+| Command preparation and recovery | The command's exact dataset, addressed authoritative preparation facts, and accepted receipt or status. | Two separate physical workers with immediate admission and each operation's existing deadline. This capacity is independent of the optional display pool. Commit still uses the command's existing writer admission, checks, and receipts. |
+
+Admission, dispatch, SQLite open and query, and response encoding all count
+toward the declared deadline. Reads use zero SQLite lock wait and their
+existing SQL, row, and byte budgets. Cancellation retains capacity until the
+physical work finishes. Drill commands use primary capacity for disposable,
+in-memory session effects. Read executors never accept durable commands or
+dispatch engine, provider, queue, or analysis jobs. Work returning 503 has
+no durable effects. Interactive failures may include stage timings, sampled
+step counts, and the SQLite error code without query text or dataset content.
+
+The Gaps browser reads the saved repertoire by exact ID, practice color, and
+dataset independently of the cursor-paged picker. A transient failure keeps
+the confirmed options, current report, and Gaps draft while either read
+recovers. A saved variant belonging to the active dataset must be confirmed
+before scanning it. A transient variant-list failure cannot substitute the
+base repertoire. A confirmed absence or a selection from another dataset
+may show the base scan with a notice. Every report page validates both the
+report ID and dataset. A stale address or dataset cannot authorize a mutation.
+A visible primary query may retry one temporary 503 or delivery timeout.
+Superseded reads and retries are cancelled, and replies belong to the
+request's original dataset and view identity. Pending command journals
+continue to resolve against their original addresses. Study Answer owns the HTTP 409
 `wrong_assessment_surface` decision for an external assessment identity.
 
 ## Transient confirmations
@@ -103,7 +132,7 @@ keeps coverage figures and scan recovery in the report.
 | Operation | Owner and permitted facts | Independence, limits and lifetime |
 | --- | --- | --- |
 | Rename one repertoire | Openings owns the saved display name for an addressed repertoire and practice color. Accept the active dataset, exact request identity, expected name revision and a trimmed name of 1–160 characters. The first authored line seeds the name when a repertoire is created. | Accept at most one name update and one durable receipt in the same writer transaction. Exact replay returns the original accepted name and revision. A stale name revision, unavailable address or invalid input has zero effects. The 4 KiB command uses the shared writer's bounded admission. Schema 48 retains existing names and starts their name revisions at zero. Authored line identity, replies, freshness, Learning and Queue are independent. |
-| Browse an existing repertoire | Openings Library reads up to 50 indexed choices per page and up to 100 active saved lines for the selected repertoire and color, with a line-ID cursor. Selecting a saved line uses its canonical route for local replay. A page response cannot replace a newer observed name revision. | The read uses the existing optional-reader slot, 250 ms whole-operation deadline, two-million-step SQL limit and 2 MiB response limit. Page reads have no writes, engine, provider, Study or PGN parse. The retired unscoped route is absent. A parked draft keeps its moves, source and destination while another repertoire is browsed. Replay exposes no draft source actions. Normal save supplies the Catalog-resolved repertoire address for invalidation, including an explicitly New save that reuses a retained root. A late line-edit receipt only clears or refreshes the addressed replay or line list. |
+| Browse an existing repertoire | Openings Library reads up to 50 indexed choices per page and up to 100 active saved lines for the selected repertoire and color, with a line-ID cursor. Selecting a saved line uses its canonical route for local replay. A page response cannot replace a newer observed name revision. | The read uses primary view admission, a 750 ms whole-operation deadline, a two-million-step SQL limit and a 2 MiB response limit. Page reads have no writes, engine, provider, Study or PGN parse. The retired unscoped route is absent. A parked draft keeps its moves, source and destination while another repertoire is browsed. Replay exposes no draft source actions. Normal save supplies the Catalog-resolved repertoire address for invalidation, including an explicitly New save that reuses a retained root. A late line-edit receipt only clears or refreshes the addressed replay or line list. |
 | Recover rename delivery | The Library journals the exact command by dataset until a conclusive result. A confirmed receipt may trigger one separate addressed read of the current name. | Recovery keeps an unrelated rename form intact. The name refresh is disposable, visible only, and independent of accepted results. Unreadable rename or line-edit recovery preserves the journal bytes and fences only that command. Browsing and the other command remain available during a pending delivery. A known server acceptance is visible even if local journal cleanup fails. Successful rename confirmations use the shared transient notification. Games selectors read display names independently of acceptance. The rename applies the exact accepted name to the addressed current Study label within the same writer transaction. |
 
 In schema 48, the addressed route editor returns the already-prepared line's
@@ -258,7 +287,7 @@ installed artifacts. The schema-4 merge is the managed predecessor to schema 5.
 | Operation | Owner and permitted facts | Independence, limits and lifetime |
 | --- | --- | --- |
 | Pending repeat lookup | Queue reads its indexed pending obligations, saved spacing position and active card identities. | Lookup work does not grow with unrelated catalog data. Schema 37 uses Queue-owned pending work and leases; the predecessor repeat deck is retired. Every opening still enters the one contextual builder. |
-| Games status | The reader reports durable Games jobs without advancing them. | One physical slot, immediate admission, zero SQLite lock wait, a 250 ms deadline and a two-million-step budget. Failure or browser cancellation has no durable effect. The browser drops obsolete reads by identity or visibility. The predecessor Study context reader is retired in schema 37. |
+| Games status | The reader reports durable Games jobs without advancing them. | Primary view admission with one physical slot, one waiting delivery, zero SQLite lock wait, a 750 ms deadline and a two-million-step budget. Failure or browser cancellation has no durable effect. The browser drops obsolete reads by identity or visibility. The predecessor Study context reader is retired in schema 37. |
 | Games job turns | The runner owns rotation at one provider window, PGN record, scanned game, or publication batch. Store owns the indexed ready order and commits progress and requeue together. | Only ready order selects the next job. Restart retains jobs, checkpoints, and ordering. Archive acceptance, scanning and tactic publication remain separate. Provider inventory is frozen for the job after discovery, and the account checkpoint advances on job completion. |
 
 A full archive rescan captures the archive high-water mark on its first turn.
@@ -280,7 +309,7 @@ Learning and Study operation rules. The schema-5 merge is serving on the managed
 | Operation | Owner and permitted facts | Independence, limits and lifetime |
 | --- | --- | --- |
 | Games turns | Games runs one inventory, provider download, PGN record, scanned game, or publication turn under the same 60-second deadline. The writer uses two-second admission for recovery and claims. | A provider download retains the 32 MiB cap. A nonempty window is staged durably before record processing. Game acceptance or rejection is atomic with its byte offset and ready order. An unsupported game counts once at its physical boundary. The next claim records a failed turn atomically. Unclaimed work expires while a claimed write resolves its result. Restart and Retry reuse the retained file and checkpoint. |
-| Repertoire picker | Openings owns the existing repertoire and practice-color identity and the durable display name initialized from the first authored line. | The editor reads 50 choices per indexed page with a separate physical read slot, 250 ms deadline and two-million-step SQL limit. A selected choice survives refresh, and branching uses the saved opening's exact repertoire and practice color. Migration seeds the durable projection and an opening save applies its projection row in the same transaction. The projection write counts toward the online row limit. |
+| Repertoire picker | Openings owns the existing repertoire and practice-color identity and the durable display name initialized from the first authored line. | The editor reads 50 choices per indexed page with primary view admission, a 750 ms deadline and a two-million-step SQL limit. A selected choice survives refresh, and branching uses the saved opening's exact repertoire and practice color. Migration seeds the durable projection and an opening save applies its projection row in the same transaction. The projection write counts toward the online row limit. |
 
 The schema-5 implementation retained its physical worker until local
 filesystem calls returned, and its deadline only prevented subsequent work.
@@ -333,9 +362,9 @@ reader loads. Reads make no durable changes. Archive display text cannot
 influence identity, grading, selection, or durable jobs. The UI owns
 cancellation, invalidation, and the current page or selection.
 
-Each read family has one physical slot, immediate admission, zero SQLite
-lock wait, a 250 ms deadline through serialization, two million cumulative
-SQLite steps, and a 2 MiB JSON response limit. Schema 37 removes the optional
+Primary views use the bounded interactive-read admission above. Browsing uses
+zero SQLite lock wait, a 750 ms deadline through serialization, two million
+cumulative SQLite steps, and a 2 MiB JSON response limit. Schema 37 removes the optional
 Study context and opponent-move lookup readers.
 Busy, expired, and budget
 failures return the existing typed unavailable reply. A cancelled caller
@@ -635,7 +664,7 @@ after activation.
 
 | Operation and owner | Authoritative inputs | Effect and lifetime |
 | --- | --- | --- |
-| Browse archived games, Games and Store | The addressed game-ID cursor, the archive's current opaque basis and the saved replay projection. The existing dataset identity travels with replay rows. | Both browser surfaces serve up to 50 rows using the game-ID index. The reply supplies `x-tempo-archive-basis` from the same SQLite snapshot as the rows. For a first-page `known_basis` match, return 204 with that header and hydrate zero games. An absent basis preserves the existing 200 array reply. Both responses use `Cache-Control: no-store`. Use the existing one physical archive read slot, immediate admission, zero SQLite lock wait, 250 ms deadline, two-million-step limit and 2 MiB response limit. The archive page and addressed replay interpret only the saved route, learner color and fields needed by the replay projection. |
+| Browse archived games, Games and Store | The addressed game-ID cursor, the archive's current opaque basis and the saved replay projection. The existing dataset identity travels with replay rows. | Both browser surfaces serve up to 50 rows using the game-ID index. The reply supplies `x-tempo-archive-basis` from the same SQLite snapshot as the rows. For a first-page `known_basis` match, return 204 with that header and hydrate zero games. An absent basis preserves the existing 200 array reply. Both responses use `Cache-Control: no-store`. Use primary view admission with one physical archive read slot, one waiting delivery, zero SQLite lock wait, a 750 ms deadline, a two-million-step limit and a 2 MiB response limit. The archive page and addressed replay interpret only the saved route, learner color and fields needed by the replay projection. |
 | Advance the basis, Games and Store | Game insert, delete or an actual change to saved game ID, player names, learner color, route, source URL or played date. | Schema 55 creates one revision row without rewriting retained games. The archive write changes the basis in the same SQLite transaction. Exact duplicates and changes only to occurrence, outcome or job progress preserve the basis. Rollback preserves the prior basis. Read failures have zero writes and start no jobs. |
 | Refresh All games, Games browser | The first-page archive basis, its addressed pagination cursor, and whether All games is visible. | Refresh on entry and visible return, and every five seconds while visible. Share one pending read across refresh and pagination. An unchanged refresh or failed background read keeps the loaded rows and cursor. If an append comes from a different basis, discard that page and reload the first page. Hide, switching archive views and unmount cancel obsolete reads. Runner job status drives only status presentation. A malformed reply preserves the last valid status and leaves the archive usable. |
 
@@ -877,8 +906,9 @@ fresh identity. Leaving the page closes the last observed session after its
 pending delivery settles. A session whose response was lost can expire. A hidden or unmounted
 page owns no polling or autonomous repetitions.
 
-The Drill reader admits one operation with zero queue wait, a 250 ms
-deadline from HTTP body admission and the serving SQL work limit. Start and
+Drill reserves one route immediately before reading the body. Serve the
+reserved operation under primary view capacity with a 250 ms deadline from
+HTTP body admission and the serving SQL work limit. Start and
 filter accept up to 64 KiB per request. Other commands accept up to 1 KiB. An admitted reader retains its slot through physical
 completion. It checks cancellation and deadline before publishing cursor state.
 The service retains at most 32 sessions with 30 minutes of idle lifetime.
