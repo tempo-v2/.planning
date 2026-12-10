@@ -2,7 +2,13 @@
 
 ## Current recorded installation
 
-Tempo [#276](https://github.com/tempo-v2/tempo/pull/276) is running as `de6295b2b2d4a2e365e92c36cb01182796b62f96` on schema 84 with Core 0.2.11. The reviewed tree is `7b6a423aaed95576688b92c0b53968df381d0e5f`. [Planning #384](https://github.com/tempo-v2/.planning/pull/384) selected the rehearsed candidate. The stopped comparison preserved 753,640 rows across 153 predecessor tables. The backup is `20261210T131440.656344Z-before-managed-cutover/tempo.sqlite3` in the managed backups directory.
+Tempo [#275](https://github.com/tempo-v2/tempo/pull/275) is running as `fd235950760b68fb0631bc275f34cdd6c7945d0a` on schema 85 with Core 0.2.11. The reviewed tree is `62361ba67291857953676061097f2ae6748fd8b9`. [Planning candidate](https://github.com/tempo-v2/.planning/pull/386) selected the rehearsed package. The stopped comparison preserved 753,576 rows across 153 predecessor tables. The managed backup is `20261210T134029.741531Z-before-managed-cutover/tempo.sqlite3`.
+
+Readback verified all 35 artifact hashes, the registered server and both workers, the retained dataset and Study state. Automatic opening-miss recovery is enabled and the regular opening allowance is 20. Verification used read-only live probes.
+
+## Previous release on December 10, 2026 (Tempo #276)
+
+Tempo [#276](https://github.com/tempo-v2/tempo/pull/276) ran as `de6295b2b2d4a2e365e92c36cb01182796b62f96` on schema 84 with Core 0.2.11. The reviewed tree is `7b6a423aaed95576688b92c0b53968df381d0e5f`. [Planning #384](https://github.com/tempo-v2/.planning/pull/384) selected the rehearsed candidate. The stopped comparison preserved 753,640 rows across 153 predecessor tables. The backup is `20261210T131440.656344Z-before-managed-cutover/tempo.sqlite3` in the managed backups directory.
 
 Readback verified all 35 sealed artifacts, the registered server and both workers, the retained dataset, the served Study actions bundle, and Study attempt 4160. Verification used read-only requests. Physical phone acceptance is pending.
 
