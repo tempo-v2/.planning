@@ -78,13 +78,14 @@ Study counts, opening labels, opening playback settings, Games status and the
 repertoire picker return HTTP 503 with `view_unavailable` when their read
 projection fails. This translation belongs to the serving boundary and
 does not change each read's owner. The HTTP composition supplies separate
-execution capacity for three kinds of bounded read.
+execution capacity according to the operation's role.
 
 | Read | Inputs and authority | Capacity and failure |
 | --- | --- | --- |
 | Current Study and app context | Study's issued activity and the Store's addressed dataset metadata. | Two physical workers and two waiting deliveries reserved for these reads. Each operation admits one running and one waiting delivery within 750 ms. |
 | Primary view reads | The existing addressed catalog, game, saved report, Settings, Drill, and Study summary facts. Catalog owns repertoire choices and the addressed name. The cursor, dataset, requested record, and saved preferences provide the existing authority. | Four physical workers, eight waiting deliveries across the class, and at most one running and one waiting delivery per read operation within 750 ms. Drill commands reserve their route before reading the body and retain their 250 ms command deadline. |
 | Optional projections | The visible panel's addressed saved evidence or receipt facts from its existing owner and version. | Two physical workers, immediate admission with no waiting queue, at most one running delivery per operation, and the existing operation-specific deadline. |
+| Command preparation and recovery | The command's exact dataset, addressed authoritative preparation facts, and accepted receipt or status. | Two separate physical workers with immediate admission and each operation's existing deadline. This capacity is independent of the optional display pool. Commit still uses the command's existing writer admission, checks, and receipts. |
 
 Admission, dispatch, SQLite open and query, and response encoding all count
 toward the declared deadline. Reads use zero SQLite lock wait and their
