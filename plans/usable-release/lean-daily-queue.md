@@ -276,11 +276,13 @@ in order. Already-due parent reviews can take their usual assessment.
 Other introduced parents use normal contextual recall and daily coverage.
 
 Queue serves the oldest eligible Game goal before ordinary new selections,
-after any active exercise. A bounded background scan visits up to 12 addressed
-goals per turn under a 500 ms capture allowance and the shared 32 MiB limit.
-Catalog supplies the addressed canonical line and current replies. Queue
-publishes at most one Game offer with the existing prepared order. Holds and
-the selected Focus scope still apply. A paused new-opening intake defers
+after any active exercise. A bounded background scan examines up to 12
+eligible goal addresses and one separately addressed goal waiting after Leave.
+They share a 500 ms capture allowance and the 32 MiB order limit. Catalog
+supplies the addressed canonical line and current replies. The prepared window
+holds at most one ready Game offer and one yielded Game offer. The latter can
+follow a different actual selection in the same window. Holds and the selected
+Focus scope still apply. A paused new-opening intake defers
 unseen targets and parents. An unavailable route leaves independent work
 available. The summary sees the addressed published offer, including when
 the day's regular counts are zero. A card that also occupies an uncharged
