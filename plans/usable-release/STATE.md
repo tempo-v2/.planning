@@ -8,7 +8,7 @@ Study uses protected writer admission and an independent, bounded Game opening p
 
 ## Previous release on December 10, 2026 (Tempo #275)
 
-Tempo [#275](https://github.com/tempo-v2/tempo/pull/275) is running as `fd235950760b68fb0631bc275f34cdd6c7945d0a` on schema 85 with Core 0.2.11. The reviewed tree is `62361ba67291857953676061097f2ae6748fd8b9`. [Planning candidate](https://github.com/tempo-v2/.planning/pull/386) selected the rehearsed package. The stopped comparison preserved 753,576 rows across 153 predecessor tables. The managed backup is `20261210T134029.741531Z-before-managed-cutover/tempo.sqlite3`.
+Tempo [#275](https://github.com/tempo-v2/tempo/pull/275) ran as `fd235950760b68fb0631bc275f34cdd6c7945d0a` on schema 85 with Core 0.2.11. The reviewed tree is `62361ba67291857953676061097f2ae6748fd8b9`. [Planning candidate](https://github.com/tempo-v2/.planning/pull/386) selected the rehearsed package. The stopped comparison preserved 753,576 rows across 153 predecessor tables. The managed backup is `20261210T134029.741531Z-before-managed-cutover/tempo.sqlite3`.
 
 Readback verified all 35 artifact hashes, the registered server and both workers, the retained dataset and Study state. Automatic opening-miss recovery is enabled and the regular opening allowance is 20. Verification used read-only live probes.
 
