@@ -268,13 +268,31 @@ remaining goals. Authoring, priority, and ranking keep their existing owners.
 
 ### Archived book recovery
 
-A uniquely identified first departure can use the normal external opening-miss
-acceptance. Known targets use ordinary Again. Unseen targets and required
-parents use normal queued introductions. The archive worker cannot choose
-another card when that exact target or its Learning basis becomes stale.
-Partial backfill progress is durable. Accepted outcomes share the Learning
-and queue transaction with the corresponding receipt. Settings owns the
-forward opt-in. Merely importing a game remains independent of the result.
+A newly archived game with a uniquely identified first learner departure
+creates same-day opening work. Apply FSRS Again once for an introduced target.
+An unseen target and any unseen authored parents receive ordinary Teach outside
+the daily introduction allowance. Serve the parent moves along the exact route
+in order. Already-due parent reviews can take their usual assessment.
+Other introduced parents use normal contextual recall and daily coverage.
+
+Queue serves the oldest eligible Game goal before ordinary new selections,
+after any active exercise. A bounded background scan visits up to 12 addressed
+goals per turn under a 500 ms capture allowance and the shared 32 MiB limit.
+Catalog supplies the addressed canonical line and current replies. Queue
+publishes at most one Game offer with the existing prepared order. Holds and
+the selected Focus scope still apply. A paused new-opening intake defers
+unseen targets and parents. An unavailable route leaves independent work
+available. The summary sees the addressed published offer, including when
+the day's regular counts are zero.
+
+An issued Game lease pins its goal generation. A later Game miss may advance
+that generation while the earlier lease is open. Completion of the older
+lease leaves the later one available. The quota exemption survives restart
+and midnight, while a regular slot charged before Game priority remains
+charged. Schema 85 preserves prior accepts, exact receipts, published
+order and issued work. Forward previews awaiting acceptance use the current
+book witness. Explicit historical backfill and manual misses keep their
+existing allowance and retry rules.
 
 ## Opening exercise delivery
 
