@@ -292,7 +292,10 @@ lease leaves the later one available. The quota exemption survives restart
 and midnight, while a regular slot charged before Game priority remains
 charged. Urgent issuance leaves any existing ordinary repeat and its spacing
 intact. A newly created repeat inherits the Focus request from its issued
-lease. Schema 85 preserves prior accepts, exact receipts, published
+lease. Leaving an unfinished Game lease follows the existing one-selection
+yield and keeps the Game obligation. When a new Game head supersedes an
+unissued ordinary member, the current attempt can finish and the next
+selection uses the new prepared head. Schema 85 preserves prior accepts, exact receipts, published
 order and issued work. Forward previews awaiting acceptance use the current
 book witness. Explicit historical backfill and manual misses keep their
 existing allowance and retry rules.
