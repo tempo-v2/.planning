@@ -283,13 +283,16 @@ publishes at most one Game offer with the existing prepared order. Holds and
 the selected Focus scope still apply. A paused new-opening intake defers
 unseen targets and parents. An unavailable route leaves independent work
 available. The summary sees the addressed published offer, including when
-the day's regular counts are zero.
+the day's regular counts are zero. A card that also occupies an uncharged
+regular slot appears once in the summary.
 
 An issued Game lease pins its goal generation. A later Game miss may advance
 that generation while the earlier lease is open. Completion of the older
 lease leaves the later one available. The quota exemption survives restart
 and midnight, while a regular slot charged before Game priority remains
-charged. Schema 85 preserves prior accepts, exact receipts, published
+charged. Urgent issuance leaves any existing ordinary repeat and its spacing
+intact. A newly created repeat inherits the Focus request from its issued
+lease. Schema 85 preserves prior accepts, exact receipts, published
 order and issued work. Forward previews awaiting acceptance use the current
 book witness. Explicit historical backfill and manual misses keep their
 existing allowance and retry rules.
