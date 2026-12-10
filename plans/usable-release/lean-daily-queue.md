@@ -282,7 +282,12 @@ turn, including writer admission. Its reads use at most 1 MiB, the addressed
 canonical line and current published replies. It uses one physical turn at a
 time and the shared idle-only projection admission. A short write revalidates
 the current day and Queue order generation and publishes at most one
-additional opening entry into that same order. Before this publication,
+additional opening entry into that same order. A captured turn with neither
+an offer nor a changed scan checkpoint submits no writer request. A
+completed pass with no offer waits 60 seconds before another capture.
+Partial scans and ready work keep their bounded short turns. Busy admission
+defers disposable publication while the durable Game goal remains pending.
+Before this publication,
 ordinary opening and tactic work proceeds. A missed opportunity can be
 retried on the following day. A stale or unhydratable optional entry is
 removed by address. Issuance continues with the unchanged ordinary head.
