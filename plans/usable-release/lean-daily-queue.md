@@ -291,7 +291,11 @@ Holds, the selected Focus scope and the pause on new opening moves still
 apply. A yielded goal follows another actual selection, except that a
 complete ordinary order with no work may offer it. The summary counts a
 published game-derived opening once even if it also occupies an uncharged
-regular slot.
+regular slot. Issuing a Game opening advances the actual selection counter
+and leaves kind alternation and the ordinary cursor in place. If a pending
+threshold can move within the remaining prepared window, Queue fences that
+affected order at issuance and requests a rebuild. Otherwise the ready
+ordinary window stays current.
 
 An issued Game lease pins its goal generation. A later Game miss may advance
 that generation while the earlier lease is open. Completion of the older
