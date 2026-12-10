@@ -268,13 +268,40 @@ remaining goals. Authoring, priority, and ranking keep their existing owners.
 
 ### Archived book recovery
 
-A uniquely identified first departure can use the normal external opening-miss
-acceptance. Known targets use ordinary Again. Unseen targets and required
-parents use normal queued introductions. The archive worker cannot choose
-another card when that exact target or its Learning basis becomes stale.
-Partial backfill progress is durable. Accepted outcomes share the Learning
-and queue transaction with the corresponding receipt. Settings owns the
-forward opt-in. Merely importing a game remains independent of the result.
+A newly archived game with a uniquely identified first learner departure
+creates same-day opening work. Apply FSRS Again once for an introduced target.
+An unseen target and any unseen authored parents receive ordinary Teach outside
+the daily introduction allowance. Serve the parent moves along the exact route
+in order. Already-due parent reviews can take their usual assessment.
+Other introduced parents use normal contextual recall and daily coverage.
+
+Queue serves the oldest eligible Game goal before ordinary new selections,
+after any active exercise. A bounded background scan examines up to 12
+eligible goal addresses and one separately addressed goal waiting after Leave.
+They share a 500 ms capture allowance and the 32 MiB order limit. Catalog
+supplies the addressed canonical line and current replies. The prepared window
+holds at most one ready Game offer and one yielded Game offer. The latter can
+follow a different actual selection in the same window. Holds and the selected
+Focus scope still apply. An unfinished scan defers ordinary opening selection
+and leaves prepared tactics available. A paused new-opening intake defers
+unseen targets and parents. An unavailable route leaves independent work
+available. The summary sees the addressed published offer, including when
+the day's regular counts are zero. A card that also occupies an uncharged
+regular slot appears once in the summary.
+
+An issued Game lease pins its goal generation. A later Game miss may advance
+that generation while the earlier lease is open. Completion of the older
+lease leaves the later one available. The quota exemption survives restart
+and midnight, while a regular slot charged before Game priority remains
+charged. Urgent issuance leaves any existing ordinary repeat and its spacing
+intact. A newly created repeat inherits the Focus request from its issued
+lease. Leaving an unfinished Game lease follows the existing one-selection
+yield and keeps the Game obligation. When a new Game head supersedes an
+unissued ordinary member, the current attempt can finish and the next
+selection uses the new prepared head. Schema 85 preserves prior accepts, exact receipts, published
+order and issued work. Forward previews awaiting acceptance use the current
+book witness. Explicit historical backfill and manual misses keep their
+existing allowance and retry rules.
 
 ## Opening exercise delivery
 
