@@ -42,6 +42,7 @@ OPENING_MISS_AUTHORITY_SCHEMA = 79
 GAME_UPLOAD_RECEIPT_SCHEMA = 80
 OPENING_WITNESS_FENCE_SCHEMA = 81
 GAME_PAYLOAD_SCHEMA = 82
+RESPONSIVE_STUDY_ORDER_SCHEMA = 86
 COVERAGE_APPLY_RECEIPT_SCHEMA = 82
 GAME_FORK_REVIEW_SCHEMA = 82
 GAME_PAYLOAD_INCOMPLETE_SCHEMA = 83
@@ -1342,6 +1343,13 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                 continue
             new = f"SELECT {columns} FROM main.{table}"
             retained = old
+            if (name == "study_order_game_scan"
+                    and predecessor["schema"] < RESPONSIVE_STUDY_ORDER_SCHEMA <= schema):
+                # This cursor belonged to the replaced planner. Accepted goals,
+                # their leases and their receipts are compared independently.
+                scan_fields = ", ".join(field for field in quoted if field != '"revision"')
+                retained = f"SELECT {scan_fields} FROM predecessor.{table} WHERE 0"
+                new = f"SELECT {scan_fields} FROM main.{table}"
             if authority_upgrade and name == "opening_priority":
                 epoch_columns = ["reply_epoch" if column == "availability" else quoted_column
                                  for column, quoted_column in zip(column_names, quoted)]
@@ -1469,6 +1477,9 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                     "captured_revision": f"CASE WHEN {fence} THEN NULL ELSE ({captured}) END",
                     "revision": f"({revision}) + CASE WHEN {fence} THEN 1 ELSE 0 END",
                 }
+            if (name == "study_order_state"
+                    and predecessor["schema"] < RESPONSIVE_STUDY_ORDER_SCHEMA <= schema):
+                changes = {**changes, "basis": "NULL"}
             if payload_upgrade and name == "jobs":
                 changes = {**changes, "upload_file": "NULL", "payload": "NULL"}
             if changes:

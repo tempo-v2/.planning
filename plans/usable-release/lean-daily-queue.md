@@ -275,19 +275,27 @@ the daily introduction allowance. Serve the parent moves along the exact route
 in order. Already-due parent reviews can take their usual assessment.
 Other introduced parents use normal contextual recall and daily coverage.
 
-Queue serves the oldest eligible Game goal before ordinary new selections,
-after any active exercise. A bounded background scan examines up to 12
-eligible goal addresses and one separately addressed goal waiting after Leave.
-They share a 500 ms capture allowance and the 32 MiB order limit. Catalog
-supplies the addressed canonical line and current replies. The prepared window
-holds at most one ready Game offer and one yielded Game offer. The latter can
-follow a different actual selection in the same window. Holds and the selected
-Focus scope still apply. An unfinished scan defers ordinary opening selection
-and leaves prepared tactics available. A paused new-opening intake defers
-unseen targets and parents. An unavailable route leaves independent work
-available. The summary sees the addressed published offer, including when
-the day's regular counts are zero. A card that also occupies an uncharged
-regular slot appears once in the summary.
+After any active exercise, Queue may offer the oldest eligible verified Game
+goal that has a published offer. A separate, best-effort Queue worker
+captures up to 12 indexed goal addresses and one yielded address in a 500 ms
+turn, including writer admission. Its reads use at most 1 MiB, the addressed
+canonical line and current published replies. It uses one physical turn at a
+time and the shared idle-only projection admission. A short write revalidates
+the current day and Queue order generation and publishes at most one
+additional opening entry into that same order. Before this publication,
+ordinary opening and tactic work proceeds. A missed opportunity can be
+retried on the following day. A stale or unhydratable optional entry is
+removed by address. Issuance continues with the unchanged ordinary head.
+
+Holds, the selected Focus scope and the pause on new opening moves still
+apply. A yielded goal follows another actual selection, except that a
+complete ordinary order with no work may offer it. The summary counts a
+published game-derived opening once even if it also occupies an uncharged
+regular slot. Issuing a Game opening advances the actual selection counter
+and leaves kind alternation and the ordinary cursor in place. If a pending
+threshold can move within the remaining prepared window, Queue fences that
+affected order at issuance and requests a rebuild. Otherwise the ready
+ordinary window stays current.
 
 An issued Game lease pins its goal generation. A later Game miss may advance
 that generation while the earlier lease is open. Completion of the older
@@ -296,10 +304,10 @@ and midnight, while a regular slot charged before Game priority remains
 charged. Urgent issuance leaves any existing ordinary repeat and its spacing
 intact. A newly created repeat inherits the Focus request from its issued
 lease. Leaving an unfinished Game lease follows the existing one-selection
-yield and keeps the Game obligation. When a new Game head supersedes an
-unissued ordinary member, the current attempt can finish and the next
-selection uses the new prepared head. Schema 85 preserves prior accepts, exact receipts, published
-order and issued work. Forward previews awaiting acceptance use the current
+yield and keeps the Game obligation. A published Game offer can supersede an unissued
+ordinary continuation after the current attempt finishes. Schema 85 preserves prior accepts, exact receipts, published
+order and issued work. Schema 86 rebuilds the order and scan position while
+preserving all goal and issued identities. Forward previews awaiting acceptance use the current
 book witness. Explicit historical backfill and manual misses keep their
 existing allowance and retry rules.
 
