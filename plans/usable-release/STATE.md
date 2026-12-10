@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo [#276](https://github.com/tempo-v2/tempo/pull/276) is running as `de6295b2b2d4a2e365e92c36cb01182796b62f96` on schema 84 with Core 0.2.11. The reviewed tree is `7b6a423aaed95576688b92c0b53968df381d0e5f`. [Planning #384](https://github.com/tempo-v2/.planning/pull/384) selected the rehearsed candidate. The stopped comparison preserved 753,640 rows across 153 predecessor tables. The backup is `20261210T131440.656344Z-before-managed-cutover/tempo.sqlite3` in the managed backups directory.
+
+Readback verified all 35 sealed artifacts, the registered server and both workers, the retained dataset, the served Study actions bundle, and Study attempt 4160. Verification used read-only requests. Physical phone acceptance is pending.
+
+## Previous release on December 9, 2026 (Tempo #274)
+
 Tempo [#274](https://github.com/tempo-v2/tempo/pull/274) is running as `2ec0c538fca82c4a3832ab2972b62ef7d41bc7cc` on schema 84 with Core 0.2.11. The reviewed tree is `403730840f0ab75c43884e0e97e8bae6bdc0d951`. [Planning #381](https://github.com/tempo-v2/.planning/pull/381) selected the rehearsed candidate. The stopped comparison preserved 749,974 rows across 153 predecessor tables. The backup is `20261209T123616.500190Z-before-managed-cutover/tempo.sqlite3` in the managed backups directory.
 
 Readback verified all 35 sealed artifacts, the registered server and both workers, the retained dataset and the active opening prompt. No live Study command was issued for verification.
