@@ -2,7 +2,15 @@
 
 ## Current recorded installation
 
-Tempo [#282](https://github.com/tempo-v2/tempo/pull/282) is running as `d528f9cca76bb6dbd85883239cb498a9899f2c39` on schema 86 with Core 0.2.11. The independently reviewed tree is `afec00df7c70cf0d454a322a135f49e7e43057b2`. [Planning selection](https://github.com/tempo-v2/.planning/pull/399) authorized the sealed package.
+Tempo [#286](https://github.com/tempo-v2/tempo/pull/286) is running as `e309ea4e9be61e7d8b1775203270001cf0567639` on schema 86 with Core 0.2.11. The independently reviewed tree is `df085de6678c25f4811756bb2277c414a0ee96af`. [Planning selection](https://github.com/tempo-v2/.planning/pull/401) authorized the sealed package.
+
+Ten review and data views now render through the shared table, including Move Analysis, Opening Patterns, Marked Cards and authoring previews. This build also includes the intervening Coverage disclosure changes from [Tempo #284](https://github.com/tempo-v2/tempo/pull/284).
+
+The managed cutover preserved 906,540 rows across 155 predecessor tables and verified 35 sealed artifacts. The stopped backup is `20261211T152456.466350Z-before-managed-cutover/tempo.sqlite3`. Read-only checks verified the registered server and workers, the retained dataset and Study activity, the served UI bundle, and the Marked Cards list.
+
+## Previous release (Tempo #282)
+
+Tempo [#282](https://github.com/tempo-v2/tempo/pull/282) ran as `d528f9cca76bb6dbd85883239cb498a9899f2c39` on schema 86 with Core 0.2.11. The independently reviewed tree is `afec00df7c70cf0d454a322a135f49e7e43057b2`. [Planning selection](https://github.com/tempo-v2/.planning/pull/399) authorized the sealed package.
 
 Openings Browse can replace all continuations of a saved reply after one affected-line preview. The shared analysis tools show candidate moves, provide a handoff to Gaps, and export the board to Lichess. The disposable Delayed Alapin trial replaced both Nc3 continuations while preserving the unrelated d6 branch.
 
