@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo [#281](https://github.com/tempo-v2/tempo/pull/281) is running as `79ee8ce0ce899188df445fdfbbfca7cb7ad25f3f` on schema 86 with Core 0.2.11. The independently reviewed tree is `4bc02f0bdfb2a495adcb921b7837e6f06b780359`. [Planning selection](https://github.com/tempo-v2/.planning/pull/397) authorized the sealed package.
+
+The release removes the completed Capture repair commands, pre-Lean openings import and standalone repertoire similarity commands. The read-only audit retains the stored repair evidence. [Chess #38](https://github.com/tempo-v2/tempo-chess/pull/38) retired the predecessor detector separately. [Planning #396](https://github.com/tempo-v2/.planning/pull/396) retired the historical Make targets and managed repair wrapper.
+
+The managed cutover preserved 902,779 rows across 155 predecessor tables and verified 35 sealed artifacts. The stopped backup is `20261211T101021.342909Z-before-managed-cutover/tempo.sqlite3`. Read-only queries verified health, dataset and Study. The installed binary rejects the retired command names.
+
+## Previous release (Tempo #280)
+
 Tempo [#280](https://github.com/tempo-v2/tempo/pull/280) is running as `c8445e30ea93f6f04b31f5aa231b3c542f88602a` on schema 86 with Core 0.2.11. The independently reviewed tree is `69113f6c2c72e8aa4de7ab833c3bb1ad2e6ef53a`. The [Planning selection](https://github.com/tempo-v2/.planning/pull/394) authorized the sealed package. The managed backup is `20261211T020005.124093Z-before-managed-cutover/tempo.sqlite3`.
 
 Opening Study keeps the board, counts and repertoire name, with commands in Study actions. The shared board clock preserves an active glide across a fast receipt, and opening completion proceeds after settlement. Cutover verified 35 artifacts and 788,313 retained rows across 155 tables. The stopped comparison retained Study attempt 4265. Read-only checks verified the serving bundle, health, dataset, Study and saved pacing. Behavioral checks used disposable data.
