@@ -2,7 +2,15 @@
 
 ## Current recorded installation
 
-Tempo [#281](https://github.com/tempo-v2/tempo/pull/281) is running as `79ee8ce0ce899188df445fdfbbfca7cb7ad25f3f` on schema 86 with Core 0.2.11. The independently reviewed tree is `4bc02f0bdfb2a495adcb921b7837e6f06b780359`. [Planning selection](https://github.com/tempo-v2/.planning/pull/397) authorized the sealed package.
+Tempo [#282](https://github.com/tempo-v2/tempo/pull/282) is running as `d528f9cca76bb6dbd85883239cb498a9899f2c39` on schema 86 with Core 0.2.11. The independently reviewed tree is `afec00df7c70cf0d454a322a135f49e7e43057b2`. [Planning selection](https://github.com/tempo-v2/.planning/pull/399) authorized the sealed package.
+
+Openings Browse can replace all continuations of a saved reply after one affected-line preview. The shared analysis tools show candidate moves, provide a handoff to Gaps, and export the board to Lichess. The disposable Delayed Alapin trial replaced both Nc3 continuations while preserving the unrelated d6 branch.
+
+The managed cutover preserved 904,714 rows across 155 predecessor tables and verified 35 sealed artifacts. The stopped backup is `20261211T131749.350459Z-before-managed-cutover/tempo.sqlite3`. Read-only queries verified health, the registered workers, dataset, retained Study activity, and the scoped White Sicilian Browse query.
+
+## Previous release (Tempo #281)
+
+Tempo [#281](https://github.com/tempo-v2/tempo/pull/281) ran as `79ee8ce0ce899188df445fdfbbfca7cb7ad25f3f` on schema 86 with Core 0.2.11. The independently reviewed tree is `4bc02f0bdfb2a495adcb921b7837e6f06b780359`. [Planning selection](https://github.com/tempo-v2/.planning/pull/397) authorized the sealed package.
 
 The release removes the completed Capture repair commands, pre-Lean openings import and standalone repertoire similarity commands. The read-only audit retains the stored repair evidence. [Chess #38](https://github.com/tempo-v2/tempo-chess/pull/38) retired the predecessor detector separately. [Planning #396](https://github.com/tempo-v2/.planning/pull/396) retired the historical Make targets and managed repair wrapper.
 
