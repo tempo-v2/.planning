@@ -580,6 +580,9 @@ identity to 64 bytes, FEN to 256 bytes, and route and answers to 16 KiB each.
 Store publication reads for the audit limit the puzzle key and version to 1 KiB
 each, FEN to 256 bytes, and encoded moves to `10 * MAX_PLIES + 2` bytes. Each
 persisted repair mapping identity is limited to 64 bytes and each receipt to 64 KiB.
+Unreadable UTF-8 affects only its own row, and each row's provenance read allows
+up to four report entries plus one overflow marker, with a 64-byte limit per
+BLAKE3 decision identity and a 1 MiB limit per JSON payload.
 
 Completed incident repairs remain in the retained dataset. Their execution tools
 are archived at `archive/2026-12-11-before-detector-cleanup`.
