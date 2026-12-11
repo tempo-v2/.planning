@@ -2,7 +2,15 @@
 
 ## Current recorded installation
 
-Tempo [#288](https://github.com/tempo-v2/tempo/pull/288) is running as `d7a86540ca28268cea4c6a1917bea9e58449fab6` on schema 87 with Core 0.2.11. The independently reviewed tree is `81270ffe694745bffd299b234ff04b537df9a324`. [Planning selection](https://github.com/tempo-v2/.planning/pull/407) authorized the sealed package.
+Tempo [#289](https://github.com/tempo-v2/tempo/pull/289) is running as `43eba4adde244cf4ba85f98e411ac657c39e9f2e` on schema 88 with Core 0.2.11. The independently reviewed tree is `c87498d714c52e6bbbaea2211eff8fba7a1d93de`. [Planning selection](https://github.com/tempo-v2/.planning/pull/409) authorized the sealed package.
+
+Openings Gaps shows combined coverage for both sides, ranks gaps using Maia and recent games, and offers reversible outside-repertoire marks. Optional nightly preparation follows the published Study order.
+
+The managed cutover preserved 916,595 rows across 159 predecessor tables and verified 35 sealed artifacts. The stopped backup is `20261211T213612.843970Z-before-managed-cutover/tempo.sqlite3`. Read-only checks verified the registered server and workers, the retained dataset and Study activity, and the installed Gaps and outside-repertoire read endpoints. Nightly preparation published 1,782 ranked positions on the retained dataset.
+
+## Previous release (Tempo #288)
+
+Tempo [#288](https://github.com/tempo-v2/tempo/pull/288) ran as `d7a86540ca28268cea4c6a1917bea9e58449fab6` on schema 87 with Core 0.2.11. The independently reviewed tree is `81270ffe694745bffd299b234ff04b537df9a324`. [Planning selection](https://github.com/tempo-v2/.planning/pull/407) authorized the sealed package.
 
 Wider desktop layouts are available in Openings Browse, Games, Opening Patterns, Gaps and Review similar positions.
 
