@@ -2,7 +2,15 @@
 
 ## Current recorded installation
 
-Tempo [#287](https://github.com/tempo-v2/tempo/pull/287) is running as `6a3511d7adc97a747f75aa900af3d413bbc7072e` on schema 87 with Core 0.2.11. The independently reviewed tree is `f87955fcf24646485c5603b97834bebb3a294859`. [Planning selection](https://github.com/tempo-v2/.planning/pull/405) authorized the sealed package.
+Tempo [#288](https://github.com/tempo-v2/tempo/pull/288) is running as `d7a86540ca28268cea4c6a1917bea9e58449fab6` on schema 87 with Core 0.2.11. The independently reviewed tree is `81270ffe694745bffd299b234ff04b537df9a324`. [Planning selection](https://github.com/tempo-v2/.planning/pull/407) authorized the sealed package.
+
+Wider desktop layouts are available in Openings Browse, Games, Opening Patterns, Gaps and Review similar positions.
+
+The managed cutover preserved 915,053 rows across 159 predecessor tables and verified 35 sealed artifacts. The stopped backup is `20261211T172703.473752Z-before-managed-cutover/tempo.sqlite3`. Read-only checks verified the registered server and workers, the retained dataset and Study activity, and the served desktop layout stylesheet.
+
+## Previous release (Tempo #287)
+
+Tempo [#287](https://github.com/tempo-v2/tempo/pull/287) ran as `6a3511d7adc97a747f75aa900af3d413bbc7072e` on schema 87 with Core 0.2.11. The independently reviewed tree is `f87955fcf24646485c5603b97834bebb3a294859`. [Planning selection](https://github.com/tempo-v2/.planning/pull/405) authorized the sealed package.
 
 Save analysis line fills the editable line name with numbered SAN for existing repertoires. Custom names survive draft recovery, and pending saves retry the original request.
 
