@@ -2,7 +2,15 @@
 
 ## Current recorded installation
 
-Tempo [#286](https://github.com/tempo-v2/tempo/pull/286) is running as `e309ea4e9be61e7d8b1775203270001cf0567639` on schema 86 with Core 0.2.11. The independently reviewed tree is `df085de6678c25f4811756bb2277c414a0ee96af`. [Planning selection](https://github.com/tempo-v2/.planning/pull/401) authorized the sealed package.
+Tempo [#285](https://github.com/tempo-v2/tempo/pull/285) is running as `3e99f18736cec86b95490c6ebd0c071dfedef71a` on schema 87 with Core 0.2.11. The independently reviewed tree is `e60743b03ff645bcacaae4167e0911ef56b29466`. [Planning selection](https://github.com/tempo-v2/.planning/pull/403) authorized the sealed package.
+
+Openings Gaps combines Maia and recent archived games into one ranked list across active repertoires. An authorized gap opens on the shared analysis board; only the exact accepted reply advances to the next gap.
+
+The managed cutover preserved 906,563 rows across 155 predecessor tables and verified 35 sealed artifacts. The stopped backup is `20261211T154203.744188Z-before-managed-cutover/tempo.sqlite3`. Read-only queries verified health, the registered workers, dataset, retained Study activity, and the read-only Priority Gaps listing.
+
+## Previous release (Tempo #286)
+
+Tempo [#286](https://github.com/tempo-v2/tempo/pull/286) ran as `e309ea4e9be61e7d8b1775203270001cf0567639` on schema 86 with Core 0.2.11. The independently reviewed tree is `df085de6678c25f4811756bb2277c414a0ee96af`. [Planning selection](https://github.com/tempo-v2/.planning/pull/401) authorized the sealed package.
 
 Ten review and data views now render through the shared table, including Move Analysis, Opening Patterns, Marked Cards and authoring previews. This build also includes the intervening Coverage disclosure changes from [Tempo #284](https://github.com/tempo-v2/tempo/pull/284).
 
