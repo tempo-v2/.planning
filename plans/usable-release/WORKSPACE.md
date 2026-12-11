@@ -21,8 +21,8 @@ checkout with the UI and packaged Core inside it.
 
 From a workspace with published Planning at `.planning`, run
 `python3 -B .planning/scripts/manage_lean.py setup` once to install the root Make
-targets. In an assembled workspace, `make build-ui` and `make init-dev`
-still invoke the historical tools. Root `make start` owns the existing macOS
+targets. Rerun setup to replace an older generated include while keeping your
+custom targets. Root `make start` owns the existing macOS
 Lean registration. It reads the
 qualified candidate and installed receipt, then activates the exact staged
 candidate or restarts the verified installed release. Its authority is the
@@ -103,57 +103,12 @@ retained cannot supply its exact row counts. The receipt records the
 qualification revision and activation phase in that case. Live queue
 preparation can change projections after the recorded comparison.
 
-### Apply the confirmed Capture repairs
-
-After managed activation of the qualified schema-38 release, obtain the
-registered commit and database path from `installed.json` in the Tempo Lean
-state directory. Run its release binary with
-`repair-captured-puzzles DATABASE dry-run` and save the emitted JSON outside
-the repository. Review all four addressed identities, normalized content,
-retirement effects, and affected work in the manifest. Apply with the same
-published Planning checkout used for managed start.
-
-```sh
-python3 -B .planning/scripts/manage_lean.py repair-captured-puzzles /path/to/repair-manifest.json
-```
-
-The launcher verifies the registered release, uses the installation lock and
-stops the managed processes. It takes one verified stopped backup, seals the
-manifest beside it, calls the installed Catalog command and restarts the same
-release. The backup directory records the completion phase and exact apply
-reply. A failed apply may have committed earlier entries. The launcher keeps
-those effects and restarts the service. Use a fresh dry-run to determine the
-remaining work and retry after checking any changed precondition. After an
-interruption, retry the managed command with the exact manifest if all repair
-receipts were committed. The launcher verifies the healthy service or
-restarts the same registered release if any process remained stopped. This
-recovery uses the existing backup. If the repair is incomplete, use `make
-start` to restore the registered service and review a fresh dry-run. Keep the
-stopped backup as the recovery point.
+### Audit authored puzzles
 
 Use the installed release binary with `audit-authored-puzzles DATABASE [AFTER]`
-while the tactic companion is running. The audit is read-only. Keep separate
-counts for confirmed, verified, suspicious and unavailable evidence.
-
-### Apply the confirmed Capture mate reversal
-
-For the confirmed incident, the managed command supports installed schemas 53
-and 54. Check the current ledger and use the registered executable with `repair-captured-puzzles DATABASE dry-run-mate-reversal`
-to derive a fresh manifest for the one confirmed incident. Verify the scoped
-card, attempt and play, dataset and schema, corrected route and existing
-Learning and work effects against a disposable rehearsal. If the dry run
-reports completion, verify the retained receipt. Save an outstanding manifest
-outside the repository and use the managed command.
-
-```sh
-python3 -B .planning/scripts/manage_lean.py repair-capture-mate-reversal /path/to/repair-manifest.json
-```
-
-The same managed backup and restart path verifies the current manifest
-before stopping the services, seals it beside the stopped backup, and
-applies it through the installed Catalog command. The dry run and native
-transaction check the exact incident and its preconditions. Replay verifies
-the existing receipt and the registered service.
+while the tactic companion is running. The read-only audit can verify completed
+Capture repairs from their stored receipts. The earlier repair commands and
+runbook are preserved at the `archive/2026-12-11-before-detector-cleanup` tag.
 
 ### Development
 

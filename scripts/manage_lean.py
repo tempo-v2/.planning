@@ -87,14 +87,15 @@ def setup(workspace):
     lines = original.splitlines()
     require(not re.search(br"(?m)^\s*(start|start-dev)\s*:", original),
             "The workspace has custom start targets. Resolve those targets before setup")
-    installed_includes = lines.count(INCLUDE) + lines.count(MIGRATED_INCLUDE)
-    if installed_includes == 1 and LEGACY_INCLUDE not in lines:
+    known_includes = (INCLUDE, LEGACY_INCLUDE, MIGRATED_INCLUDE)
+    includes = [line for line in lines if line in known_includes]
+    require(len(includes) <= 1, "Resolve conflicting root Makefile includes before setup")
+    if includes == [INCLUDE]:
         return
-    require(lines.count(LEGACY_INCLUDE) <= 1 and not installed_includes,
-            "Resolve conflicting root Makefile includes before setup")
-    if LEGACY_INCLUDE in lines:
-        updated = b"".join(MIGRATED_INCLUDE + line[len(LEGACY_INCLUDE):]
-                           if line.rstrip(b"\r\n") == LEGACY_INCLUDE else line
+    if includes:
+        old_include = includes[0]
+        updated = b"".join(INCLUDE + line[len(old_include):]
+                           if line.rstrip(b"\r\n") == old_include else line
                            for line in original.splitlines(keepends=True))
     else:
         separator = b"\n" if original and not original.endswith(b"\n") else b""
@@ -861,142 +862,6 @@ def start(installation):
     print(f"Restarted verified Tempo Lean {installed.commit} on schema {installed.schema}")
 
 
-def repair_captured_puzzles(installation, manifest, *, mate_reversal=False):
-    """Apply an explicitly selected repair using the registered writer and a stopped backup."""
-    require(not any(os.environ.get(key) for key in ("TEMPO_DB", "TEMPO_PORT", "TEMPO_SOURCE")),
-            "Managed Capture repair accepts only the registered database")
-    if installation.journal.exists():
-        phase = json.loads(installation.journal.read_bytes())["phase"]
-        require(phase in ("verified", "restored"),
-                f"An interrupted cutover requires recovery from {installation.journal}. "
-                "Use finalize-cutover to verify or resume the retained candidate")
-    with regular_file(manifest.parent.resolve(strict=True), manifest.name).open("rb") as file:
-        request = file.read(64 * 1024 + 1)
-    require(0 < len(request) <= 64 * 1024, "Capture repair manifest exceeds its byte limit or is empty")
-    selected = json.loads(request)
-    require(isinstance(selected, dict), "Expected a Capture repair manifest object")
-    publication = published_planning()
-    receipt_bytes = read_installed_receipt(installation)
-    receipt = json.loads(receipt_bytes)
-    installed, candidate = read_selection(installation, json.loads(publication[1]), receipt)
-    repair_schemas = (53, 54) if mate_reversal else (38, 39, 40, 41, 42, 43)
-    require(candidate is None and installed.schema in repair_schemas,
-            "Activate the qualified Capture repair release with make start first")
-    dry_run_mode = "dry-run-mate-reversal" if mate_reversal else "dry-run"
-    release = installation.release(installed.commit)
-    records = host.registrations(installation, release)
-    host.verify_registered_profile(records, receipt)
-    database = installation.database
-    database_file = host.registered_database_file(installation)
-    expected = host.identity(database)
-    require(expected["schema"] == installed.schema, "The database schema differs from its registered release")
-    binary = release / "bin/tempo"
-
-    def dry_run():
-        host.verify_database_file(installation, database_file)
-        current = json.loads(host.command(binary, "repair-captured-puzzles", database, dry_run_mode,
-                                          timeout=10).stdout)
-        require(isinstance(current, dict) and type(current.get("complete")) is bool,
-                "The installed Capture repair command did not return a valid dry-run status")
-        return current
-
-    current = dry_run()
-    require(type(selected.get("complete")) is bool, "Invalid Capture repair completion status")
-    if current["complete"]:
-        require({**selected, "complete": True} == current,
-                "Capture repair is already complete. Read the current dry-run receipts")
-    else:
-        require(selected == current, "Capture repair state changed. Review a fresh dry-run manifest")
-    require(published_planning() == publication and read_installed_receipt(installation) == receipt_bytes,
-            "Installation changed during repair preflight")
-    running = host.registrations_match_live(installation, records, release)
-    host.verify_runtime_locks(database, running)
-
-    def resume():
-        # Use the post-command identity. An interrupted delivery may have committed.
-        host.verify_runtime_locks(database, {})
-        host.verify_database_file(installation, database_file)
-        retained = host.identity(database)
-        require(all(retained[key] == expected[key] for key in ("dataset", "schema")),
-                "Repair changed the registered dataset or schema")
-        installed.verify(installation)
-        verify_boot_registrations(installation, records)
-        host.verify_database_file(installation, database_file)
-        host.boot(installation)
-        observed = host.readiness(installation, release, records, installed.hashes, retained,
-                                  private_browser_surface=installed.private_browser_surface)
-        host.verify_database_file(installation, database_file)
-        host.write_json(installation.receipt, live_receipt(receipt, installed, observed))
-
-    if current["complete"]:
-        if running.keys() == host.EXECUTABLES.keys():
-            host.readiness(installation, release, records, installed.hashes, expected,
-                           private_browser_surface=installed.private_browser_surface)
-            host.verify_database_file(installation, database_file)
-            print("Capture repair is complete. Verified the running managed service.")
-        else:
-            host.verify_database_file(installation, database_file)
-            host.stop(installation, records, release)
-            resume()
-            print("Capture repair is complete. Restarted and verified the managed service.")
-        return
-
-    backups = installation.state / "backups"
-    require(backups.resolve(strict=True) == backups and backups.is_dir(), "Managed backup directory is redirected")
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
-    directory = backups / (stamp + "-before-capture-repair")
-    directory.mkdir(mode=0o700)
-    host.sync_directory(backups)
-    backup = directory / database.name
-    sealed_manifest = directory / "repair-manifest.json"
-    host.atomic_write(sealed_manifest, request)
-    host.atomic_write(directory / "installed.json", receipt_bytes)
-    for label, data in records.items():
-        host.atomic_write(directory / f"{label}.plist", data)
-
-    def record(phase):
-        host.write_json(directory / "repair-status.json", {
-            "phase": phase, "commit": installed.commit, "dataset": expected["dataset"],
-            "schema": installed.schema, "backup": str(backup),
-        })
-
-    host.verify_database_file(installation, database_file)
-    record("stopping")
-    stopped = False
-    applied = False
-    try:
-        host.stop(installation, records, release)
-        stopped = True
-        host.verify_runtime_locks(database, {})
-        host.verify_database_file(installation, database_file)
-        host.sqlite_backup(database, backup)
-        retained = host.identity(backup)
-        require(all(retained[key] == expected[key] for key in ("dataset", "schema")),
-                "Stopped repair backup differs from the registered database")
-        host.compare_database(database, backup, installed.schema)
-        host.backup_uploads(database, backup)
-        installed.verify(installation)
-        host.verify_database_file(installation, database_file)
-        record("applying")
-        host.verify_database_file(installation, database_file)
-        result = host.command(binary, "repair-captured-puzzles", database, "apply", sealed_manifest,
-                              timeout=30, check=False)
-        require(result.returncode == 0, f"Capture repair stopped: {result.stderr.strip()[:4096]}")
-        host.atomic_write(directory / "repair-reply.json", result.stdout.encode())
-        installed.verify(installation)
-        require(dry_run()["complete"], "Capture repair receipts did not verify after apply")
-        applied = True
-        record("applied")
-    finally:
-        if not stopped:
-            # A partially stopped launchd profile must be stopped fully before boot.
-            host.stop(installation, records, release)
-        resume()
-        host.verify_database_file(installation, database_file)
-        record("verified" if applied else "resumed_after_error")
-    print(f"Verified running Tempo Lean after Capture repair. Backup and repair reply: {directory}")
-
-
 def development(installation, workspace):
     selected = os.environ.get("TEMPO_SOURCE")
     require(selected, "Set TEMPO_SOURCE to a separate Lean checkout")
@@ -1045,8 +910,6 @@ def main():
     qualification.add_argument("commit")
     qualification.add_argument("tree")
     qualification.add_argument("schema", type=int)
-    for operation in ("repair-captured-puzzles", "repair-capture-mate-reversal"):
-        commands.add_parser(operation).add_argument("manifest", type=Path)
     options = parser.parse_args()
     workspace = Path.cwd().resolve()
     installation = host.Installation(Path.home() / "Library/Application Support/Tempo Lean",
@@ -1068,9 +931,6 @@ def main():
                 print(json.dumps(qualify_staged(installation, options.source, options.commit, options.tree,
                                                 options.schema),
                                  indent=2))
-            elif options.operation in ("repair-captured-puzzles", "repair-capture-mate-reversal"):
-                repair_captured_puzzles(installation, options.manifest,
-                                        mate_reversal=options.operation == "repair-capture-mate-reversal")
             else:
                 stage(installation, options.source, options.commit, options.tree, workspace)
 
