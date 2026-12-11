@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo [#280](https://github.com/tempo-v2/tempo/pull/280) is running as `c8445e30ea93f6f04b31f5aa231b3c542f88602a` on schema 86 with Core 0.2.11. The independently reviewed tree is `69113f6c2c72e8aa4de7ab833c3bb1ad2e6ef53a`. The [Planning selection](https://github.com/tempo-v2/.planning/pull/394) authorized the sealed package. The managed backup is `20261211T020005.124093Z-before-managed-cutover/tempo.sqlite3`.
+
+Opening Study keeps the board, counts and repertoire name, with commands in Study actions. The shared board clock preserves an active glide across a fast receipt, and opening completion proceeds after settlement. Cutover verified 35 artifacts and 788,313 retained rows across 155 tables. The stopped comparison retained Study attempt 4265. Read-only checks verified the serving bundle, health, dataset, Study and saved pacing. Behavioral checks used disposable data.
+
+## Previous release (Tempo #279)
+
 Tempo [#279](https://github.com/tempo-v2/tempo/pull/279) is running as `ff4308ac0d0e846a79de9f49288b8d9233278f12` on schema 86 with Core 0.2.11. The independently reviewed tree is `7316c25d501d6ddcc12caa57772ff0f782a31010`. [Planning selection](https://github.com/tempo-v2/.planning/pull/392) authorized the exact sealed candidate. The managed backup is `20261210T212208.813235Z-before-managed-cutover/tempo.sqlite3`.
 
 The cutover verified 35 artifacts and 754,299 retained rows across 155 predecessor tables. Study retains attempt 4193. Read-only health, Study, Openings, Tactics, Capture, Games, and Settings requests all succeeded, including concurrent repertoire reads. The sealed load check used a disposable copy for all 100 Study transitions.
