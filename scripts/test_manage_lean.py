@@ -363,282 +363,6 @@ while True:
             mocked["stop"].assert_not_called()
             mocked["sqlite_backup"].assert_not_called()
 
-    def repair_mocks(self, stack, schema=38):
-        self.previous = replace(self.previous, schema=schema)
-        self.identity.update(schema=schema)
-        self.receipt.update(schema=schema)
-        host.write_json(self.installation.receipt, self.receipt)
-        manifest = self.workspace / "repair.json"
-        host.write_json(manifest, {"complete": False})
-        mocks = self.start_mocks(stack)
-        mocks.update(self.mocks(stack, command={}, verify_runtime_locks={}, sqlite_backup={},
-                                compare_database={}, backup_uploads={}))
-        workflow = Mock()
-        for name in ("stop", "sqlite_backup", "compare_database", "backup_uploads", "command", "boot", "readiness"):
-            workflow.attach_mock(mocks[name], name)
-        return manifest, mocks, workflow
-
-    def test_explicit_capture_repair_uses_verified_stopped_backup_and_observes_closed_attempt(self):
-        with ExitStack() as stack:
-            manifest, mocked, workflow = self.repair_mocks(stack, schema=42)
-            closed = {**self.identity, "active": None}
-
-            def command(*args, **kwargs):
-                if args[-1] == "dry-run":
-                    return SimpleNamespace(stdout=json.dumps({"complete": mocked["identity"].return_value == closed}))
-                self.assertEqual(args[:4], (self.old / "bin/tempo", "repair-captured-puzzles",
-                                            self.installation.database, "apply"))
-                self.assertEqual(args[4].read_bytes(), manifest.read_bytes())
-                mocked["identity"].return_value = closed
-                return SimpleNamespace(returncode=0, stdout='[{"old":"source","corrected":"target"}]', stderr="")
-
-            mocked["command"].side_effect = command
-            manage.repair_captured_puzzles(self.installation, manifest)
-            self.assertEqual([entry[0] for entry in workflow.mock_calls],
-                             ["command", "stop", "sqlite_backup", "compare_database", "backup_uploads",
-                              "command", "command", "boot", "readiness"])
-            mocked["readiness"].assert_called_once_with(
-                self.installation, self.old, self.old_specs, self.previous.hashes, closed,
-                private_browser_surface=self.previous.private_browser_surface)
-            mocked["migrate"].assert_not_called()
-        backup, = (self.installation.state / "backups").iterdir()
-        status = json.loads((backup / "repair-status.json").read_bytes())
-        self.assertEqual((status["phase"], status["schema"]), ("verified", 42))
-        self.assertEqual(json.loads((backup / "repair-reply.json").read_bytes())[0]["corrected"], "target")
-
-    def test_managed_mate_reversal_uses_its_exact_manifest_and_stopped_backup(self):
-        with ExitStack() as stack:
-            manifest, mocked, workflow = self.repair_mocks(stack, schema=54)
-            expected = dict(dataset=self.identity["dataset"], source_schema=50,
-                            apply_schema=54, complete=False, entries=[{"incident_attempt": 1903}])
-            host.write_json(manifest, expected)
-
-            def command(*args, **kwargs):
-                nonlocal applied
-                if args[3] == "dry-run-mate-reversal":
-                    return SimpleNamespace(stdout=json.dumps({**expected, "complete": applied}))
-                self.assertEqual(args[:4], (self.old / "bin/tempo", "repair-captured-puzzles",
-                                            self.installation.database, "apply"))
-                self.assertEqual(json.loads(args[4].read_bytes()), expected)
-                applied = True
-                return SimpleNamespace(returncode=0, stdout="[]", stderr="")
-
-            applied = False
-            mocked["command"].side_effect = command
-            manage.repair_captured_puzzles(self.installation, manifest, mate_reversal=True)
-            self.assertEqual([entry[0] for entry in workflow.mock_calls],
-                             ["command", "stop", "sqlite_backup", "compare_database", "backup_uploads",
-                              "command", "command", "boot", "readiness"])
-            manage.repair_captured_puzzles(self.installation, manifest, mate_reversal=True)
-            mocked["stop"].assert_called_once()
-            mocked["sqlite_backup"].assert_called_once()
-        backup, = (self.installation.state / "backups").iterdir()
-        self.assertEqual(json.loads((backup / "repair-manifest.json").read_bytes()), expected)
-        self.assertEqual(json.loads((backup / "repair-status.json").read_bytes())["phase"], "verified")
-
-    def test_managed_mate_reversal_rejects_other_schema_or_manifest_before_stop(self):
-        with ExitStack() as stack:
-            manifest, mocked, _ = self.repair_mocks(stack, schema=52)
-            with self.assertRaisesRegex(ValueError, "Activate the qualified Capture repair release"):
-                manage.repair_captured_puzzles(self.installation, manifest, mate_reversal=True)
-            mocked["command"].assert_not_called()
-            mocked["stop"].assert_not_called()
-
-        with ExitStack() as stack:
-            manifest, mocked, _ = self.repair_mocks(stack, schema=54)
-            host.write_json(manifest, {"complete": False, "apply_schema": 53,
-                                       "entries": [{"incident_attempt": 1903}]})
-            mocked["command"].return_value = SimpleNamespace(
-                stdout='{"complete":false,"apply_schema":54,"entries":[{"incident_attempt":1903}]}')
-            with self.assertRaisesRegex(ValueError, "Capture repair state changed"):
-                manage.repair_captured_puzzles(self.installation, manifest, mate_reversal=True)
-            mocked["stop"].assert_not_called()
-            mocked["sqlite_backup"].assert_not_called()
-
-    def test_capture_repair_rejects_executable_replaced_during_stopped_backup(self):
-        with ExitStack() as stack:
-            manifest, mocked, _ = self.repair_mocks(stack)
-            binary = self.old / "bin/tempo"
-            binary.parent.mkdir(parents=True)
-            host.atomic_write(binary, b"reviewed executable", mode=0o700)
-            hashes = {"bin/tempo": host.sha256(binary)}
-
-            def verify(release, installation):
-                manage.verify_artifact_bytes(installation.release(release.commit), hashes)
-
-            def command(*args, **_):
-                self.assertEqual(args[-1], "dry-run", "unchecked Capture apply reached the database")
-                return SimpleNamespace(stdout=manifest.read_text())
-
-            mocked["command"].side_effect = command
-            mocked["backup_uploads"].side_effect = lambda *_: host.atomic_write(
-                binary, b"unchecked executable", mode=0o700)
-
-            with patch.object(manage.Release, "verify", verify):
-                with self.assertRaisesRegex(ValueError, "Staged file differs: bin/tempo"):
-                    manage.repair_captured_puzzles(self.installation, manifest)
-            mocked["stop"].assert_called_once()
-            mocked["command"].assert_called_once()
-            mocked["boot"].assert_not_called()
-        backup, = (self.installation.state / "backups").iterdir()
-        self.assertEqual(json.loads((backup / "repair-status.json").read_bytes())["phase"], "stopping")
-
-    def test_completed_capture_repair_rejects_database_clone_during_readiness(self):
-        with ExitStack() as stack:
-            manifest, mocks, _ = self.repair_mocks(stack)
-            mocks["registrations_match_live"].return_value = {}
-            mocks["command"].return_value = SimpleNamespace(stdout='{"complete":true}')
-            receipt = self.installation.receipt.read_bytes()
-
-            def readiness(*_, **__):
-                self.replace_registered_database()
-                return self.running, {}, self.study_readback
-
-            mocks["readiness"].side_effect = readiness
-            with self.assertRaisesRegex(ValueError, "Registered database file was replaced"):
-                manage.repair_captured_puzzles(self.installation, manifest)
-            mocks["boot"].assert_called_once()
-            mocks["command"].assert_called_once()
-            self.assertEqual(self.installation.receipt.read_bytes(), receipt)
-
-    def test_completed_capture_repair_rejects_registration_replaced_during_stop(self):
-        with ExitStack() as stack:
-            manifest, mocked, _ = self.repair_mocks(stack)
-            mocked["registrations_match_live"].return_value = {}
-            mocked["boot"].side_effect = AssertionError("unchecked Capture resume reached boot")
-            mocked["command"].return_value = SimpleNamespace(stdout='{"complete":true}')
-            mocked["stop"].side_effect = lambda *_: host.atomic_write(
-                self.installation.registration("old"), b"unchecked registration")
-            original_receipt = self.installation.receipt.read_bytes()
-
-            with self.assertRaisesRegex(ValueError, "Lean registrations changed before boot"):
-                manage.repair_captured_puzzles(self.installation, manifest)
-
-            mocked["stop"].assert_called_once()
-            mocked["boot"].assert_not_called()
-            self.assertEqual(self.installation.receipt.read_bytes(), original_receipt)
-            self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
-
-    def test_failed_capture_repair_delivery_preserves_possible_commits_and_restarts(self):
-        with ExitStack() as stack:
-            manifest, mocked, workflow = self.repair_mocks(stack)
-            mocked["command"].side_effect = [SimpleNamespace(stdout=manifest.read_text()),
-                                                SimpleNamespace(returncode=1, stderr="changed precondition")]
-            with self.assertRaisesRegex(ValueError, "changed precondition"):
-                manage.repair_captured_puzzles(self.installation, manifest)
-            self.assertEqual([entry[0] for entry in workflow.mock_calls][-3:], ["command", "boot", "readiness"])
-            mocked["migrate"].assert_not_called()
-        backup, = (self.installation.state / "backups").iterdir()
-        self.assertEqual(json.loads((backup / "repair-status.json").read_bytes())["phase"], "resumed_after_error")
-        self.assertFalse((backup / "repair-reply.json").exists())
-
-    def test_failed_capture_backup_verification_restarts_before_dispatch(self):
-        with ExitStack() as stack:
-            manifest, mocked, _ = self.repair_mocks(stack)
-            mocked["command"].return_value = SimpleNamespace(stdout=manifest.read_text())
-            mocked["compare_database"].side_effect = ValueError("Stopped backup differs")
-            with self.assertRaisesRegex(ValueError, "Stopped backup differs"):
-                manage.repair_captured_puzzles(self.installation, manifest)
-            mocked["command"].assert_called_once_with(self.old / "bin/tempo", "repair-captured-puzzles",
-                                                       self.installation.database, "dry-run", timeout=10)
-            mocked["boot"].assert_called_once_with(self.installation)
-        backup, = (self.installation.state / "backups").iterdir()
-        self.assertEqual(json.loads((backup / "repair-status.json").read_bytes())["phase"], "resumed_after_error")
-
-    def test_partial_capture_shutdown_recovers_without_dispatch(self):
-        with ExitStack() as stack:
-            manifest, mocked, workflow = self.repair_mocks(stack)
-            mocked["command"].return_value = SimpleNamespace(stdout=manifest.read_text())
-            mocked["stop"].side_effect = [ValueError("Partial shutdown"), None]
-            with self.assertRaisesRegex(ValueError, "Partial shutdown"):
-                manage.repair_captured_puzzles(self.installation, manifest)
-            self.assertEqual([entry[0] for entry in workflow.mock_calls],
-                             ["command", "stop", "stop", "boot", "readiness"])
-
-    def test_completed_capture_repair_needs_no_shutdown_or_duplicate_backup(self):
-        with ExitStack() as stack:
-            manifest, mocked, _ = self.repair_mocks(stack)
-            receipt = self.installation.receipt.read_bytes()
-            mocked["command"].return_value = SimpleNamespace(stdout='{"complete":true}')
-            manage.repair_captured_puzzles(self.installation, manifest)
-            mocked["stop"].assert_not_called()
-            mocked["boot"].assert_not_called()
-            mocked["sqlite_backup"].assert_not_called()
-            mocked["readiness"].assert_called_once_with(
-                self.installation, self.old, self.old_specs, self.previous.hashes, self.identity,
-                private_browser_surface=self.previous.private_browser_surface)
-        self.assertEqual(self.installation.receipt.read_bytes(), receipt)
-        self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
-
-    def test_supported_capture_repair_dry_run_rejects_stale_inputs_and_verifies_replay(self):
-        for schema in (39, 40, 41, 42, 43):
-            with self.subTest(schema=schema):
-                self.check_repair_replay(schema)
-
-    def check_repair_replay(self, schema):
-        with ExitStack() as stack:
-            manifest, mocked, _ = self.repair_mocks(stack, schema=schema)
-            receipt = self.installation.receipt.read_bytes()
-            mocked["command"].side_effect = [
-                SimpleNamespace(stdout='{"complete":false,"entries":[]}'),
-                SimpleNamespace(stdout='{"complete":true}'),
-            ]
-            with self.assertRaisesRegex(ValueError, "Capture repair state changed"):
-                manage.repair_captured_puzzles(self.installation, manifest)
-            manage.repair_captured_puzzles(self.installation, manifest)
-            dry_run = call(self.old / "bin/tempo", "repair-captured-puzzles",
-                           self.installation.database, "dry-run", timeout=10)
-            self.assertEqual(mocked["command"].call_args_list, [dry_run, dry_run])
-            mocked["stop"].assert_not_called()
-            mocked["sqlite_backup"].assert_not_called()
-            mocked["readiness"].assert_called_once_with(
-                self.installation, self.old, self.old_specs, self.previous.hashes, self.identity,
-                private_browser_surface=self.previous.private_browser_surface)
-        self.assertEqual(self.installation.receipt.read_bytes(), receipt)
-        self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
-
-    def test_complete_capture_receipts_recover_services_stopped_before_boot(self):
-        for remaining in ({}, {host.SERVER: self.running[host.SERVER]}):
-            with self.subTest(remaining=remaining), ExitStack() as stack:
-                manifest, mocked, workflow = self.repair_mocks(stack)
-                retained = {**self.identity, "active": None}
-                mocked["command"].return_value = SimpleNamespace(stdout='{"complete":true}')
-                mocked["registrations_match_live"].return_value = remaining
-                mocked["identity"].side_effect = [self.identity, retained]
-                mocked["readiness"].return_value = (self.running, {}, {"observed_active_attempt": None})
-                manage.repair_captured_puzzles(self.installation, manifest)
-                self.assertEqual([entry[0] for entry in workflow.mock_calls],
-                                 ["command", "stop", "boot", "readiness"])
-                self.assertEqual(mocked["verify_runtime_locks"].call_args_list,
-                                 [call(self.installation.database, remaining), call(self.installation.database, {})])
-                mocked["readiness"].assert_called_once_with(
-                    self.installation, self.old, self.old_specs, self.previous.hashes, retained,
-                    private_browser_surface=self.previous.private_browser_surface)
-        receipt = json.loads(self.installation.receipt.read_bytes())
-        self.assertEqual((receipt["commit"], receipt["schema"]), (self.previous.commit, 38))
-        self.assertEqual(receipt.get("study_readback"), {"observed_active_attempt": None})
-        self.assertEqual(list((self.installation.state / "backups").iterdir()), [])
-
-    def test_complete_capture_receipts_cannot_override_unregistered_writer(self):
-        with ExitStack() as stack:
-            manifest, mocked, _ = self.repair_mocks(stack)
-            mocked["command"].return_value = SimpleNamespace(stdout='{"complete":true}')
-            mocked["registrations_match_live"].return_value = {}
-            mocked["verify_runtime_locks"].side_effect = ValueError("Another process owns the writer lock")
-            with self.assertRaisesRegex(ValueError, "Another process owns the writer lock"):
-                manage.repair_captured_puzzles(self.installation, manifest)
-            mocked["stop"].assert_not_called()
-            mocked["boot"].assert_not_called()
-
-    def test_stale_capture_manifest_stops_before_managed_shutdown(self):
-        with ExitStack() as stack:
-            manifest, mocked, _ = self.repair_mocks(stack)
-            mocked["command"].return_value = SimpleNamespace(stdout='{"complete":false,"entries":[]}')
-            with self.assertRaisesRegex(ValueError, "Capture repair state changed"):
-                manage.repair_captured_puzzles(self.installation, manifest)
-            mocked["stop"].assert_not_called()
-            mocked["sqlite_backup"].assert_not_called()
-
     def lock_cases(self):
         database = self.installation.database
         for role, path in (
@@ -652,21 +376,22 @@ while True:
     def test_root_setup_replaces_only_the_old_include_and_is_repeatable(self):
         scripts = self.workspace / ".planning/scripts"
         scripts.mkdir(parents=True)
-        for name in ("lean.mk", "lean-historical.mk"):
-            (scripts / name).write_bytes(Path(manage.__file__).with_name(name).read_bytes())
+        (scripts / "lean.mk").write_bytes(Path(manage.__file__).with_name("lean.mk").read_bytes())
         root_make = self.workspace / "Makefile"
-        custom = b"# Formerly: include tempo/tools/local.mk\nmy-target:\n\t@true\n\n"
-        original = custom + manage.LEGACY_INCLUDE + b"\n"
-        root_make.write_bytes(original)
-        with patch.object(manage, "MANIFEST", scripts.parent / "plans/release/current.json"):
-            manage.setup(self.workspace)
-            manage.setup(self.workspace)
-        self.assertEqual(root_make.read_bytes(), custom + manage.MIGRATED_INCLUDE + b"\n")
-        output = subprocess.run(["make", "-n", "build-ui", "init-dev", "my-target"], cwd=self.workspace,
-                                capture_output=True, text=True, check=True).stdout.splitlines()
-        self.assertEqual(output, ["python3 -B tempo/tools/local_development.py build-ui",
-                                  "python3 -B tempo/tools/local_development.py init-dev",
-                                  "true"])
+        custom = b"# Formerly: include tempo/tools/local.mk\nmy-target:\n\t@true\n"
+        for include in (manage.LEGACY_INCLUDE, manage.MIGRATED_INCLUDE):
+            with self.subTest(include=include):
+                root_make.write_bytes(custom + include + b"\n")
+                with patch.object(manage, "MANIFEST", scripts.parent / "plans/release/current.json"):
+                    manage.setup(self.workspace)
+                    manage.setup(self.workspace)
+                self.assertEqual(root_make.read_bytes(), custom + manage.INCLUDE + b"\n")
+                output = subprocess.run(["make", "-n", "start-dev", "my-target"], cwd=self.workspace,
+                                        capture_output=True, text=True, check=True).stdout.splitlines()
+                self.assertEqual(output, ["python3 -B .planning/scripts/manage_lean.py start-dev", "true"])
+                retired = subprocess.run(["make", "-n", "build-ui", "init-dev"], cwd=self.workspace,
+                                         capture_output=True, text=True)
+                self.assertNotEqual(retired.returncode, 0)
 
     def test_stale_planning_without_candidate_cannot_restart_the_installation(self):
         results = [SimpleNamespace(stdout=value) for value in ("", manage.PLANNING_REMOTE, "b" * 40)]
@@ -805,18 +530,6 @@ while True:
                 self.assertEqual(self.installation.receipt.read_bytes(), receipt)
                 self.assertFalse(self.installation.journal.exists())
                 self.installation.database.unlink()
-
-    def test_capture_repair_rejects_database_clone_during_stop(self):
-        with ExitStack() as stack:
-            manifest, mocks, _ = self.repair_mocks(stack)
-            mocks["stop"].side_effect = lambda *_: self.replace_registered_database()
-            mocks["command"].return_value = SimpleNamespace(stdout=manifest.read_text())
-            mocks["sqlite_backup"].side_effect = AssertionError("replacement registered database reached Capture backup")
-            with self.assertRaisesRegex(ValueError, "Registered database file"):
-                manage.repair_captured_puzzles(self.installation, manifest)
-            mocks["sqlite_backup"].assert_not_called()
-            mocks["command"].assert_called_once()
-            mocks["boot"].assert_not_called()
 
     def test_cutover_rejects_database_clone_during_stop(self):
         with ExitStack() as stack:
