@@ -248,10 +248,14 @@ Settings read on entry and foreground return with no polling.
 The shared board playback interface takes the issued position, opaque view
 identity and revision, and up to two ordered plies. It previews a legal
 learner move immediately and stages each remaining ply after the previous
-one settles. One pending timer or frame belongs to the current view.
-Hiding the page or opening Capture holds playback. Leaving the activity
-cancels its timer, and a superseded view has no effect. Study owns its
-sound cues, continuation commands, grades, receipts and completion pause.
+one settles. An active glide keeps its captured duration and timer when a
+receipt confirms the displayed move or delivery state changes. One pending
+timer or frame belongs to the current playback. Hiding the page or opening
+Capture holds playback. Leaving the activity cancels its timer, and a
+superseded view has no effect. Study owns its sound cues, continuation
+commands, grades and receipts. Once the final glide settles, Study sends
+Leave and follows its receipt to Next without a presentation delay. Hidden
+or covered Study and an open Study actions menu hold automatic continuation.
 
 Desktop and private Settings also own a piece glide duration per browser
 origin. The local preference accepts 80 to 500 ms in 20 ms steps and defaults
@@ -736,6 +740,7 @@ has its own attempt, assessment and completion identity.
 | Prepare and issue repertoire branch evidence, Openings | Use live same-side authored replies and effective linked-variant overrides. Compare canonical root and exact preceding moves by both sides. A match requires distinct repertoire identities and different authored learner moves at that prefix. Names carry no authority. | One coalesced worker, a 60-second whole-operation deadline, 128 repertoire or linked variant scopes, 250,000 replayed plies, 100,000 reply reads and 65,536 witnesses. Stage and reclaim in at most 128 rows per transaction and publish only against the captured authored revision. Issue at most 16 KiB of addressed moves from the current projection. An unavailable projection leaves ordinary grading available. |
 | Accept a repertoire reminder, Study | Require a capability-bearing legal Play, an issued matching alternative and an unspent scheduled or recall prompt. Store one run revision and the immutable receipt. Return the original board and the same blind prompt. A correct retry gets the normal Good or contextual coverage. | No assessment, coverage, queue effect or optional content read on the reminder. A second miss or Reveal uses ordinary Again. Schema 73 preserves existing runs and receipts. Predecessor commands keep their existing behavior. |
 | Accept, leave or expire | Apply the addressed command, settle only its exact work, and store its immutable receipt together with accepted progression and Learning. | Replay precedes fresh validation. Plan and summary freshness never gate a valid issued answer. A lost or expired pass retains accepted grades and leaves unissued members in Queue. Schema upgrades preserve issued singleton exercises, issued grouped passes and all existing command receipts. |
+| Present an opening exercise, Study page | Show the issued board, Study summary and repertoire name. Use the issued role, legal moves and guide for gated board input and answer cues. Put card, focus, correction and recovery actions in Study actions. | The title and optional feedback cannot determine commands or assessments. Saved card notes load while the menu is open and the issued answer can be disclosed. A failed optional read leaves board input and recovery independent. Routine playback and completion create no inline prompt or banner. |
 
 Commands retain the 16 KiB input, 32 KiB receipt and 128 trigger-inclusive write
 limits. Study loads one canonical authored route of at most 32 KiB encoded and
@@ -768,7 +773,7 @@ learner's answered move, the board may request one dated move through
 `GET /api/study/game-departure`. Study checks the dataset, active run and
 revision, issued step, answer version and Study day. Blind prompts and
 automatic Show or Replay have no cue. This disclosure rule also applies when
-restoring an exercise.
+restoring an exercise. The board draws the game move at the matching position.
 
 The whole-book verifier owns the observation of the learner's first unambiguous
 departure. The lookup uses its previously verified card, pre-move position,
