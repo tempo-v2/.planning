@@ -456,15 +456,19 @@ admission and apply budgets continue to cover the resumed work.
 | Issue and disclose, Study and Catalog | Study uses the existing game-tactic backlog and issued exercise version. The comparison reader supplies saved positions, scores and explicit proof arrow origins after a settled miss. | Revisions preserve issued versions, grades, receipts and the existing 90-day eligibility rule. Detector, engine and feedback availability have no influence on Study acceptance or selection. |
 
 Previously sealed repertoire comparisons apply their saved version and offset.
-Revision 1 records its original mismatch facts. Current comparisons use
-revision 2. Stopped schema-0 and schema-1 migration restores unfinished
-imported games using the historical `scan_new` job fields, then migrates
-those persisted jobs to the current Runner before serving.
+Revision 1 records its original mismatch facts. Revision 2 also applies the
+addressed Drill prefix counts and records the true completed report version.
+A completed report is current only when its version and authored basis match
+the current comparator and repertoire. Stopped schema-0 and schema-1
+migration restores unfinished imported games using the historical `scan_new`
+job fields, then migrates those persisted jobs to the current Runner before
+serving.
 
 An absolute pin must deny an otherwise possible escape by the front piece.
 For a relative pin or skewer, a legal escape by the front piece must expose
 a proved rear capture. Both still require a material payoff against every
-legal defense.
+legal defense. A discovered check can support the moved piece's threat when
+it prevents a legal defense, including interposition on the threatened ray.
 
 Schema 89 retains the 256 MiB active SQLite payload pool. Manual intake
 uses up to three slots and 191 MiB, including existing predecessor debt.
