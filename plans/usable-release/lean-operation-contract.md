@@ -89,7 +89,10 @@ execution capacity according to the operation's role.
 
 Admission, dispatch, SQLite open and query, and response encoding all count
 toward the declared deadline. Reads use zero SQLite lock wait and their
-existing SQL, row, and byte budgets. Cancellation retains capacity until the
+existing SQL, row, and byte budgets. Current Study, application context,
+Study counts and the opening-correction count can reuse one idle read-only
+handle per existing worker for the same database file. A request starts its
+own snapshot and returns the handle only after the transaction ends. Cancellation retains capacity until the
 physical work finishes. Drill commands use primary capacity for disposable,
 in-memory session effects. Read executors never accept durable commands or
 dispatch engine, provider, queue, or analysis jobs. Work returning 503 has
@@ -380,6 +383,12 @@ artifacts and the retained schema-5 predecessor.
 | Opening corrections from games, Queue and Store | General Study counts each unfinished forward Game route goal once. A valid matching issued Game lease stays visible while Study works on it. For unissued work, check the current active terminal reply and any required unseen authored parents against the Study day, holds and opening pause. Introduced contextual replies are optional. A temporary yield or another lease changes order without removing the correction. Historical backfill and manually prioritized work keep their ordinary paths. Completion addresses the issued goal generation. | `GET /api/study/opening-corrections` returns dataset, Study day, and exact, limited, updating or unavailable state. The independent reader has one physical slot, two admitted deliveries, a 250 ms deadline, two million SQLite VM steps, and limits of 256 eligibility candidates plus one indexed goal row to detect overflow, 4,096 reply addresses and 1 MiB of witness data. It writes zero rows. A confirmed zero requires complete evidence. It reads zero order, exercise, Study attempt or Games data. A failed count leaves grading and Next available. |
 | Prepare opening-correction route evidence, Queue and Catalog | Capture the unfinished goal’s exact route and reply epoch against the current Catalog authoring revision. Verify the authored prefix, its canonical moves and current learner reply addresses. Keep only the addresses, position availability and route verdict. | One separate Queue preparation lane checks up to 12 indexed goals and 1 MiB in a 500 ms turn. Capture has up to 450 ms, reserving the rest for idle-only writer admission and a transaction of up to 25 ms. Publication rechecks the authoring revision and goal state. An exact lead-in proof has a 50 ms slice and checks up to 16 indexed prefix pages. An unsettled goal leaves later goals available. Each Queue lane retains up to 32 addressed prefix cursors for the same authoring revision and retires idle cursors after ten minutes. Queue retries incomplete count evidence after traversing the active index and a 60-second interval. Reclaim finished rows in pages of 12 and use evidence only at its current authoring revision. Schema 91 creates an empty disposable projection and retains all existing work and receipts. |
 
+
+Queue checks correction preparation after coalesced change hints from committed
+writer turns. Queue owns the goal and authoring basis check. An unchanged
+basis exits before route capture, and deferred proof and reclamation retain
+the 60-second sweep.
+
 ## Schema-7 Game and Answer representations
 
 This increment starts from the installed schema-6 Lean release. The
@@ -461,11 +470,21 @@ qualification contract in the next section.
 | Qualify and publish a new material motif, Chess and Tactics | A pin, skewer, discovered attack or discovered check needs a legal connected payoff against every defense within the bounded material proof. A later motif conversion must itself pay for the material lost after the root. A root capture that exploits a pin or revealed check must improve the guaranteed gain by denying the claimed recapture. Use the existing complete root frame and closer-capture comparison. | An already-played move, ambiguity or failed payoff retains the finding. Incomplete evidence retries. Proven misses share one card per game and ply. Short mates, hanging pieces and forks keep precedence over the new motifs. Resolve competing new motifs by shortest proved route, UCI order and the preference for identical routes of skewer, pin, discovered check, then discovered attack. |
 | Issue and disclose, Study and Catalog | Study uses the existing game-tactic backlog and issued exercise version. The comparison reader supplies saved positions, scores and explicit proof arrow origins after a settled miss. | Revisions preserve issued versions, grades, receipts and the existing 90-day eligibility rule. Detector, engine and feedback availability have no influence on Study acceptance or selection. |
 
+Archive and saved comparison computation share a 100 ms cooldown between
+eligible turns. Other Games jobs can claim during the cooldown. Archive
+intake, report staging, seal, and publication use idle-only writer admission
+with at most 15 ms to claim and 10 ms of pre-commit transaction work. Apply
+at most four detector observations or comparison decisions per paced turn
+within the existing affected-row and output limits. Expiry before commit
+leaves the last accepted checkpoint available for retry. A started commit
+settles before the writer accepts the next proposal. Explicit comparison
+acceptance and receipt recovery keep the same durable job identity.
+
 ### Schema 92 shared material qualification and missed review
 
 | Operation and owner | Permitted inputs and effects | Bounds and lifetime |
 | --- | --- | --- |
-| Admit material scan, Games Runner and Chess | New game acceptance and explicit archive scan admit one shared material detector beside the existing short-mate and repertoire lanes. Chess receives the archived learner decision and returns legal roots, safe captures, forks, pins, skewers and discovered attacks or checks. | The scan retains one addressed game, 1,024 plies, 60 seconds and 32 MiB per detector turn. Apply retains the 40-finding and 128-row bounds. Schema 92 queues no archive scan and preserves earlier accepted lane plans and seals. |
+| Admit material scan, Games Runner and Chess | New game acceptance and explicit archive scan admit one shared material detector beside the existing short-mate and repertoire lanes. Chess receives the archived learner decision and returns legal roots, safe captures, forks, pins, skewers and discovered attacks or checks. | The scan retains one addressed game, 1,024 plies, 60 seconds and 32 MiB per detector turn. Ordinary apply retains the 40-finding and 128-row bounds. Paced archive apply uses the smaller limit above. Schema 92 queues no archive scan and preserves earlier accepted lane plans and seals. |
 | Score one root, Stockfish companion and Tactics | Offer the exact dataset, game, ply, detector revision, legal root, score cursor and engine generation. Accept only a complete exact depth-14 restricted-root result. Each root starts with fresh search state and the same engine configuration. Use every legal root and compare from the learner's perspective. | One physical engine slot, up to five seconds per root, 64 KiB per private frame and two seconds per server delivery. The shared lane examines at most six indexed ready heads. One accepted root advances one durable cursor. Engine changes fence a new generation. Replay has no new effects and incomplete evidence cannot publish. Unfinished Games review and subsequent Study work alternate preference after an addressed state change or a retry that postpones ready work. Within each phase, after eight accepted fresh turns, ready archive work gets preference until an accepted archive turn resets that phase's counter. A retry that postpones ready work gives the opposite origin the next preference within that phase when eligible. An exact accepted Submit replay spends no turn. A repeated Retry within the postponed interval leaves preference unchanged. Started Games qualification keeps priority over untouched positions within the same origin. |
 | Select the miss, Chess and Tactics | Preserve proved shortest-mate precedence. A winning Stockfish mate score also suppresses material qualification. If the played move is within 30 CP of best, no material miss qualifies. Of proved tactics within 30 CP inclusive of best, prefer a safe immediate capture, then fewest plies needed against any legal defense, then score and canonical move order. A causal pin or discovery can explain the safety of a root capture. | One addressed legal position and complete aggregate frame. No provider, archive traversal, Queue, Study or Learning read. Save at most one missed-tactic projection per game and ply. Retain existing fork and better-capture review facts through the same addressed result. |
 | Publish eligible Study content, Tactics and Catalog | Use the accepted root evidence and the existing unique-answer and decisive same-piece capture rules. Prove any required fork continuation separately. Preserve issued versions, accepted grades, holds and receipts. | Accepted review and follow-up scores commit independently of Queue pacing. Study publication or retirement uses the existing writer and 128-row limit. Late predecessor verdicts settle their own receipts without changing a newer owned result. The 90-day offer interval remains unchanged. |
