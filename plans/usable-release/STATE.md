@@ -2,7 +2,15 @@
 
 ## Current recorded installation
 
-Tempo [#297](https://github.com/tempo-v2/tempo/pull/297) is running as `dd2db87610ce61c21fd0b7b8c6d04626cd7659ef` on schema 91 with Core 0.2.11. The independently reviewed tree is `36fb5b6490d3f1d5756db6f67943a9ede762cdf4`. [Planning selection](https://github.com/tempo-v2/.planning/pull/431) authorized the sealed package.
+Tempo [#298](https://github.com/tempo-v2/tempo/pull/298) is running as `cae5020882ef3e556dd218f28c090e16a9eb0387` on schema 92 with Core 0.2.11. The independently reviewed tree is `0371b0657882e4cb3d8702152878ed76a2a8524d`. [Planning selection](https://github.com/tempo-v2/.planning/pull/435) authorized the sealed package.
+
+Games shows the simplest confirmed missed tactic within 30 CP of the best depth-14 move. Each finding opens the game before the missed move and replays the proved continuation. Study applies the established unique-answer and same-piece capture rules.
+
+The cutover preserved 1,824,215 rows across 168 predecessor tables and verified 35 sealed artifacts. The stopped backup is `20261212T145537.556134Z-before-managed-cutover/tempo.sqlite3`. Readback verified the registered server and workers, dataset, retained Study, and the missed-tactics response.
+
+## Previous release (Tempo #297)
+
+Tempo [#297](https://github.com/tempo-v2/tempo/pull/297) ran as `dd2db87610ce61c21fd0b7b8c6d04626cd7659ef` on schema 91 with Core 0.2.11. The independently reviewed tree is `36fb5b6490d3f1d5756db6f67943a9ede762cdf4`. [Planning selection](https://github.com/tempo-v2/.planning/pull/431) authorized the sealed package.
 
 Study shows a quiet status while counts refresh or Next waits for the queue. A separate count includes each available unfinished opening correction from a game once. A matching issued correction remains counted during route preparation.
 
