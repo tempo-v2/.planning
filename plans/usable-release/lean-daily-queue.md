@@ -302,8 +302,14 @@ the current day and Queue order generation and publishes at most one
 additional opening entry into that same order. A captured turn with neither
 an offer nor a changed scan checkpoint submits no writer request. A
 completed pass with no offer waits 60 seconds before another capture.
-Partial scans and ready work keep their bounded short turns. Busy admission
-defers disposable publication while the durable Game goal remains pending.
+Partial scans and ready work keep their bounded short turns. Capture has up
+to 450 ms of the 500 ms turn, reserving the rest for writer admission and a
+transaction of up to 25 ms. An addressed goal that needs more work stays
+pending and is retried when the scan wraps. The scan can prepare later ready
+goals first. Busy admission defers disposable publication while the durable
+Game goal remains pending. A rejected checkpoint may retain in-memory scan
+progress for the same day and order basis. Publication still rechecks the
+current basis. A changed basis or restart discards that in-memory progress.
 Before this publication,
 ordinary opening and tactic work proceeds. A missed opportunity can be
 retried on the following day. A stale or unhydratable optional entry is
@@ -311,9 +317,16 @@ removed by address. Issuance continues with the unchanged ordinary head.
 
 Holds, the selected Focus scope and the pause on new opening moves still
 apply. A yielded goal follows another actual selection, except that a
-complete ordinary order with no work may offer it. The summary counts a
-published game-derived opening once even if it also occupies an uncharged
-regular slot. Issuing a Game opening advances the actual selection counter
+complete ordinary order with no work may offer it. The ordinary Study summary
+keeps Game introductions outside New. General Study
+shows a separate count of eligible unfinished Game route goals, including an
+active lease or temporarily yielded goal. A valid issued lease is counted for
+its exact goal generation through an authoring refresh. For unissued work, the
+count uses current authored route evidence, required reply availability and
+holds, and the opening pause.
+The count can settle before the first offer publishes and covers opening work.
+Clearing the terminal goal generation changes it even while the order rebuilds.
+Issuing a Game opening advances the actual selection counter
 and leaves kind alternation and the ordinary cursor in place. If a pending
 threshold can move within the remaining prepared window, Queue fences that
 affected order at issuance and requests a rebuild. Otherwise the ready
