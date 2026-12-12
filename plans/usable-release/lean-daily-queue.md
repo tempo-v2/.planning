@@ -311,9 +311,13 @@ removed by address. Issuance continues with the unchanged ordinary head.
 
 Holds, the selected Focus scope and the pause on new opening moves still
 apply. A yielded goal follows another actual selection, except that a
-complete ordinary order with no work may offer it. The summary counts a
-published game-derived opening once even if it also occupies an uncharged
-regular slot. Issuing a Game opening advances the actual selection counter
+complete ordinary order with no work may offer it. The ordinary Study summary keeps Game introductions outside New. General Study
+shows a separate count of eligible unfinished Game route goals, including an
+active lease or temporarily yielded goal. The count uses current authored
+route evidence, required reply availability and holds, and the opening pause.
+It does not use a prepared offer or include the tactic backlog. Clearing the
+terminal goal generation changes the count even while the order rebuilds.
+Issuing a Game opening advances the actual selection counter
 and leaves kind alternation and the ordinary cursor in place. If a pending
 threshold can move within the remaining prepared window, Queue fences that
 affected order at issuance and requests a rebuild. Otherwise the ready
