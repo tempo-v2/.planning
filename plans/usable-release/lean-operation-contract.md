@@ -470,6 +470,11 @@ a proved rear capture. Both still require a material payoff against every
 legal defense. A discovered check can support the moved piece's threat when
 it prevents a legal defense, including interposition on the threatened ray.
 
+Catalog decides the addressed publication effect inside the writer
+transaction. A new or revised lesson uses the existing Queue offer interval.
+An accepted verdict that only saves evidence commits while Queue is preparing,
+including proof that ranks equally or lower than the current lesson.
+
 Schema 89 retains the 256 MiB active SQLite payload pool. Manual intake
 uses up to three slots and 191 MiB, including existing predecessor debt.
 Provider and detector staging each use one 32 MiB slot. Four comparison
