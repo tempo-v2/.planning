@@ -2,7 +2,15 @@
 
 ## Current recorded installation
 
-Tempo [#293](https://github.com/tempo-v2/tempo/pull/293) is running as `702913aa990e3a72f1d591cbaaa6d7239570f9fc` on schema 88 with Core 0.2.11. The independently reviewed tree is `f9d6346af8e34ba8cef4b08b95e73cc8e779a514`. [The Planning selection](https://github.com/tempo-v2/.planning/pull/417) authorized this package.
+Tempo [#294](https://github.com/tempo-v2/tempo/pull/294) is running as `d752741c7b00c2e201869439c74e30a7a61f8b25` on schema 88 with Core 0.2.11. The independently reviewed tree is `7244b6d57b4073f1a169a4efbe176c775543186a`. [Planning selection](https://github.com/tempo-v2/.planning/pull/419) authorized the sealed package.
+
+X toggles a Stockfish threat on analysis and review boards. Arrow width reflects the evaluation gain from giving the opponent the move. Authored puzzle verification uses reserved engine admission.
+
+The stopped comparison preserved 918,381 rows across 165 predecessor tables and verified 35 sealed artifacts. The stopped backup is `20261212T044357.182590Z-before-managed-cutover/tempo.sqlite3`. Readback matched the registered server and both workers, the retained dataset and Study attempt 4607, both engine sockets, and the live `Qh4#` threat.
+
+## Previous release (Tempo #293)
+
+Tempo [#293](https://github.com/tempo-v2/tempo/pull/293) ran as `702913aa990e3a72f1d591cbaaa6d7239570f9fc` on schema 88 with Core 0.2.11. The independently reviewed tree is `f9d6346af8e34ba8cef4b08b95e73cc8e779a514`. [The Planning selection](https://github.com/tempo-v2/.planning/pull/417) authorized this package.
 
 Left and Right step through an available board timeline. Shift with either arrow jumps to a line endpoint. Home and End use board or move-control focus. F flips the active board. Study and Drill keep move submission separate from shortcuts.
 
