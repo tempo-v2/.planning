@@ -2,7 +2,15 @@
 
 ## Current recorded installation
 
-Tempo [#294](https://github.com/tempo-v2/tempo/pull/294) is running as `d752741c7b00c2e201869439c74e30a7a61f8b25` on schema 88 with Core 0.2.11. The independently reviewed tree is `7244b6d57b4073f1a169a4efbe176c775543186a`. [Planning selection](https://github.com/tempo-v2/.planning/pull/419) authorized the sealed package.
+Tempo [#295](https://github.com/tempo-v2/tempo/pull/295) is running as `091a6e388bbfb5360d91d0bf49393f560d1996b8` on schema 88 with Core 0.2.11. The independently reviewed tree is `c40d16d9cd524a88cacc952966dd4e17222a217c`. [Planning selection](https://github.com/tempo-v2/.planning/pull/421) authorized the sealed package.
+
+Priority gaps shows its ranking evidence, and Browse, repertoire scans and ranked gap boards open the same mark review. A scoped mark shows available replies elsewhere. A move without a verified remaining response opens a confirmation. A disposable browser trial showed Sicilian’s 1…c5 while marking 1.e4 outside the Slav, and confirmed 1.c4 only after the separate warning.
+
+The managed cutover preserved 931,235 rows across 165 predecessor tables and verified 35 sealed artifacts. The stopped backup is `20261212T053636.425658Z-before-managed-cutover/tempo.sqlite3`. Readback verified the registered service and workers, dataset, Study activity and the addressed Coverage reads.
+
+## Previous release (Tempo #294)
+
+Tempo [#294](https://github.com/tempo-v2/tempo/pull/294) ran as `d752741c7b00c2e201869439c74e30a7a61f8b25` on schema 88 with Core 0.2.11. The independently reviewed tree is `7244b6d57b4073f1a169a4efbe176c775543186a`. [Planning selection](https://github.com/tempo-v2/.planning/pull/419) authorized the sealed package.
 
 X toggles a Stockfish threat on analysis and review boards. Arrow width reflects the evaluation gain from giving the opponent the move. Authored puzzle verification uses reserved engine admission.
 
