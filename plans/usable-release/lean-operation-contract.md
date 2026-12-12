@@ -1380,10 +1380,16 @@ within 32 KiB. Schema 77 repairs that derived membership across current and
 staged generations without changing route payloads, identity or line visibility.
 Indexed browse and Drill paths, including the selected line and its cursor
 check, seek available roots directly. Focus availability finds incomplete
-repertoires by the same indexed membership. Queue's exact lead-in witness
-checks at most 128 matching paths and one lookahead, returning unavailable
-when the bound prevents a complete decision. A route
-edit reads at most 32 KiB of its addressed saved route. Repertoire replacement
+repertoires by the same indexed membership. Interactive exact-line availability
+checks at most 128 matching paths and one lookahead per witness. If that page
+cannot prove or disprove the prefix, availability is unavailable.
+Background exact-line preparation and order publication can seek subsequent
+Catalog pages under their existing captured basis and deadline. They use the
+current repertoire, practice color, root and exact move prefix through the
+reply. An incomplete search leaves the affected work preparing. Issuance uses
+the published, versioned route and the existing addressed validation.
+
+A route edit reads at most 32 KiB of its addressed saved route. Repertoire replacement
 planning reads at most 4 MiB of saved route text across its bounded scope. It
 checks each payload against the remaining allowance before materializing it.
 
