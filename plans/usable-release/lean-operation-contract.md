@@ -536,6 +536,17 @@ Unrelated openings, display details, and tactics add no scan to rank preparation
 
 ### Gaps command recovery
 
+One confirmed Gaps reply replacement saves the replacement, its incoming PGN
+variations and its receipt in one transaction. Openings owns the 256 affected-row
+limit for this command, including retired and published replies, route changes,
+Queue effects and the receipt. Preview and Store admission use the same bounded
+estimate. The writer rechecks the addressed revisions and actual row changes
+before committing. A stale edit or an overrun rolls back the command. Replay
+returns the exact accepted receipt. Ordinary saves and resumable Gaps batch
+turns use their 128-row limit and own their Save checkpoints. Replacement
+confirmation uses its own receipt. Preview release rechecks the captured
+dataset together with the repertoire and line revisions and current disclosure.
+
 Gaps owns browser delivery and acknowledgement for the exact pending Save,
 replacement or Apply command. Tempo's validated matching reply establishes
 acceptance. The journal records the addressed outcome before removing that
