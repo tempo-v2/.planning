@@ -307,7 +307,9 @@ to 450 ms of the 500 ms turn, reserving the rest for writer admission and a
 transaction of up to 25 ms. An addressed goal that needs more work stays
 pending and is retried when the scan wraps. The scan can prepare later ready
 goals first. Busy admission defers disposable publication while the durable
-Game goal remains pending.
+Game goal remains pending. A rejected checkpoint may retain in-memory scan
+progress for the same day and order basis. Publication still rechecks the
+current basis. A changed basis or restart discards that in-memory progress.
 Before this publication,
 ordinary opening and tactic work proceeds. A missed opportunity can be
 retried on the following day. A stale or unhydratable optional entry is
