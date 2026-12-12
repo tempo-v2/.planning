@@ -1424,10 +1424,16 @@ transaction. `Preparing` defers publication. `Offer(generation)` permits it
 after the same opaque generation has been offered for 500 ms. Queue's
 `NoTacticOffer` permits it immediately, including an independently coherent
 empty tactic lane when opening routes are unavailable. The typed
-`queue_deferred` reply leaves durable work and receipts untouched. The worker
-retains the exact Submit frame and retries after 250 ms. Committed verdicts,
-stale work, and writer locks use their existing dispositions, including exact
-replay after two seconds for an uncertain acknowledgement.
+`queue_deferred` reply leaves durable work and receipts untouched. A shared
+schema-92 publication yields through the one-second Busy retry path, leaving
+its saved scores and payoff intact. The companion parks at most one deferred
+predecessor Submit and keeps a separate single-frame slot for current work.
+While the predecessor frame is parked, it uses a read-only shared-only offer.
+The exact predecessor frame gets priority at the next turn boundary after its
+250 ms retry interval. An uncertain acknowledgement uses the existing two-second
+exact replay interval. No new engine slot opens, and Queue preparation leaves
+unrelated Games review available. Committed verdicts, stale work and writer locks
+use their existing dispositions.
 
 The stopped migration holds currently eligible published game forks using the
 Catalog retirement projection. A fork still held by the short-mate or
