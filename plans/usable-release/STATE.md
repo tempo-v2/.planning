@@ -2,7 +2,15 @@
 
 ## Current recorded installation
 
-Tempo [#277](https://github.com/tempo-v2/tempo/pull/277) is running as `584c6bddf48c78159d1fc1bcb8799bb8c9f10ee1` on schema 88 with Core 0.2.11. The independently reviewed tree is `2cbad6c292642602216ca6726dfbc3d9f9177798`. [The Planning selection](https://github.com/tempo-v2/.planning/pull/414) authorized this package.
+Tempo [#293](https://github.com/tempo-v2/tempo/pull/293) is running as `702913aa990e3a72f1d591cbaaa6d7239570f9fc` on schema 88 with Core 0.2.11. The independently reviewed tree is `f9d6346af8e34ba8cef4b08b95e73cc8e779a514`. [The Planning selection](https://github.com/tempo-v2/.planning/pull/417) authorized this package.
+
+Left and Right step through an available board timeline. Shift with either arrow jumps to a line endpoint. Home and End use board or move-control focus. F flips the active board. Study and Drill keep move submission separate from shortcuts.
+
+The stopped comparison preserved 918,381 rows across 165 predecessor tables and verified 35 sealed artifacts. The stopped backup is `20261212T040654.514824Z-before-managed-cutover/tempo.sqlite3`. Read-only checks verified the registered service and both workers, the retained dataset and Study attempt 4607, served UI entry assets, and the addressed Games replay read.
+
+## Previous release (Tempo #277)
+
+Tempo [#277](https://github.com/tempo-v2/tempo/pull/277) ran as `584c6bddf48c78159d1fc1bcb8799bb8c9f10ee1` on schema 88 with Core 0.2.11. The independently reviewed tree is `2cbad6c292642602216ca6726dfbc3d9f9177798`. [The Planning selection](https://github.com/tempo-v2/.planning/pull/414) authorized this package.
 
 The release includes exact-line Focus and stable Study counts in [Tempo #270](https://github.com/tempo-v2/tempo/pull/270), atomic Gaps replacement in [Tempo #273](https://github.com/tempo-v2/tempo/pull/273), and selected-first authored Capture verification in Tempo #277.
 
