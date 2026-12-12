@@ -298,13 +298,17 @@ The companion's verification and optional physical slots each use one
 Stockfish thread and 16 MiB of hash. The optional socket cannot dispatch
 paired verification.
 
-The opt-in overlay starts off for each board session. Only its focused board
-or move navigation handles X. Visible disclosed analysis and review boards
+The opt-in overlay starts off for each board session. The common board
+shortcut dispatcher handles X for its focused board or move navigation.
+Disclosed analysis boards and explicit review viewers for completed puzzles
 coalesce position changes for 110 ms and drop obsolete deliveries by session,
 position and request generation. When automatic Stockfish evidence is already
 loading for that board, the threat waits for its bounded delivery to settle.
 Unavailability leaves the board and its existing actions available. Flipping
-the board reuses the result. Threat results never participate in move entry,
+the board reuses the result. Arrow width scales from 8 to 20 for an opponent
+gain of 0–300 centipawns. A favorable change into or out of a forced mate
+uses maximum width. A favorable change in mate distance with the same
+winner counts as 100 centipawns per move. Threat results never participate in move entry,
 authoring, Study, Learning, Queue or Games acceptance.
 
 ## Schema-3 handoff for Tempo #104
