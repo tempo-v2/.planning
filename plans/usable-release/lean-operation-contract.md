@@ -455,6 +455,12 @@ admission and apply budgets continue to cover the resumed work.
 | Qualify and publish a new material motif, Chess and Tactics | A pin, skewer, discovered attack or discovered check needs a legal connected payoff against every defense within the bounded material proof. A later motif conversion must itself pay for the material lost after the root. A root capture that exploits a pin or revealed check must improve the guaranteed gain by denying the claimed recapture. Use the existing complete root frame and closer-capture comparison. | An already-played move, ambiguity or failed payoff retains the finding. Incomplete evidence retries. Proven misses share one card per game and ply. Short mates, hanging pieces and forks keep precedence over the new motifs. Resolve competing new motifs by shortest proved route, UCI order and the preference for identical routes of skewer, pin, discovered check, then discovered attack. |
 | Issue and disclose, Study and Catalog | Study uses the existing game-tactic backlog and issued exercise version. The comparison reader supplies saved positions, scores and explicit proof arrow origins after a settled miss. | Revisions preserve issued versions, grades, receipts and the existing 90-day eligibility rule. Detector, engine and feedback availability have no influence on Study acceptance or selection. |
 
+Previously sealed repertoire comparisons apply their saved version and offset.
+Revision 1 records its original mismatch facts. Current comparisons use
+revision 2. Stopped schema-0 and schema-1 migration restores unfinished
+imported games using the historical `scan_new` job fields, then migrates
+those persisted jobs to the current Runner before serving.
+
 An absolute pin must deny an otherwise possible escape by the front piece.
 For a relative pin or skewer, a legal escape by the front piece must expose
 a proved rear capture. Both still require a material payoff against every
