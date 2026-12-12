@@ -8,10 +8,9 @@ New imports scan for pins, skewers, discovered attacks and discovered checks. Th
 
 The stopped comparison preserved 924,168 rows across 165 predecessor tables and verified 35 sealed artifacts. The stopped backup is `20261212T065951.487863Z-before-managed-cutover/tempo.sqlite3`. Read-only verification confirmed the registered server and both workers, the retained dataset and Study activity, and the installed Games reads.
 
-## Previous installation
+## Previous installation (Tempo #292)
 
-
-Tempo [#292](https://github.com/tempo-v2/tempo/pull/292) is running as `54af6cb9b3a05468841aab86bebc30e4111fead2` on schema 89 with Core 0.2.11. The independently reviewed tree is `05e8aac376f66dec6910e6638db3c34eac61ba51`. [Planning selection](https://github.com/tempo-v2/.planning/pull/423) authorized the sealed package.
+Tempo [#292](https://github.com/tempo-v2/tempo/pull/292) ran as `54af6cb9b3a05468841aab86bebc30e4111fead2` on schema 89 with Core 0.2.11. Its independently reviewed tree was `05e8aac376f66dec6910e6638db3c34eac61ba51`. [Planning selection](https://github.com/tempo-v2/.planning/pull/423) authorized the sealed package.
 
 Queue prepares up to four ready opening moves in authored board order before Study starts the pass. Ordinary tactics and other openings resume in the normal mix afterwards. Ready retries and published Game opening work retain priority. Each issued move has its own assessment and exact receipt.
 
