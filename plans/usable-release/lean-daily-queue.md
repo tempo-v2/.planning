@@ -315,8 +315,8 @@ complete ordinary order with no work may offer it. The ordinary Study summary ke
 shows a separate count of eligible unfinished Game route goals, including an
 active lease or temporarily yielded goal. The count uses current authored
 route evidence, required reply availability and holds, and the opening pause.
-It does not use a prepared offer or include the tactic backlog. Clearing the
-terminal goal generation changes the count even while the order rebuilds.
+The count can settle before the first offer publishes and covers opening work.
+Clearing the terminal goal generation changes it even while the order rebuilds.
 Issuing a Game opening advances the actual selection counter
 and leaves kind alternation and the ordinary cursor in place. If a pending
 threshold can move within the remaining prepared window, Queue fences that
