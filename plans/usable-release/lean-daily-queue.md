@@ -47,7 +47,10 @@ work remains in its source count and learned due work belongs to reviews. A full
 10,001-row pending sample makes affected totals provisional lower bounds,
 including `0+` when the observed prefix contains none of that category. The UI
 shows provisional totals with an updating indication without treating them as
-proof of readiness or completion. Queue rebuilds stale work in the background
+proof of readiness or completion. During a routine counts refresh, the browser
+keeps the last confirmed display for the current dataset. Failed or malformed
+delivery and invalidation make those counts display-only. A valid current
+response restores freshness. Queue rebuilds stale work in the background
 and can serve independently ready work. Before serving after restart, a single bounded Queue-owned
 update invalidates only the saved order basis and in-progress stage claims under
 the exclusive service database lock. Day membership, allowances, active exercises,
