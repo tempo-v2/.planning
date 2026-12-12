@@ -2,7 +2,15 @@
 
 ## Current recorded installation
 
-Tempo [#291](https://github.com/tempo-v2/tempo/pull/291) is running as `28816a7275b6ea613139377304983eb3d44b7a55` on schema 90 with Core 0.2.11. The independently reviewed tree is `73cc736a3d1e2d2bbafd665edc769d0003764cbd`. [The Planning selection](https://github.com/tempo-v2/.planning/pull/426) authorized this package.
+Tempo [#296](https://github.com/tempo-v2/tempo/pull/296) is running as `9bd4bc6ee689084ca8accc1c6d0c7cc56646db0c` on schema 90 with Core 0.2.11. The independently reviewed tree is `91ed989f083b90bc2b22904c9debceaef71fa8e4`. [Planning selection](https://github.com/tempo-v2/.planning/pull/428) authorized the sealed package.
+
+Study keeps confirmed same-day counts visible through queue preparation, with real zeros shown after publication. Quota-exempt Game openings stay available through Next without adding a daily New slot. This release also contains the merged Game tactic detector pipeline from [Tempo #291](https://github.com/tempo-v2/tempo/pull/291).
+
+The cutover preserved 922,760 rows across 167 predecessor tables and verified 35 sealed artifacts. The stopped backup is `20261212T071629.023224Z-before-managed-cutover/tempo.sqlite3`. Readback verified the registered server and workers, dataset, retained Study, and the Study counts response.
+
+## Previous release (Tempo #291)
+
+Tempo [#291](https://github.com/tempo-v2/tempo/pull/291) ran as `28816a7275b6ea613139377304983eb3d44b7a55` on schema 90 with Core 0.2.11. The independently reviewed tree is `73cc736a3d1e2d2bbafd665edc769d0003764cbd`. [The Planning selection](https://github.com/tempo-v2/.planning/pull/426) authorized this package.
 
 New imports scan for pins, skewers, discovered attacks and discovered checks. The existing explicit archive scan covers older games. Stockfish-qualified tactics use the ordinary game-puzzle publication and Study issuance path.
 
