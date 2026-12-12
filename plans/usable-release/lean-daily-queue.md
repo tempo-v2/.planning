@@ -121,6 +121,9 @@ offer first. When the ordinary picker chooses an opening, the captured ready
 window can supply up to four eligible targets including that choice. Choose an
 active exact route with the most targets, then the shortest prefix through the
 last target, then stable line identity. Publish those targets in board order.
+For a move before a continuation's authored start, use exact prefix authority
+from the already captured witnesses. Optional matching does no further
+Catalog probes after the bounded alternative route capture.
 Ordinary intervening tactics or unrelated openings resume in the normal mix
 after the pass. Ready retries and published Game openings keep their priority.
 Each issued member accounts for its actual review or introduction and obtains
@@ -137,7 +140,8 @@ cannot certify zero from a stale count or gate assessment.
 Queue stages up to 64 prepared entries from indexed lane prefixes and their
 authoritative ready totals. It starts a bounded refill when 32 or fewer entries
 remain and leaves valid entries available while refilling. A compatible refill
-keeps the remaining addressed pass members at its head. Advance validates the
+can retain up to three remaining addressed pass members at its head. The
+preservation check has a 25 ms budget in the existing worker. Advance validates the
 current member and priority before issuing the next lease. If the pass ends
 early, completed effects and unissued work retain their own identities.
 Publish only against the captured Study day, compatible versions and committed
