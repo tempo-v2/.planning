@@ -2,7 +2,15 @@
 
 ## Current recorded installation
 
-Tempo [#290](https://github.com/tempo-v2/tempo/pull/290) is running as `ca40bfb0cdf688a4b5dd39aa817239e5a9c1e33b` on schema 88 with Core 0.2.11. The independently reviewed tree is `5941892bd29c889618f3dbdb4f656fd7cc40d516`. [Planning selection](https://github.com/tempo-v2/.planning/pull/412) authorized the sealed package.
+Tempo [#277](https://github.com/tempo-v2/tempo/pull/277) is running as `584c6bddf48c78159d1fc1bcb8799bb8c9f10ee1` on schema 88 with Core 0.2.11. The independently reviewed tree is `2cbad6c292642602216ca6726dfbc3d9f9177798`. [The Planning selection](https://github.com/tempo-v2/.planning/pull/414) authorized this package.
+
+The release includes exact-line Focus and stable Study counts in [Tempo #270](https://github.com/tempo-v2/tempo/pull/270), atomic Gaps replacement in [Tempo #273](https://github.com/tempo-v2/tempo/pull/273), and selected-first authored Capture verification in Tempo #277.
+
+The stopped comparison preserved 918,381 rows across 165 predecessor tables and verified 35 sealed artifacts. The stopped backup is `20261212T014128.132626Z-before-managed-cutover/tempo.sqlite3`. Read-only verification found the registered service and both workers, the retained dataset and Study activity, and the expected Study counts, Gaps and Capture read surfaces.
+
+## Previous managed release
+
+Tempo [#290](https://github.com/tempo-v2/tempo/pull/290) ran as `ca40bfb0cdf688a4b5dd39aa817239e5a9c1e33b` on schema 88 with Core 0.2.11. The independently reviewed tree is `5941892bd29c889618f3dbdb4f656fd7cc40d516`. [Planning selection](https://github.com/tempo-v2/.planning/pull/412) authorized the sealed package.
 
 Outside Repertoire reads its own marked page and checks current Study disclosure and destination availability for the exact Browse handoff.
 
