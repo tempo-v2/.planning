@@ -2,7 +2,15 @@
 
 ## Current recorded installation
 
-Tempo [#296](https://github.com/tempo-v2/tempo/pull/296) is running as `9bd4bc6ee689084ca8accc1c6d0c7cc56646db0c` on schema 90 with Core 0.2.11. The independently reviewed tree is `91ed989f083b90bc2b22904c9debceaef71fa8e4`. [Planning selection](https://github.com/tempo-v2/.planning/pull/428) authorized the sealed package.
+Tempo [#297](https://github.com/tempo-v2/tempo/pull/297) is running as `dd2db87610ce61c21fd0b7b8c6d04626cd7659ef` on schema 91 with Core 0.2.11. The independently reviewed tree is `36fb5b6490d3f1d5756db6f67943a9ede762cdf4`. [Planning selection](https://github.com/tempo-v2/.planning/pull/431) authorized the sealed package.
+
+Study shows a quiet status while counts refresh or Next waits for the queue. A separate count includes each available unfinished opening correction from a game once. A matching issued correction remains counted during route preparation.
+
+The cutover preserved 1,247,276 rows across 167 predecessor tables and verified 35 sealed artifacts. The stopped backup is `20261212T134317.706041Z-before-managed-cutover/tempo.sqlite3`. Readback verified the registered server and workers, dataset, retained Study, and the opening-corrections response.
+
+## Previous release (Tempo #296)
+
+Tempo [#296](https://github.com/tempo-v2/tempo/pull/296) ran as `9bd4bc6ee689084ca8accc1c6d0c7cc56646db0c` on schema 90 with Core 0.2.11. The independently reviewed tree is `91ed989f083b90bc2b22904c9debceaef71fa8e4`. [Planning selection](https://github.com/tempo-v2/.planning/pull/428) authorized the sealed package.
 
 Study keeps confirmed same-day counts visible through queue preparation, with real zeros shown after publication. Quota-exempt Game openings stay available through Next without adding a daily New slot. This release also contains the merged Game tactic detector pipeline from [Tempo #291](https://github.com/tempo-v2/tempo/pull/291).
 
