@@ -89,7 +89,10 @@ execution capacity according to the operation's role.
 
 Admission, dispatch, SQLite open and query, and response encoding all count
 toward the declared deadline. Reads use zero SQLite lock wait and their
-existing SQL, row, and byte budgets. Cancellation retains capacity until the
+existing SQL, row, and byte budgets. Current Study, application context,
+Study counts and the opening-correction count can reuse one idle read-only
+handle per existing worker for the same database file. A request starts its
+own snapshot and returns the handle only after the transaction ends. Cancellation retains capacity until the
 physical work finishes. Drill commands use primary capacity for disposable,
 in-memory session effects. Read executors never accept durable commands or
 dispatch engine, provider, queue, or analysis jobs. Work returning 503 has
@@ -380,6 +383,12 @@ artifacts and the retained schema-5 predecessor.
 | Opening corrections from games, Queue and Store | General Study counts each unfinished forward Game route goal once. A valid matching issued Game lease stays visible while Study works on it. For unissued work, check the current active terminal reply and any required unseen authored parents against the Study day, holds and opening pause. Introduced contextual replies are optional. A temporary yield or another lease changes order without removing the correction. Historical backfill and manually prioritized work keep their ordinary paths. Completion addresses the issued goal generation. | `GET /api/study/opening-corrections` returns dataset, Study day, and exact, limited, updating or unavailable state. The independent reader has one physical slot, two admitted deliveries, a 250 ms deadline, two million SQLite VM steps, and limits of 256 eligibility candidates plus one indexed goal row to detect overflow, 4,096 reply addresses and 1 MiB of witness data. It writes zero rows. A confirmed zero requires complete evidence. It reads zero order, exercise, Study attempt or Games data. A failed count leaves grading and Next available. |
 | Prepare opening-correction route evidence, Queue and Catalog | Capture the unfinished goal’s exact route and reply epoch against the current Catalog authoring revision. Verify the authored prefix, its canonical moves and current learner reply addresses. Keep only the addresses, position availability and route verdict. | One separate Queue preparation lane checks up to 12 indexed goals and 1 MiB in a 500 ms turn. Capture has up to 450 ms, reserving the rest for idle-only writer admission and a transaction of up to 25 ms. Publication rechecks the authoring revision and goal state. An exact lead-in proof has a 50 ms slice and checks up to 16 indexed prefix pages. An unsettled goal leaves later goals available. Each Queue lane retains up to 32 addressed prefix cursors for the same authoring revision and retires idle cursors after ten minutes. Queue retries incomplete count evidence after traversing the active index and a 60-second interval. Reclaim finished rows in pages of 12 and use evidence only at its current authoring revision. Schema 91 creates an empty disposable projection and retains all existing work and receipts. |
 
+
+Queue checks correction preparation after coalesced change hints from committed
+writer turns. Queue owns the goal and authoring basis check. An unchanged
+basis exits before route capture, and deferred proof and reclamation retain
+the 60-second sweep.
+
 ## Schema-7 Game and Answer representations
 
 This increment starts from the installed schema-6 Lean release. The
@@ -456,6 +465,17 @@ admission and apply budgets continue to cover the resumed work.
 | Finish or retry one scan, Games Runner and Store | Apply a bounded batch and update the exact checkpoint in the same transaction. Release the producer after the addressed game and physical reclamation, then rotate the job through admission. A failed unsealed turn relinquishes its capacity after reclaim. A complete failed seal parks at its original address. | One active detector produces up to 32 MiB in a 60-second turn over at most 1,024 plies. Apply up to 40 material or four mate observations within 128 affected rows including triggers. Park at most one 32 MiB seal per family and six seals in total. Each parked seal affects admission for its own family. Retry consumes that exact seal, and physical reclaim releases its charge. |
 | Qualify and publish a new material motif, Chess and Tactics | A pin, skewer, discovered attack or discovered check needs a legal connected payoff against every defense within the bounded material proof. A later motif conversion must itself pay for the material lost after the root. A root capture that exploits a pin or revealed check must improve the guaranteed gain by denying the claimed recapture. Use the existing complete root frame and closer-capture comparison. | An already-played move, ambiguity or failed payoff retains the finding. Incomplete evidence retries. Proven misses share one card per game and ply. Short mates, hanging pieces and forks keep precedence over the new motifs. Resolve competing new motifs by shortest proved route, UCI order and the preference for identical routes of skewer, pin, discovered check, then discovered attack. |
 | Issue and disclose, Study and Catalog | Study uses the existing game-tactic backlog and issued exercise version. The comparison reader supplies saved positions, scores and explicit proof arrow origins after a settled miss. | Revisions preserve issued versions, grades, receipts and the existing 90-day eligibility rule. Detector, engine and feedback availability have no influence on Study acceptance or selection. |
+
+
+Archive and saved comparison computation share a 100 ms cooldown between
+eligible turns. Other Games jobs can claim during the cooldown. Archive
+intake, report staging, seal, and publication use idle-only writer admission
+with at most 15 ms to claim and 10 ms of pre-commit transaction work. Apply
+at most four detector observations or comparison decisions per paced turn
+within the existing affected-row and output limits. Expiry before commit
+leaves the last accepted checkpoint available for retry. A started commit
+settles before the writer accepts the next proposal. Explicit comparison
+acceptance and receipt recovery keep the same durable job identity.
 
 Previously sealed repertoire comparisons apply their saved version and offset.
 Revision 1 records its original mismatch facts. Revision 2 also applies the
