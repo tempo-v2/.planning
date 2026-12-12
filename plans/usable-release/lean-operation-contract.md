@@ -783,30 +783,33 @@ the existing Learning, Queue and Store interfaces.
 ## Contextual opening Study
 
 Queue's prepared head anchors an exercise along an exact current authored
-route supplied by Catalog through indexed target membership. Prepare the
-addressed target on one valid route. An optional group adds consecutive ready
-targets along that route in board order. Each scheduled review or introduction
-has its own attempt, assessment and completion identity.
+route compiled by Openings and Chess through indexed target membership.
+Prepare the addressed target on one valid route. An optional short pass groups
+ready targets on that route in board order before publication. Each scheduled
+review or introduction has its own attempt, assessment and completion identity.
 
 | Operation and owner | Authoritative inputs and permitted effects | Independence and failure |
 | --- | --- | --- |
-| Prepare Queue opening offers | The captured Queue day, lanes and work versions, plus Catalog's indexed publication for the exact reply. A move before a saved continuation’s authored start requires an active line in that repertoire and color authorizing its exact root and prefix through the reply. Prepare one target first. Group additional ready prepared targets only on that same route when the bounded preparation can prove their ordering and eligibility. | Grouping is optional. Failure leaves the single-target offer available. A missing route defers only the affected target. Other prepared work can publish. Queue reads zero Study attempts, cursors or coverage. An issued exercise pins its route and target occurrences. |
-| Issue and advance, Queue and application | The prepared head or the retained pass's next addressed member. Revalidate day, availability, schedule, retry identity, holds and introduction eligibility. Acquire one lease and charge an introduction at issuance. Increment selection spacing and apply the projected mix effect for each actual target. | Keep remaining work identities and spacing within Queue. Only the authored route, target occurrences and issued completion ticket cross to Study. A rejected member leaves unissued work in Queue and preserves any earlier accepted target. |
-| Study progression | One current versioned exercise and exact daily recall coverage. Learned contextual replies ask for first recall and replay after coverage. Unknown context is shown without introduction. A selected target remains a scheduled prompt even after prior contextual recall. | Information about how Queue selected the move has no effect. Correct incidental recall is ungraded. A matching repertoire mix-up can consume one ungraded retry per issued blind prompt. Other incorrect blind replies use ordinary Again. The guided correction resumes the same route if its remaining work is still valid. |
+| Prepare Queue opening offers | The captured Queue day, lanes and work versions, plus Catalog's indexed publication for the exact reply. A move before a saved continuation’s authored start requires an active line in that repertoire and color authorizing its exact root and prefix through the reply. Prepare one target first. Group up to four ready targets including the ordinary choice on one valid route within the captured window. Ready retries and published Game opening work keep precedence. | Grouping is optional. Failure leaves the single-target offer available. A missing route defers only the affected target. Other prepared work can publish. Queue reads zero Study attempts, cursors or coverage. An issued exercise pins its route and target occurrences. |
+| Compile authored Study content, Openings and Chess | Use the current route and its addressed Catalog positions, reply versions and accepted moves. Compile the canonical positions and authored plies through the last target. A compatible route match uses the same repertoire, color, canonical root and exact move prefix. | The compiler reads addressed Catalog facts within the existing Queue capture budget. The payload carries versioned content and legal board steps. Queue applies its own rules to decide today's targets. |
+| Issue and advance, Queue and application | The prepared head or the retained pass's next addressed member. Revalidate day, availability, schedule, retry identity, holds, introduction eligibility and current priority. Acquire one lease and charge an introduction at issuance. Increment selection spacing and apply the projected mix effect for each actual target. | Keep remaining work identities and spacing within Queue. Only the compiled authored content, route version, target occurrences and issued completion ticket cross to Study. A rejected member leaves unissued work in Queue and preserves any earlier accepted target. |
+| Study progression | One current prepared exercise, addressed reply versions, current introduction facts and exact daily recall coverage. Learned contextual replies ask for first recall and replay after coverage. Unknown context is shown without introduction. A selected target remains a scheduled prompt even after prior contextual recall. | Use the same issuance path for ordinary, retry, Focus and Game opening work. Correct incidental recall is ungraded. A matching repertoire mix-up can consume one ungraded retry per issued blind prompt. Other incorrect blind replies use ordinary Again. The guided correction resumes the same route if its remaining work is still valid. |
 | Prepare and issue repertoire branch evidence, Openings | Use live same-side authored replies and effective linked-variant overrides. Compare canonical root and exact preceding moves by both sides. A match requires distinct repertoire identities and different authored learner moves at that prefix. Names carry no authority. | One coalesced worker, a 60-second whole-operation deadline, 128 repertoire or linked variant scopes, 250,000 replayed plies, 100,000 reply reads and 65,536 witnesses. Stage and reclaim in at most 128 rows per transaction and publish only against the captured authored revision. Issue at most 16 KiB of addressed moves from the current projection. An unavailable projection leaves ordinary grading available. |
 | Accept a repertoire reminder, Study | Require a capability-bearing legal Play, an issued matching alternative and an unspent scheduled or recall prompt. Store one run revision and the immutable receipt. Return the original board and the same blind prompt. A correct retry gets the normal Good or contextual coverage. | No assessment, coverage, queue effect or optional content read on the reminder. A second miss or Reveal uses ordinary Again. Schema 73 preserves existing runs and receipts. Predecessor commands keep their existing behavior. |
 | Accept, leave or expire | Apply the addressed command, settle only its exact work, and store its immutable receipt together with accepted progression and Learning. | Replay precedes fresh validation. Plan and summary freshness never gate a valid issued answer. A lost or expired pass retains accepted grades and leaves unissued members in Queue. Schema upgrades preserve issued singleton exercises, issued grouped passes and all existing command receipts. |
 | Present an opening exercise, Study page | Show the issued board, Study summary and repertoire name. Use the issued role, legal moves and guide for gated board input and answer cues. Put card, focus, correction and recovery actions in Study actions. | The title and optional feedback cannot determine commands or assessments. Saved card notes load while the menu is open and the issued answer can be disclosed. A failed optional read leaves board input and recovery independent. Routine playback and completion create no inline prompt or banner. |
 
 Commands retain the 16 KiB input, 32 KiB receipt and 128 trigger-inclusive write
-limits. Study loads one canonical authored route of at most 32 KiB encoded and
-1,024 plies, and stores one issued exercise of at most 1 MiB. An over-limit
-exercise is unavailable. A prepared opening pass is at most 256 KiB encoded.
-Background preparation shares the existing 32 MiB aggregate capture budget.
-Queue checks route, answer and prerequisite byte lengths in SQL before
+limits. Openings compiles a canonical authored route of at most 32 KiB encoded
+and 1,024 plies into at most 1 MiB of prepared content. The pass carries at
+most 256 KiB of route and Queue member metadata. Study loads one compiled
+exercise, validates its addressed route and target versions, and reads current
+introductory status in one bounded query. It stores an issued exercise of at
+most 1 MiB. Background preparation shares the existing 32 MiB aggregate capture
+budget. Queue checks route, answer and prerequisite byte lengths in SQL before
 projecting their text and charges admitted bytes to the aggregate budget
 before decoding. An over-budget target can be deferred while independent offers
-remain available. The browser needs no preparation retry control.
+remain available.
 A pass ends on the last target rather than playing its opponent suffix.
 Neither Study progression nor Queue selection consults Games, optional
 analysis or model readiness.

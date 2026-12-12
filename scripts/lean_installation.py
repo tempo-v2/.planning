@@ -47,6 +47,7 @@ COVERAGE_APPLY_RECEIPT_SCHEMA = 82
 GAME_FORK_REVIEW_SCHEMA = 82
 GAME_PAYLOAD_INCOMPLETE_SCHEMA = 83
 STUDY_ORDER_ROUTE_DEFER_SCHEMA = 84
+PREPARED_OPENING_CONTENT_SCHEMA = 89
 GAME_PAYLOAD_CHUNK = 262144
 STUDY_37_RETIRED = frozenset("""
     approved_opening_edit opening_line_receipt opening_line_assessment opening_review_claim
@@ -1183,6 +1184,19 @@ def verify_game_fork_review(db, predecessor_schema, predecessor_tables):
     return db.execute(f"SELECT count(*) FROM ({source})").fetchone()[0]
 
 
+def fence_unvalidated_order(changes):
+    basis = changes.get("basis", "o.basis")
+    captured = changes.get("captured_revision", "o.captured_revision")
+    revision = changes.get("revision", "o.revision")
+    fence = f"o.singleton=1 AND (({basis}) IS NOT NULL OR ({captured}) IS NOT NULL)"
+    return {
+        **changes,
+        "basis": f"CASE WHEN {fence} THEN NULL ELSE ({basis}) END",
+        "captured_revision": f"CASE WHEN {fence} THEN NULL ELSE ({captured}) END",
+        "revision": f"({revision}) + CASE WHEN {fence} THEN 1 ELSE 0 END",
+    }
+
+
 def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
@@ -1207,6 +1221,14 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
         if predecessor["schema"] < GAME_UPLOAD_RECEIPT_SCHEMA <= schema:
             require(db.execute("SELECT count(*) FROM main.game_upload_receipt").fetchone() == (0,),
                     "Migration fabricated a Games upload receipt")
+        prepared_opening_upgrade = predecessor["schema"] < PREPARED_OPENING_CONTENT_SCHEMA <= schema
+        if prepared_opening_upgrade:
+            for table, predicate in (
+                ("study_order_entry", "opening_prepared IS NOT NULL OR opening_singleton IS NOT NULL"),
+                ("queue_opening_pass", "opening_prepared IS NOT NULL"),
+            ):
+                require(db.execute(f"SELECT 1 FROM main.{table} WHERE {predicate} LIMIT 1").fetchone() is None,
+                        f"Schema 89 migration populated opening content in {table}")
         tables = db.execute(
             "SELECT name FROM predecessor.sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'"
         ).fetchall()
@@ -1463,23 +1485,31 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                         "WHERE o.state IN ('preparing','pending','blocked') AND " + priority_epoch + "<0)")
                 changes = {**changes, **{column: f"({changes.get(column, f'o.{column}')}) + ({bump})"
                                         for column in ("priority", "openings")}}
-            if name == "study_order_state" and any(
-                predecessor["schema"] < fence_schema <= schema
-                for fence_schema in (OPENING_WITNESS_FENCE_SCHEMA, STUDY_ORDER_ROUTE_DEFER_SCHEMA)
+            if name == "study_order_state" and (
+                predecessor["schema"] < OPENING_WITNESS_FENCE_SCHEMA <= schema
+                or (not prepared_opening_upgrade
+                    and predecessor["schema"] < STUDY_ORDER_ROUTE_DEFER_SCHEMA <= schema)
             ):
-                basis = changes.get("basis", "o.basis")
-                captured = changes.get("captured_revision", "o.captured_revision")
-                revision = changes.get("revision", "o.revision")
-                fence = f"o.singleton=1 AND (({basis}) IS NOT NULL OR ({captured}) IS NOT NULL)"
-                changes = {
-                    **changes,
-                    "basis": f"CASE WHEN {fence} THEN NULL ELSE ({basis}) END",
-                    "captured_revision": f"CASE WHEN {fence} THEN NULL ELSE ({captured}) END",
-                    "revision": f"({revision}) + CASE WHEN {fence} THEN 1 ELSE 0 END",
-                }
+                changes = fence_unvalidated_order(changes)
             if (name == "study_order_state"
                     and predecessor["schema"] < RESPONSIVE_STUDY_ORDER_SCHEMA <= schema):
                 changes = {**changes, "basis": "NULL"}
+            if name == "study_order_state" and prepared_opening_upgrade:
+                # The new columns begin null. Only an unissued opening on the
+                # predecessor's head requires fencing its publication tokens.
+                fence = """o.singleton=1 AND EXISTS(
+                    SELECT 1 FROM predecessor.study_order_entry e
+                    WHERE e.generation=o.head AND e.kind='opening'
+                      AND (e.ordinal=-1 OR (e.ordinal>=o.cursor AND e.ordinal<o.size)))"""
+                changes = {
+                    **changes,
+                    **{column: f"CASE WHEN {fence} THEN NULL ELSE ({changes.get(column, f'o.{column}')}) END"
+                       for column in ("basis", "captured_revision", "required_stage", "forecast_stage")},
+                }
+                # The cumulative migration from schema 81–83 performs its
+                # final unvalidated-order fence after the new content fence.
+                if OPENING_WITNESS_FENCE_SCHEMA <= predecessor["schema"] < STUDY_ORDER_ROUTE_DEFER_SCHEMA:
+                    changes = fence_unvalidated_order(changes)
             if payload_upgrade and name == "jobs":
                 changes = {**changes, "upload_file": "NULL", "payload": "NULL"}
             if changes:
