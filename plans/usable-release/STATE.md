@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo [#300](https://github.com/tempo-v2/tempo/pull/300) is running as `73d719e1ccbed4be8066302ce87a12e3d2b222e9` on schema 92 with Core 0.2.11. Independent review covered tree `700a9793a943c06e19cd63e5a5adb666fb17a6e8`. [Planning selection](https://github.com/tempo-v2/.planning/pull/437) authorized the sealed package.
+
+The cutover verified 35 artifacts and preserved 1,824,218 rows across 173 predecessor tables. The stopped backup is `20261212T151223.079880Z-before-managed-cutover/tempo.sqlite3`. Read-only verification confirmed the retained dataset, Study, counts, correction count and served assets. On a disposable retained database, all 300 transitions settled and the compared Study p95 stayed within 10 ms of idle.
+
+## Previous release (Tempo #298)
+
 Tempo [#298](https://github.com/tempo-v2/tempo/pull/298) is running as `cae5020882ef3e556dd218f28c090e16a9eb0387` on schema 92 with Core 0.2.11. The independently reviewed tree is `0371b0657882e4cb3d8702152878ed76a2a8524d`. [Planning selection](https://github.com/tempo-v2/.planning/pull/435) authorized the sealed package.
 
 Games shows the simplest confirmed missed tactic within 30 CP of the best depth-14 move. Each finding opens the game before the missed move and replays the proved continuation. Study applies the established unique-answer and same-piece capture rules.
