@@ -441,6 +441,10 @@ admission and apply budgets continue to cover the resumed work.
 
 ## Generated tactic qualification
 
+The lane, root-depth, and precedence rules below describe schema 91 and
+earlier accepted material work. Schema 92 uses the shared admission and
+qualification contract in the next section.
+
 | Operation | Owner and permitted facts | Independence, limits and lifetime |
 | --- | --- | --- |
 | Qualify one suggested solution | Chess accepts the validated position, proposed legal roots and scores for all legal moves from a single depth-10 search. An alternative at most 30 CP worse, or preserving the same forced mate, makes the position ambiguous. The best move must be a detector candidate. | The outcome is independent of the motif and display data. Incomplete, terminal or inconsistent evidence cannot establish a verdict. The same rule can serve other generated tactics. |
@@ -456,6 +460,21 @@ admission and apply budgets continue to cover the resumed work.
 | Finish or retry one scan, Games Runner and Store | Apply a bounded batch and update the exact checkpoint in the same transaction. Release the producer after the addressed game and physical reclamation, then rotate the job through admission. A failed unsealed turn relinquishes its capacity after reclaim. A complete failed seal parks at its original address. | One active detector produces up to 32 MiB in a 60-second turn over at most 1,024 plies. Apply up to 40 material or four mate observations within 128 affected rows including triggers. Park at most one 32 MiB seal per family and six seals in total. Each parked seal affects admission for its own family. Retry consumes that exact seal, and physical reclaim releases its charge. |
 | Qualify and publish a new material motif, Chess and Tactics | A pin, skewer, discovered attack or discovered check needs a legal connected payoff against every defense within the bounded material proof. A later motif conversion must itself pay for the material lost after the root. A root capture that exploits a pin or revealed check must improve the guaranteed gain by denying the claimed recapture. Use the existing complete root frame and closer-capture comparison. | An already-played move, ambiguity or failed payoff retains the finding. Incomplete evidence retries. Proven misses share one card per game and ply. Short mates, hanging pieces and forks keep precedence over the new motifs. Resolve competing new motifs by shortest proved route, UCI order and the preference for identical routes of skewer, pin, discovered check, then discovered attack. |
 | Issue and disclose, Study and Catalog | Study uses the existing game-tactic backlog and issued exercise version. The comparison reader supplies saved positions, scores and explicit proof arrow origins after a settled miss. | Revisions preserve issued versions, grades, receipts and the existing 90-day eligibility rule. Detector, engine and feedback availability have no influence on Study acceptance or selection. |
+
+### Schema 92 shared material qualification and missed review
+
+| Operation and owner | Permitted inputs and effects | Bounds and lifetime |
+| --- | --- | --- |
+| Admit material scan, Games Runner and Chess | New game acceptance and explicit archive scan admit one shared material detector beside the existing short-mate and repertoire lanes. Chess receives the archived learner decision and returns legal roots, safe captures, forks, pins, skewers and discovered attacks or checks. | The scan retains one addressed game, 1,024 plies, 60 seconds and 32 MiB per detector turn. Apply retains the 40-finding and 128-row bounds. Schema 92 queues no archive scan and preserves earlier accepted lane plans and seals. |
+| Score one root, Stockfish companion and Tactics | Offer the exact dataset, game, ply, detector revision, legal root, score cursor and engine generation. Accept only a complete exact depth-14 restricted-root result. Each root starts with fresh search state and the same engine configuration. Use every legal root and compare from the learner's perspective. | One physical engine slot, up to five seconds per root, 64 KiB per private frame and two seconds per server delivery. The shared lane examines at most six indexed ready heads. One accepted root advances one durable cursor. Engine changes fence a new generation. Replay has no new effects and incomplete evidence cannot publish. Unfinished Games review and subsequent Study work alternate preference after an addressed state change or a retry that postpones ready work. Within each phase, after eight accepted fresh turns, ready archive work gets preference until an accepted archive turn resets that phase's counter. A retry that postpones ready work gives the opposite origin the next preference within that phase when eligible. An exact accepted Submit replay spends no turn. A repeated Retry within the postponed interval leaves preference unchanged. Started Games qualification keeps priority over untouched positions within the same origin. |
+| Select the miss, Chess and Tactics | Preserve proved shortest-mate precedence. A winning Stockfish mate score also suppresses material qualification. If the played move is within 30 CP of best, no material miss qualifies. Of proved tactics within 30 CP inclusive of best, prefer a safe immediate capture, then fewest plies needed against any legal defense, then score and canonical move order. A causal pin or discovery can explain the safety of a root capture. | One addressed legal position and complete aggregate frame. No provider, archive traversal, Queue, Study or Learning read. Save at most one missed-tactic projection per game and ply. Retain existing fork and better-capture review facts through the same addressed result. |
+| Publish eligible Study content, Tactics and Catalog | Use the accepted root evidence and the existing unique-answer and decisive same-piece capture rules. Prove any required fork continuation separately. Preserve issued versions, accepted grades, holds and receipts. | Accepted review and follow-up scores commit independently of Queue pacing. Study publication or retirement uses the existing writer and 128-row limit. Late predecessor verdicts settle their own receipts without changing a newer owned result. The 90-day offer interval remains unchanged. |
+| Browse missed tactics, Games | Read dataset, saved game headers and confirmed missed-tactic display facts. Selecting a row opens the exact game before the missed move and replays the saved continuation. | One physical optional reader and 25 rows per page, with the existing 250 ms, two-million-step and 2 MiB budgets. The visible page refreshes every five seconds and cancels obsolete requests. Browse performs zero writes and reads no score work, Queue, Study or Learning state. |
+
+The stopped upgrade preserves depth-10 feedback keys and adds support for
+depth-14 feedback. It preserves the schema-91 opening-correction projection.
+Neither upgrade nor review launches an engine. Stockfish remains outside the
+server.
 
 Previously sealed repertoire comparisons apply their saved version and offset.
 Revision 1 records its original mismatch facts. Revision 2 also applies the
@@ -1405,10 +1424,16 @@ transaction. `Preparing` defers publication. `Offer(generation)` permits it
 after the same opaque generation has been offered for 500 ms. Queue's
 `NoTacticOffer` permits it immediately, including an independently coherent
 empty tactic lane when opening routes are unavailable. The typed
-`queue_deferred` reply leaves durable work and receipts untouched. The worker
-retains the exact Submit frame and retries after 250 ms. Committed verdicts,
-stale work, and writer locks use their existing dispositions, including exact
-replay after two seconds for an uncertain acknowledgement.
+`queue_deferred` reply leaves durable work and receipts untouched. A shared
+schema-92 publication yields through the one-second Busy retry path, leaving
+its saved scores and payoff intact. The companion parks at most one deferred
+predecessor Submit and keeps a separate single-frame slot for current work.
+While the predecessor frame is parked, it uses a read-only shared-only offer.
+The exact predecessor frame gets priority at the next turn boundary after its
+250 ms retry interval. An uncertain acknowledgement uses the existing two-second
+exact replay interval. No new engine slot opens, and Queue preparation leaves
+unrelated Games review available. Committed verdicts, stale work and writer locks
+use their existing dispositions.
 
 The stopped migration holds currently eligible published game forks using the
 Catalog retirement projection. A fork still held by the short-mate or
