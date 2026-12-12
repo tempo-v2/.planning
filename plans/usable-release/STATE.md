@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo [#299](https://github.com/tempo-v2/tempo/pull/299) is running as `4d7b7d9d64da8d1766f36c82df395153f7b1e0a3` on schema 93 with Core 0.2.11. Independent review covered tree `b53e3af66e9573ba037409eed596b6c4bf554649`. [Planning selection](https://github.com/tempo-v2/.planning/pull/439) authorized the sealed package.
+
+The cutover verified 35 artifacts and preserved 1,824,218 rows across 173 predecessor tables. The stopped backup is `20261212T153505.018514Z-before-managed-cutover/tempo.sqlite3`. Read-only verification confirmed the retained dataset, Study, counts, correction count and served assets. The mounted and HTTP checks exercised a count-preserving rebuild on disposable data.
+
+## Previous release (Tempo #300)
+
 Tempo [#300](https://github.com/tempo-v2/tempo/pull/300) is running as `73d719e1ccbed4be8066302ce87a12e3d2b222e9` on schema 92 with Core 0.2.11. Independent review covered tree `700a9793a943c06e19cd63e5a5adb666fb17a6e8`. [Planning selection](https://github.com/tempo-v2/.planning/pull/437) authorized the sealed package.
 
 The cutover verified 35 artifacts and preserved 1,824,218 rows across 173 predecessor tables. The stopped backup is `20261212T151223.079880Z-before-managed-cutover/tempo.sqlite3`. Read-only verification confirmed the retained dataset, Study, counts, correction count and served assets. On a disposable retained database, all 300 transitions settled and the compared Study p95 stayed within 10 ms of idle.
