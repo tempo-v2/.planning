@@ -35,16 +35,18 @@ class GameReconciliationPreservationTest(unittest.TestCase):
                 CREATE TABLE tactics(id TEXT PRIMARY KEY,game_id TEXT,game_ply INTEGER,route TEXT,name TEXT,
                     retired INTEGER,game_discovery INTEGER);
                 CREATE TABLE cards(id TEXT PRIMARY KEY,kind TEXT,fen TEXT,answer_version TEXT,
-                    quarantined INTEGER,title TEXT,answers TEXT,title_after_answer INTEGER,retired INTEGER);
+                    quarantined INTEGER,title TEXT,answers TEXT,title_after_answer INTEGER,retired INTEGER,
+                    source_game_id TEXT,source_ply INTEGER);
                 CREATE TABLE lichess_cards(puzzle TEXT PRIMARY KEY,version TEXT,card TEXT UNIQUE);
                 CREATE TABLE lichess_versions(puzzle TEXT,version TEXT,fen TEXT,moves TEXT,branches TEXT,
                     PRIMARY KEY(puzzle,version));
                 INSERT INTO lichess_versions VALUES
                     ('game-puzzle:saved','1','test-position','["d1d5"]','[{"moves":["d1d5"]}]');
                 CREATE TABLE game_puzzle_collection(game TEXT,ply INTEGER,puzzle TEXT,version TEXT,mate INTEGER,
+                    found INTEGER NOT NULL DEFAULT 0,played_day TEXT NOT NULL DEFAULT '2026-12-13',
                     PRIMARY KEY(game,ply));
-                INSERT INTO game_puzzle_collection VALUES ('accepted',0,'game-puzzle:saved','1',0);
-                INSERT INTO game_puzzle_collection VALUES ('unavailable',0,'game-puzzle:saved','1',0);
+                INSERT INTO game_puzzle_collection(game,ply,puzzle,version,mate)
+                    VALUES ('accepted',0,'game-puzzle:saved','1',0), ('unavailable',0,'game-puzzle:saved','1',0);
                 CREATE TABLE missed_game_tactics(game_id TEXT,ply INTEGER,revision INTEGER,mate INTEGER,played TEXT,
                     movement TEXT,motif TEXT,continuation TEXT,played_cp INTEGER,chosen_cp INTEGER,best_cp INTEGER,
                     PRIMARY KEY(game_id,ply));
@@ -60,11 +62,13 @@ class GameReconciliationPreservationTest(unittest.TestCase):
                 CREATE TABLE game_line_tactic_publication(card TEXT PRIMARY KEY,preference INTEGER);
                 CREATE TABLE game_puzzle_day(card TEXT PRIMARY KEY,played_day TEXT);
                 CREATE TABLE prepared_queue(card_id TEXT PRIMARY KEY,active INTEGER,opening_due_at INTEGER,
-                    game_played_day TEXT,availability_version INTEGER);
+                    game_played_day TEXT,availability_version INTEGER,kind TEXT,due_at INTEGER,reserved INTEGER,
+                    tactic_source TEXT);
                 CREATE TABLE opening_next_study_day(card TEXT,version TEXT,due_at INTEGER);
                 CREATE TABLE daily_due(card_id TEXT,day TEXT,generation INTEGER);
-                CREATE TABLE daily_clock(current_day TEXT,personal_tactics INTEGER,sequence INTEGER);
-                INSERT INTO daily_clock VALUES ('2026-12-13',0,0);
+                CREATE TABLE daily_due_size(day TEXT,generation INTEGER,remaining INTEGER,PRIMARY KEY(day,generation));
+                CREATE TABLE daily_clock(current_day TEXT,personal_tactics INTEGER,sequence INTEGER,due_generation INTEGER);
+                INSERT INTO daily_clock VALUES ('2026-12-13',0,0,1);
                 CREATE TABLE daily_day(day TEXT PRIMARY KEY,due_head INTEGER,due_coverage INTEGER);
                 INSERT INTO daily_day VALUES ('2026-12-13',1,2);
                 CREATE TABLE study_order_state(singleton INTEGER PRIMARY KEY,revision INTEGER);
@@ -90,17 +94,19 @@ class GameReconciliationPreservationTest(unittest.TestCase):
                 CREATE TABLE game_material_mate_facts(marker INTEGER);
                 CREATE TABLE game_tactic_demonstrations(marker INTEGER);
                 CREATE TABLE game_tactic_reconciliation(singleton INTEGER PRIMARY KEY);
-                CREATE TABLE game_review_exercise(marker INTEGER);
+                CREATE TABLE game_review_exercise(game TEXT,ply INTEGER,puzzle TEXT,version TEXT,material_gain INTEGER,
+                    PRIMARY KEY(game,ply));
                 CREATE TABLE archived_review_only_game_tactics AS
                     SELECT * FROM missed_game_tactics WHERE game_id='unavailable';
                 DELETE FROM missed_game_tactics WHERE game_id='unavailable';
                 CREATE TABLE archived_game_puzzle_membership AS
                     SELECT * FROM game_puzzle_collection WHERE game='unavailable';
                 DELETE FROM game_puzzle_collection WHERE game='unavailable';
-                INSERT INTO tactics VALUES ('card','accepted',0,'["d1d5"]','Material',0,1);
-                INSERT INTO cards VALUES ('card','tactic','test-position',NULL,0,'Material','["d1d5"]',1,0);
+                INSERT INTO tactics VALUES
+                    ('card','accepted',0,'{"fen":"test-position","moves":["d1d5"]}','Material',0,1);
+                INSERT INTO cards VALUES ('card','tactic','test-position',NULL,0,'Material','["d1d5"]',1,0,'accepted',0);
                 INSERT INTO lichess_cards VALUES ('game-puzzle:saved','1','card');
-                INSERT INTO prepared_queue VALUES ('card',1,NULL,'2026-12-13',1);
+                INSERT INTO prepared_queue VALUES ('card',1,NULL,'2026-12-13',1,'tactic',NULL,0,'games');
                 INSERT INTO game_puzzle_day VALUES ('card','2026-12-13');
                 UPDATE daily_clock SET sequence=1,personal_tactics=1;
                 UPDATE study_order_state SET revision=2;
@@ -141,8 +147,8 @@ class GameReconciliationPreservationTest(unittest.TestCase):
                 migrate.assert_not_called()
 
     def test_candidate_cannot_change_a_replayed_projection(self):
-        self.execute(self.after, "UPDATE game_puzzle_day SET played_day='2026-12-14'")
-        with self.assertRaisesRegex(ValueError, "Retained rows differ in game_puzzle_day"):
+        self.execute(self.after, "UPDATE study_order_state SET revision=3")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in study_order_state"):
             self.compare()
 
     def test_substituted_executable_cannot_run_reference_or_recovery(self):
@@ -160,7 +166,7 @@ class GameReconciliationPreservationTest(unittest.TestCase):
             ("UPDATE jobs SET status='done'", "Retained rows differ in jobs"),
             ("UPDATE archived_review_only_game_tactics SET chosen_cp=200", "predecessor payloads"),
             ("UPDATE lichess_versions SET branches=NULL", "Reconciliation lost or changed lichess_versions"),
-            ("INSERT INTO game_puzzle_collection VALUES ('fabricated',0,'game-puzzle:saved','1',0)",
+            ("INSERT INTO game_puzzle_collection VALUES ('fabricated',0,'game-puzzle:saved','1',0,0,'2026-12-13')",
              "accepted occurrence"),
         )
         for statement, rejection in cases:
@@ -178,9 +184,9 @@ class GameReconciliationPreservationTest(unittest.TestCase):
     def seed_mate_promotion(self, published):
         with closing(sqlite3.connect(self.before)) as db, db:
             db.executescript("""
-                INSERT INTO game_puzzle_collection VALUES ('promotion',2,'game-puzzle:saved','1',1);
+                INSERT INTO game_puzzle_collection VALUES ('promotion',2,'game-puzzle:saved','1',1,0,'2026-12-13');
                 INSERT INTO tactics VALUES ('promoted','promotion',2,'["d1d5"]','Material',0,1);
-                INSERT INTO cards VALUES ('promoted','tactic','test-position',NULL,0,'Material','["d1d5"]',1,0);
+                INSERT INTO cards VALUES ('promoted','tactic','test-position',NULL,0,'Material','["d1d5"]',1,0,'promotion',2);
                 INSERT INTO lichess_versions VALUES
                     ('exercise:promoted','older','test-position','["d1d5"]','[{"moves":["d1d5"]}]');
             """)
@@ -247,7 +253,7 @@ class GameReconciliationPreservationTest(unittest.TestCase):
         with closing(sqlite3.connect(self.before)) as db, db:
             db.executescript("""
                 INSERT INTO tactics VALUES ('canonical','origin',0,'["d1d5"]','Mate in 1',0,1);
-                INSERT INTO cards VALUES ('canonical','tactic','test-position',NULL,0,'Mate in 1','["d1d5"]',1,0);
+                INSERT INTO cards VALUES ('canonical','tactic','test-position',NULL,0,'Mate in 1','["d1d5"]',1,0,'origin',0);
                 INSERT INTO lichess_cards VALUES ('exercise:canonical','1','canonical');
                 INSERT INTO lichess_versions VALUES
                     ('exercise:canonical','1','test-position','["d1d5"]','[{"moves":["d1d5"]}]');
@@ -258,14 +264,14 @@ class GameReconciliationPreservationTest(unittest.TestCase):
         def migrate(binary, database):
             self.migrate(binary, database)
             self.execute(database, """
-                INSERT INTO game_puzzle_collection VALUES ('duplicate',3,'exercise:canonical','1',1)
+                INSERT INTO game_puzzle_collection VALUES ('duplicate',3,'exercise:canonical','1',1,0,'2026-12-13')
             """)
 
         self.use_migration(migrate)
         self.assertEqual(self.compare(migrate)["retained_study_attempt"], 21)
         self.execute(self.before, "UPDATE cards SET quarantined=1 WHERE id='canonical'")
         self.use_migration(migrate)
-        with self.assertRaisesRegex(ValueError, "accepted occurrence for game_puzzle_collection"):
+        with self.assertRaisesRegex(ValueError, "accepted occurrence"):
             self.compare(migrate)
 
     def test_interrupted_reconciliation_resumes_only_a_disposable_copy(self):

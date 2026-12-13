@@ -1315,19 +1315,9 @@ def verify_game_tactic_reconciliation(db):
                           "published card versions outside mate promotion")
     require_retained_rows(db, "SELECT * FROM main.game_line_tactic_publication",
                           "SELECT * FROM predecessor.game_line_tactic_publication", "game line claims")
-    require_retained_rows(db, "SELECT * FROM main.daily_due", "SELECT * FROM predecessor.daily_due",
-                          "existing due entries")
+    verify_reconciled_due_counts(db)
 
-    require(db.execute("""
-        SELECT 1 FROM main.tactics t LEFT JOIN predecessor.tactics old ON old.id=t.id
-        LEFT JOIN predecessor.game_puzzle_collection p ON (p.game,p.ply)=(t.game_id,t.game_ply)
-        LEFT JOIN predecessor.lichess_versions saved USING(puzzle,version)
-        LEFT JOIN main.lichess_cards binding ON binding.card=t.id
-        LEFT JOIN main.lichess_versions issued ON (issued.puzzle,issued.version)=(binding.puzzle,binding.version)
-        WHERE old.id IS NULL AND (p.game IS NULL OR issued.puzzle IS NULL
-            OR (issued.fen,issued.moves,issued.branches) IS NOT (saved.fen,saved.moves,saved.branches))
-        LIMIT 1
-    """).fetchone() is None, "Reconciliation added a tactic without its saved collection recipe")
+    verify_reconciled_game_publication(db)
     require(db.execute("""
         SELECT 1 FROM main.lichess_versions v
         LEFT JOIN predecessor.lichess_versions prior USING(puzzle,version)
@@ -1376,6 +1366,7 @@ def verify_game_tactic_reconciliation(db):
         require_retained_rows(db, f"SELECT {fields} FROM predecessor.{table}",
                               f"SELECT {fields} FROM main.{table} UNION SELECT {fields} FROM main.{archive}",
                               f"{table} retained or archived payloads")
+    verify_reconciled_game_reviews(db)
 
     require(db.execute("""
         SELECT 1 FROM predecessor.game_mate_findings o LEFT JOIN main.game_mate_findings n USING(game_id,ply)
@@ -1409,6 +1400,174 @@ def verify_game_tactic_reconciliation(db):
                OR n.day IS NOT (SELECT current_day FROM predecessor.daily_clock))
         LIMIT 1
     """).fetchone() is None, "Reconciliation changed an unrelated due head")
+
+
+def verify_reconciled_due_counts(db):
+    require_retained_rows(db, "SELECT * FROM main.daily_due", "SELECT * FROM predecessor.daily_due",
+                          "existing due entries")
+    db.execute("""
+        CREATE TEMP VIEW reconciliation_due_removals AS
+        SELECT * FROM predecessor.daily_due
+        EXCEPT SELECT * FROM main.daily_due
+    """)
+    require(db.execute("""
+        SELECT 1 FROM temp.reconciliation_due_removals removed
+        LEFT JOIN predecessor.cards old ON old.id=removed.card_id
+        LEFT JOIN main.cards current ON current.id=removed.card_id
+        LEFT JOIN predecessor.prepared_queue old_queue ON old_queue.card_id=removed.card_id
+        LEFT JOIN main.prepared_queue new_queue ON new_queue.card_id=removed.card_id
+        LEFT JOIN predecessor.daily_day day ON day.day=removed.day
+        WHERE removed.day IS NOT (SELECT current_day FROM predecessor.daily_clock)
+           OR (removed.generation IS NOT (SELECT due_generation FROM predecessor.daily_clock)
+               AND removed.generation IS NOT day.due_head)
+           OR (old.answers IS current.answers
+               AND (old_queue.card_id IS NULL OR new_queue.card_id IS NULL
+                    OR old_queue.active IS new_queue.active))
+        LIMIT 1
+    """).fetchone() is None, "Reconciliation removed a due entry outside its definition or availability change")
+    # The existing DELETE trigger decrements the predecessor counter and
+    # removes the key at zero. Unaffected keys retain their exact values.
+    equal_rows(db, """
+        WITH removed AS (
+            SELECT day,generation,count(*) AS count FROM temp.reconciliation_due_removals GROUP BY day,generation
+        )
+        SELECT o.day,o.generation,o.remaining-coalesce(r.count,0)
+        FROM predecessor.daily_due_size o LEFT JOIN removed r USING(day,generation)
+        WHERE o.remaining>coalesce(r.count,0)
+    """, "SELECT day,generation,remaining FROM main.daily_due_size", "reconciled due counts")
+
+
+def verify_reconciled_game_publication(db):
+    require(db.execute("""
+        SELECT 1 FROM main.tactics t LEFT JOIN predecessor.tactics old ON old.id=t.id
+        LEFT JOIN predecessor.game_puzzle_collection p ON (p.game,p.ply)=(t.game_id,t.game_ply)
+        LEFT JOIN predecessor.lichess_versions saved USING(puzzle,version)
+        LEFT JOIN main.lichess_cards binding ON binding.card=t.id
+        LEFT JOIN main.lichess_versions issued ON (issued.puzzle,issued.version)=(binding.puzzle,binding.version)
+        LEFT JOIN main.game_puzzle_collection active ON (active.game,active.ply)=(t.game_id,t.game_ply)
+        LEFT JOIN main.cards c ON c.id=t.id
+        WHERE old.id IS NULL AND (
+            p.game IS NULL OR issued.puzzle IS NULL OR c.kind IS NOT 'tactic'
+            OR (c.source_game_id,c.source_ply) IS NOT (t.game_id,t.game_ply)
+            OR (active.puzzle,active.version) IS NOT (issued.puzzle,issued.version)
+            OR (issued.fen,issued.moves,issued.branches) IS NOT (saved.fen,saved.moves,saved.branches)
+            OR c.fen IS NOT issued.fen OR json_extract(t.route,'$.fen') IS NOT issued.fen
+            OR json(json_extract(t.route,'$.moves')) IS NOT json(issued.moves)
+            OR coalesce(json_array_length(c.answers),0)=0 OR json(c.answers) IS NOT (
+                SELECT json_group_array(root) FROM (
+                    SELECT DISTINCT json_extract(value,'$.moves[0]') AS root
+                    FROM json_each(issued.branches) ORDER BY root
+                )
+            )
+        ) LIMIT 1
+    """).fetchone() is None, "Reconciliation added a tactic without its active and exact saved collection recipe")
+    require_retained_rows(db, """SELECT id FROM main.cards EXCEPT SELECT id FROM predecessor.cards""",
+                          "SELECT id FROM main.tactics EXCEPT SELECT id FROM predecessor.tactics",
+                          "added Study tactics")
+    require_retained_rows(db, """SELECT card_id FROM main.prepared_queue
+                                EXCEPT SELECT card_id FROM predecessor.prepared_queue""",
+                          "SELECT id FROM main.cards EXCEPT SELECT id FROM predecessor.cards",
+                          "added game Queue cards")
+    require(db.execute("""
+        SELECT 1 FROM main.prepared_queue n
+        LEFT JOIN predecessor.prepared_queue o USING(card_id)
+        LEFT JOIN main.cards c ON c.id=n.card_id
+        LEFT JOIN main.game_puzzle_day d ON d.card=n.card_id
+        WHERE o.card_id IS NULL AND (
+            n.kind IS NOT 'tactic' OR n.active IS NOT (NOT (c.retired OR c.quarantined))
+            OR n.due_at IS NOT NULL OR n.reserved IS NOT 0 OR n.tactic_source IS NOT 'games'
+            OR d.card IS NULL OR n.game_played_day IS NOT d.played_day
+        ) LIMIT 1
+    """).fetchone() is None, "Reconciliation added a Queue card without its accepted Game eligibility")
+
+    # Published FEN is already normalized by Chess. Canonical mate aliases
+    # can share the position even when their recorded game counters differ.
+    db.create_function("reconciliation_board", 1, lambda fen: fen.rsplit(" ", 2)[0] if fen else None,
+                       deterministic=True)
+    require(db.execute("""
+        SELECT 1 FROM (
+            SELECT * FROM main.game_puzzle_collection
+            EXCEPT SELECT * FROM predecessor.game_puzzle_collection
+        ) p
+        LEFT JOIN main.lichess_cards binding USING(puzzle,version)
+        LEFT JOIN main.tactics t ON t.id=binding.card AND t.retired=0
+        LEFT JOIN main.cards c ON c.id=t.id AND c.quarantined=0
+        LEFT JOIN predecessor.game_mate_findings finding ON (finding.game_id,finding.ply)=(p.game,p.ply)
+        LEFT JOIN predecessor.game_puzzle_collection old ON (old.game,old.ply)=(p.game,p.ply)
+        LEFT JOIN predecessor.lichess_versions prior_mate
+            ON (prior_mate.puzzle,prior_mate.version)=(old.puzzle,old.version)
+        LEFT JOIN main.lichess_versions linked
+            ON (linked.puzzle,linked.version)=(p.puzzle,p.version)
+        LEFT JOIN main.game_mate_cards canonical ON canonical.card=binding.card
+        WHERE c.id IS NULL OR (
+            (t.game_id,t.game_ply) IS NOT (p.game,p.ply)
+            AND (p.mate IS NOT 1 OR (
+                finding.card IS NOT binding.card AND (
+                    old.mate IS NOT 1 OR canonical.card IS NULL OR prior_mate.fen IS NULL
+                    OR reconciliation_board(prior_mate.fen) IS NOT reconciliation_board(linked.fen)
+                )
+            ))
+        ) LIMIT 1
+    """).fetchone() is None, "Reconciliation changed a live collection link without its accepted occurrence")
+
+    require_retained_rows(db, "SELECT card FROM predecessor.game_puzzle_day",
+                          "SELECT card FROM main.game_puzzle_day", "predecessor game recency keys")
+    require(db.execute("""
+        SELECT 1 FROM main.game_puzzle_day n LEFT JOIN predecessor.game_puzzle_day o USING(card)
+        LEFT JOIN main.lichess_cards l ON l.card=n.card
+        WHERE (o.card IS NULL OR n.played_day IS NOT o.played_day) AND (
+          (o.played_day IS NOT NULL AND (n.played_day IS NULL OR n.played_day<o.played_day))
+          OR NOT EXISTS (
+              SELECT 1 FROM main.game_puzzle_collection p
+              WHERE (p.puzzle,p.version)=(l.puzzle,l.version) AND nullif(p.played_day,'') IS n.played_day
+              UNION
+              SELECT 1 FROM main.game_review_exercise a
+              JOIN main.game_puzzle_collection p USING(game,ply)
+              WHERE (a.puzzle,a.version)=(l.puzzle,l.version) AND nullif(p.played_day,'') IS n.played_day
+          ))
+        LIMIT 1
+    """).fetchone() is None, "Reconciliation changed game recency without a linked Games day")
+    require(db.execute("""
+        SELECT 1 FROM predecessor.prepared_queue o JOIN main.prepared_queue n USING(card_id)
+        JOIN predecessor.cards old ON old.id=o.card_id JOIN main.cards current ON current.id=o.card_id
+        LEFT JOIN main.game_puzzle_day d ON d.card=o.card_id
+        LEFT JOIN predecessor.game_puzzle_day previous_day ON previous_day.card=o.card_id
+        WHERE (n.game_played_day IS NOT o.game_played_day
+               AND (d.card IS NULL OR n.game_played_day IS NOT d.played_day
+                    OR (d.card,d.played_day) IS (previous_day.card,previous_day.played_day)))
+           OR (n.active IS NOT o.active
+               AND (n.active IS NOT (NOT (current.retired OR current.quarantined))
+                    OR (old.retired,old.quarantined) IS (current.retired,current.quarantined)))
+           OR (n.availability_version IS NOT o.availability_version
+               AND n.active IS o.active AND current.answers IS old.answers)
+        LIMIT 1
+    """).fetchone() is None, "Reconciliation changed Queue eligibility or recency without its owning fact")
+
+
+def verify_reconciled_game_reviews(db):
+    require(db.execute("""
+        SELECT 1 FROM main.missed_game_tactics r
+        LEFT JOIN main.game_review_exercise a ON (a.game,a.ply)=(r.game_id,r.ply)
+        LEFT JOIN main.lichess_versions v ON (v.puzzle,v.version)=(a.puzzle,a.version)
+        LEFT JOIN main.game_puzzle_collection p ON (p.game,p.ply)=(r.game_id,r.ply)
+        WHERE v.puzzle IS NULL OR json(r.continuation) IS NOT json(v.moves)
+           OR r.movement IS NOT json_extract(v.moves,'$[0]') OR a.material_gain IS NOT NULL
+           OR (
+               (p.puzzle,p.version,p.mate,p.found) IS NOT (a.puzzle,a.version,r.mate,0)
+               AND NOT EXISTS(
+                   -- A material lesson can retain its addressed version when
+                   -- the collection preserves its predecessor mate reference.
+                   SELECT 1 FROM predecessor.game_puzzle_collection old
+                   JOIN main.lichess_cards l ON (l.puzzle,l.version)=(a.puzzle,a.version)
+                   JOIN main.tactics t ON t.id=l.card AND t.retired=0
+                   JOIN main.cards c ON c.id=t.id AND c.quarantined=0
+                   WHERE (old.game,old.ply,old.puzzle,old.version)=(p.game,p.ply,p.puzzle,p.version)
+                     AND (t.game_id,t.game_ply)=(r.game_id,r.ply)
+                     AND old.mate=1 AND p.mate=1 AND r.mate=0
+               )
+           )
+        LIMIT 1
+    """).fetchone() is None, "Reconciliation kept a Games review without its accepted occurrence and exact route")
 
 
 def verify_reconciled_game_lesson_archives(db):
