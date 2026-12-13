@@ -2018,10 +2018,14 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
                     with closing(read_db(database)) as db:
                         require(db.execute("SELECT singleton,ready FROM game_payload_migration").fetchall() == [(1, 0)],
                                 "Incomplete Games migration marker differs")
-                require(current["schema"] == upgraded_schema or incomplete,
+                material_staging = (
+                    material_mate_safety_upgrade(original["schema"], upgraded_schema)
+                    and original["schema"] < current["schema"] == GAME_MATERIAL_MATE_SAFETY_SCHEMA - 1
+                )
+                require(current["schema"] == upgraded_schema or incomplete or material_staging,
                         "The stopped Lean database has an unexpected schema")
                 if not chunked:
-                    compare_database(sealed, database, upgraded_schema, capture_fens=capture_fens,
+                    compare_database(sealed, database, current["schema"], capture_fens=capture_fens,
                                      fork_payoffs=fork_payoffs, material_withdrawals=material_withdrawals)
                 # Before possible activation, a partial candidate is evidence only.
                 archive_file = list(database_file)

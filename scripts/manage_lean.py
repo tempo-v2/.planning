@@ -672,8 +672,9 @@ def recover_pre_activation(installation, entry):
         upgraded = entry["upgraded_schema"]
         require(type(upgraded) is int and upgraded >= installed.schema, "Invalid interrupted candidate schema")
         material_withdrawals = None
-        if not evidence.exists() and host.identity(installation.database)["schema"] != installed.schema:
-            if host.material_mate_safety_upgrade(installed.schema, upgraded):
+        if not evidence.exists() and (current_schema := host.identity(installation.database)["schema"]) != installed.schema:
+            if host.material_mate_safety_upgrade(installed.schema, upgraded) and current_schema == upgraded:
+                require(isinstance(manifest["candidate"], dict), "No published candidate for the interrupted material migration")
                 candidate = Release.candidate(manifest["candidate"])
                 require(candidate.commit == entry["candidate"] and candidate.schema == upgraded,
                         "The interrupted material migration differs from the published candidate")
@@ -684,7 +685,9 @@ def recover_pre_activation(installation, entry):
                         binary, sealed, installed.schema, upgraded)
                 candidate.verify(installation)
             else:
-                require(installed.schema < host.GAME_PAYLOAD_SCHEMA <= upgraded,
+                require(installed.schema < host.GAME_PAYLOAD_SCHEMA <= upgraded
+                        or (host.material_mate_safety_upgrade(installed.schema, upgraded)
+                            and current_schema == host.GAME_MATERIAL_MATE_SAFETY_SCHEMA - 1),
                         "The interrupted older migration requires its original comparison")
         database_file = host.restore(
             installation, saved, evidence, entry["uploads"], upgraded,
