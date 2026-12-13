@@ -88,7 +88,8 @@ its independent Learning schedule. Reseeding the Queue projection checks the
 exact current binding before restoring the Daily due exemption.
 
 Games supplies the archived date when Catalog publishes or republishes the
-addressed puzzle, and Store projects the date and current binding for Queue.
+addressed puzzle. For a shared exercise Catalog supplies the newest current
+occurrence day for its exact binding. Store projects the date and current binding for Queue.
 An archive enrichment can update a game without synchronously rewriting its
 puzzles. Date changes invalidate affected unissued order and due preparation.
 The window advances with the normal Study-day rollover. The filter writes no
