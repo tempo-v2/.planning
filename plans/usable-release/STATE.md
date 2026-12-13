@@ -10,7 +10,7 @@ The cutover verified 35 artifacts and preserved 2,706,848 rows across 180 predec
 
 ## Previous release (Tempo #309)
 
-Tempo [#309](https://github.com/tempo-v2/tempo/pull/309) is running as `a20a0bec69b47a75caeffc300b1a18256274c293` on schema 96 with Core 0.2.11. Independent review covered tree `78e150790815b08f5f45e245a33cd069fa1bc9b8`. [Planning selection](https://github.com/tempo-v2/.planning/pull/457) authorized the sealed package.
+Tempo [#309](https://github.com/tempo-v2/tempo/pull/309) ran as `a20a0bec69b47a75caeffc300b1a18256274c293` on schema 96 with Core 0.2.11. Independent review covered tree `78e150790815b08f5f45e245a33cd069fa1bc9b8`. [Planning selection](https://github.com/tempo-v2/.planning/pull/457) authorized the sealed package.
 
 The cutover verified 35 artifacts and preserved 2,595,119 rows across 180 predecessor tables. The stopped backup is `20261213T160910.239550Z-before-managed-cutover/tempo.sqlite3`. Read-only verification confirmed the registered server and workers, retained dataset and Study, and game puzzle collection and served assets.
 
