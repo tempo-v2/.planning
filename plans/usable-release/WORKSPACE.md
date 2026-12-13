@@ -76,6 +76,16 @@ command receipt for the exact retained run and revision. Leaving or replacing
 that run also requires its final Leave or Repeat receipt. A changing view is
 retried within the existing readiness poll.
 
+For the schema 97 to 98 upgrade, managed verification replays the sealed
+Tempo executable's stopped game-tactic reconciliation on a disposable copy
+of the same predecessor used for preservation. The comparison still requires
+exact equality of unrelated tables and independently checks issued versions,
+accepted feedback, archived Games payloads, and the scope of mutable game
+and queue projections. Before candidate activation, recovery can resume a
+partial reconciliation on a disposable copy and verify it against that
+reference. The original stopped database remains available for archival
+before the verified predecessor backup is restored.
+
 ### Finalize a candidate after an interrupted cutover
 
 When the managed journal records that the candidate may have accepted writes,

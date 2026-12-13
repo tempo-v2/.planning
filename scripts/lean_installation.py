@@ -1198,6 +1198,218 @@ def fence_unvalidated_order(changes):
 
 
 GAME_MATERIAL_MATE_SAFETY_SCHEMA = 95
+GAME_TACTIC_RECONCILIATION_SCHEMA = 98
+GAME_RECONCILIATION_PROJECTIONS = frozenset("""
+    tactics cards lichess_cards lichess_versions game_tactic_feedback archived_game_tactic_content
+    game_line_tactic_publication game_mate_cards game_mate_findings game_puzzle_collection
+    missed_game_tactics game_puzzle_day prepared_queue daily_clock daily_day daily_due
+    daily_due_size study_order_state
+""".split())
+GAME_RECONCILIATION_ADDITIONS = frozenset("""
+    game_material_review_verdicts catalog_game_material_verdicts game_material_mate_facts
+    game_tactic_demonstrations game_tactic_reconciliation archived_review_only_game_tactics
+    archived_game_puzzle_membership game_review_exercise
+""".split())
+
+
+@dataclass(frozen=True)
+class ReconciliationBinary:
+    path: Path
+    digest: str
+
+    def verified_path(self):
+        binary = regular_file(self.path.parent, self.path.name)
+        require(sha256(binary) == self.digest, "The sealed game reconciliation executable changed")
+        return binary
+
+
+def game_tactic_reconciliation_upgrade(predecessor, schema):
+    return (predecessor, schema) == (97, GAME_TACTIC_RECONCILIATION_SCHEMA)
+
+
+def require_retained_rows(db, old, new, name):
+    require(db.execute(f"SELECT 1 FROM (SELECT * FROM ({old}) EXCEPT SELECT * FROM ({new})) LIMIT 1").fetchone()
+            is None,
+            f"Reconciliation lost or changed {name}")
+
+
+def verify_game_tactic_reconciliation(db):
+    # This is an install audit of persisted effects. Chess and Catalog still
+    # decide which recipe, route and comparison represent an occurrence.
+    require(
+        {name for name, in db.execute("""
+            SELECT name FROM main.sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'
+            EXCEPT SELECT name FROM predecessor.sqlite_schema WHERE type='table'
+        """)} == GAME_RECONCILIATION_ADDITIONS,
+        "Unexpected schema-98 reconciliation table inventory",
+    )
+    for table in sorted(GAME_RECONCILIATION_ADDITIONS):
+        equal_rows(db, f"SELECT * FROM reconciled.{table}", f"SELECT * FROM main.{table}", table)
+    for table in ("game_tactic_reconciliation", "game_tactic_demonstrations"):
+        require(db.execute(f"SELECT 1 FROM main.{table} LIMIT 1").fetchone() is None,
+                f"Stopped reconciliation left unexpected rows in {table}")
+    require(db.execute("""SELECT 1 FROM main.simple_game_tactic_work
+        WHERE exchange_variations IS NOT NULL OR exchange_step<>0 OR exchange_progress IS NOT NULL
+        LIMIT 1""").fetchone() is None, "Stopped reconciliation admitted exchange work")
+
+    db.executescript("""
+        CREATE TEMP TABLE reconciliation_occurrences(game TEXT, ply INTEGER, PRIMARY KEY(game,ply)) WITHOUT ROWID;
+        INSERT INTO reconciliation_occurrences
+        SELECT game,ply FROM predecessor.game_puzzle_collection;
+        INSERT OR IGNORE INTO reconciliation_occurrences
+        SELECT t.game_id,t.game_ply FROM predecessor.tactics t
+        JOIN predecessor.cards c ON c.id=t.id
+        WHERE t.game_id IS NOT NULL AND t.game_ply IS NOT NULL AND t.retired=0 AND c.quarantined=0;
+        CREATE TEMP TABLE reconciliation_cards(id TEXT PRIMARY KEY) WITHOUT ROWID;
+        INSERT INTO reconciliation_cards
+        SELECT t.id FROM main.tactics t JOIN reconciliation_occurrences o
+        ON (o.game,o.ply)=(t.game_id,t.game_ply);
+        CREATE TEMP TABLE reconciliation_promotions(id TEXT PRIMARY KEY) WITHOUT ROWID;
+        INSERT INTO reconciliation_promotions
+        SELECT t.id FROM predecessor.tactics t JOIN predecessor.game_puzzle_collection p
+        ON (p.game,p.ply)=(t.game_id,t.game_ply) WHERE p.mate=1;
+    """)
+    for table, key, scope in (
+        ("cards", "id", "reconciliation_cards"),
+        ("tactics", "id", "reconciliation_cards"),
+        ("lichess_cards", "card", "reconciliation_cards"),
+        ("game_puzzle_day", "card", "reconciliation_cards"),
+        ("prepared_queue", "card_id", "reconciliation_cards"),
+        ("game_line_tactic_publication", "card", "reconciliation_promotions"),
+        ("daily_due", "card_id", "reconciliation_promotions"),
+    ):
+        outside = f"WHERE NOT EXISTS(SELECT 1 FROM temp.{scope} s WHERE s.id=o.{key})"
+        equal_rows(db, f"SELECT o.* FROM predecessor.{table} o {outside}",
+                   f"SELECT o.* FROM main.{table} o {outside}", f"{table} outside reconciliation scope")
+
+    # A source occurrence identifies the only rows whose mutable game content
+    # can change. Old identity, issued recipes and accepted feedback survive.
+    for table, updates in (
+        ("tactics", {"name", "route", "retired", "game_discovery"}),
+        ("cards", {"title", "answers", "title_after_answer", "retired"}),
+        ("prepared_queue", {"active", "availability_version", "game_played_day"}),
+    ):
+        columns = ", ".join(f'"{row[1]}"' for row in db.execute(f"PRAGMA predecessor.table_info({table})")
+                            if row[1] not in updates)
+        require_retained_rows(db, f"SELECT {columns} FROM predecessor.{table}",
+                              f"SELECT {columns} FROM main.{table}", f"{table} identity")
+        if table != "prepared_queue":
+            equal_rows(
+                db, f"SELECT o.* FROM predecessor.{table} o "
+                    "WHERE NOT EXISTS(SELECT 1 FROM temp.reconciliation_promotions p WHERE p.id=o.id)",
+                f"SELECT o.* FROM main.{table} o JOIN predecessor.{table} old ON old.id=o.id "
+                    "WHERE NOT EXISTS(SELECT 1 FROM temp.reconciliation_promotions p WHERE p.id=o.id)",
+                f"{table} outside mate promotion",
+            )
+    for table in ("lichess_versions", "game_mate_cards", "game_tactic_feedback", "archived_game_tactic_content"):
+        require_retained_rows(db, f"SELECT * FROM predecessor.{table}", f"SELECT * FROM main.{table}", table)
+    require_retained_rows(db, "SELECT puzzle,card FROM predecessor.lichess_cards",
+                          "SELECT puzzle,card FROM main.lichess_cards", "published card binding identities")
+    require_retained_rows(db, "SELECT * FROM main.game_line_tactic_publication",
+                          "SELECT * FROM predecessor.game_line_tactic_publication", "game line claims")
+    require_retained_rows(db, "SELECT * FROM main.daily_due", "SELECT * FROM predecessor.daily_due",
+                          "existing due entries")
+
+    require(db.execute("""
+        SELECT 1 FROM main.tactics t LEFT JOIN predecessor.tactics old ON old.id=t.id
+        LEFT JOIN predecessor.game_puzzle_collection p ON (p.game,p.ply)=(t.game_id,t.game_ply)
+        LEFT JOIN predecessor.lichess_versions saved USING(puzzle,version)
+        LEFT JOIN main.lichess_cards binding ON binding.card=t.id
+        LEFT JOIN main.lichess_versions issued ON (issued.puzzle,issued.version)=(binding.puzzle,binding.version)
+        WHERE old.id IS NULL AND (p.game IS NULL OR issued.puzzle IS NULL
+            OR (issued.fen,issued.moves,issued.branches) IS NOT (saved.fen,saved.moves,saved.branches))
+        LIMIT 1
+    """).fetchone() is None, "Reconciliation added a tactic without its saved collection recipe")
+    require(db.execute("""
+        SELECT 1 FROM main.lichess_versions v
+        LEFT JOIN predecessor.lichess_versions prior USING(puzzle,version)
+        LEFT JOIN main.lichess_cards l USING(puzzle,version)
+        LEFT JOIN temp.reconciliation_cards addressed ON addressed.id=l.card
+        WHERE prior.puzzle IS NULL AND addressed.id IS NULL LIMIT 1
+    """).fetchone() is None, "Reconciliation added a version without its game tactic binding")
+    require(db.execute("""
+        SELECT 1 FROM main.game_mate_cards m
+        LEFT JOIN predecessor.game_mate_cards prior USING(position_id)
+        LEFT JOIN main.tactics t ON t.id=m.card
+        LEFT JOIN predecessor.game_puzzle_collection p ON (p.game,p.ply)=(t.game_id,t.game_ply)
+        WHERE prior.position_id IS NULL AND (p.game IS NULL OR p.mate<>1) LIMIT 1
+    """).fetchone() is None, "Reconciliation added a canonical mate without a saved mate recipe")
+    require(db.execute("""
+        SELECT 1 FROM main.game_tactic_feedback f
+        WHERE NOT EXISTS (
+            SELECT 1 FROM predecessor.game_tactic_feedback old
+            WHERE (old.card,old.fen,old.best,old.played,old.depth,old.scores,old.targets,old.arrows)
+               IS (f.card,f.fen,f.best,f.played,f.depth,f.scores,f.targets,f.arrows)
+        ) LIMIT 1
+    """).fetchone() is None, "Reconciliation created comparison evidence")
+    require(db.execute("""
+        SELECT 1 FROM main.game_tactic_feedback f
+        LEFT JOIN predecessor.game_tactic_feedback prior USING(card,fen,best,version)
+        LEFT JOIN main.lichess_cards l USING(card,version)
+        LEFT JOIN main.lichess_versions v ON (v.puzzle,v.version)=(l.puzzle,l.version)
+        WHERE prior.card IS NULL AND (v.puzzle IS NULL OR v.fen IS NOT f.fen
+                                     OR json_extract(v.moves,'$[0]') IS NOT f.best)
+        LIMIT 1
+    """).fetchone() is None, "Reconciliation retargeted feedback without the exact bound recipe")
+    require(db.execute("""
+        SELECT 1 FROM main.archived_game_tactic_content a
+        LEFT JOIN predecessor.archived_game_tactic_content prior USING(card,version)
+        LEFT JOIN predecessor.tactics t ON t.id=a.card
+        LEFT JOIN predecessor.cards c ON c.id=a.card
+        WHERE prior.card IS NULL AND
+            (a.name,a.route,a.title,a.answers,a.title_after_answer)
+                IS NOT (t.name,t.route,c.title,c.answers,c.title_after_answer)
+        LIMIT 1
+    """).fetchone() is None, "Reconciliation changed the content of a displaced game lesson")
+
+    for table in ("game_puzzle_collection", "missed_game_tactics"):
+        keys = "game,ply" if table == "game_puzzle_collection" else "game_id,ply"
+        require_retained_rows(db, f"SELECT {keys} FROM main.{table}",
+                              "SELECT game,ply FROM temp.reconciliation_occurrences",
+                              f"accepted occurrence for {table}")
+    for table, archive, fields in (
+        ("game_puzzle_collection", "archived_game_puzzle_membership", "game,ply"),
+        ("missed_game_tactics", "archived_review_only_game_tactics",
+         "game_id,ply,revision,mate,played,movement,continuation,played_cp,chosen_cp,best_cp"),
+    ):
+        require_retained_rows(db, f"SELECT * FROM main.{archive}",
+                              f"SELECT * FROM predecessor.{table}", f"{archive} predecessor payloads")
+        require_retained_rows(db, f"SELECT {fields} FROM predecessor.{table}",
+                              f"SELECT {fields} FROM main.{table} UNION SELECT {fields} FROM main.{archive}",
+                              f"{table} retained or archived payloads")
+
+    require(db.execute("""
+        SELECT 1 FROM predecessor.game_mate_findings o LEFT JOIN main.game_mate_findings n USING(game_id,ply)
+        LEFT JOIN main.game_mate_cards m ON m.card=n.card
+        WHERE (n.position_id,n.distance,n.outcome) IS NOT (o.position_id,o.distance,o.outcome)
+           OR (n.card IS NOT o.card AND
+               (o.card IS NOT NULL OR o.outcome<>'played'
+                OR (m.position_id,m.distance) IS NOT (o.position_id,o.distance)))
+        LIMIT 1
+    """).fetchone() is None, "Reconciliation changed a predecessor mate verdict or existing card")
+    require_retained_rows(db, "SELECT game_id,ply FROM main.game_mate_findings",
+                          """SELECT game_id,ply FROM predecessor.game_mate_findings
+                             UNION SELECT game,ply FROM predecessor.game_puzzle_collection WHERE mate=1
+                             UNION SELECT t.game_id,t.game_ply FROM predecessor.tactics t
+                             JOIN predecessor.game_mate_cards m ON m.card=t.id""",
+                          "accepted mate occurrences")
+
+    for table, updates in (
+        ("daily_clock", {"sequence", "tactics", "personal_tactics", "coverage"}),
+        ("daily_day", {"due_head", "due_coverage"}),
+        ("study_order_state", {"revision"}),
+    ):
+        columns = ", ".join(f'"{row[1]}"' for row in db.execute(f"PRAGMA predecessor.table_info({table})")
+                            if row[1] not in updates)
+        equal_rows(db, f"SELECT {columns} FROM predecessor.{table}",
+                   f"SELECT {columns} FROM main.{table}", f"{table} retained scheduling state")
+    require(db.execute("""
+        SELECT 1 FROM predecessor.daily_day o JOIN main.daily_day n USING(day)
+        WHERE (n.due_head,n.due_coverage) IS NOT (o.due_head,o.due_coverage)
+          AND (n.due_head IS NOT NULL OR n.due_coverage IS NOT NULL
+               OR n.day IS NOT (SELECT current_day FROM predecessor.daily_clock))
+        LIMIT 1
+    """).fetchone() is None, "Reconciliation changed an unrelated due head")
 
 
 def material_mate_safety_upgrade(predecessor, schema):
@@ -1217,9 +1429,19 @@ def material_withdrawal_expectation(binary, before, predecessor, schema):
 
 
 def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None,
-                     material_withdrawals=None):
+                     material_withdrawals=None, reconciliation_binary=None):
     options = {"capture_fens": capture_fens, "fork_payoffs": fork_payoffs}
     prior_schema = identity(before)["schema"]
+    if game_tactic_reconciliation_upgrade(prior_schema, schema):
+        require(reconciliation_binary is not None, "Missing sealed game reconciliation executable")
+        with TemporaryDirectory(prefix="tl-game-reconcile-", dir="/tmp") as directory:
+            reference = Path(directory).resolve() / "expected.sqlite3"
+            disposable_database_copy(before, reference)
+            enable_wal(reference)
+            migrate(reconciliation_binary.verified_path(), reference)
+            require(identity(reference) == migration_identity(before, schema),
+                    "Reference reconciliation changed dataset or active Study identity")
+            return compare_database_rows(before, after, schema, game_reconciliation=reference, **options)
     if not material_mate_safety_upgrade(prior_schema, schema):
         return compare_database_rows(before, after, schema, **options)
 
@@ -1251,7 +1473,8 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
         return compare_database_rows(projected, after, schema, **options)
 
 
-def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payoffs=None):
+def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payoffs=None,
+                          game_reconciliation=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
     require(identity(after) == expected, "Migration changed dataset or active Study identity")
@@ -1260,6 +1483,9 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
                 and db.execute("PRAGMA foreign_key_check").fetchone() is None,
                 "Retained database failed its integrity or foreign-key check")
         db.execute("ATTACH DATABASE ? AS predecessor", (before.as_uri() + "?mode=ro",))
+        if game_reconciliation is not None:
+            db.execute("ATTACH DATABASE ? AS reconciled", (game_reconciliation.as_uri() + "?mode=ro",))
+            verify_game_tactic_reconciliation(db)
         authority_upgrade = predecessor["schema"] < OPENING_MISS_AUTHORITY_SCHEMA <= schema
         if authority_upgrade:
             priority_epoch = verify_opening_miss_authority(db)
@@ -1419,6 +1645,8 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
                 continue
             new = f"SELECT {columns} FROM main.{table}"
             retained = old
+            if game_reconciliation is not None and name in GAME_RECONCILIATION_PROJECTIONS:
+                retained = f"SELECT {columns} FROM reconciled.{table}"
             if (name == "study_order_game_scan"
                     and predecessor["schema"] < RESPONSIVE_STUDY_ORDER_SCHEMA <= schema):
                 # This cursor belonged to the replaced planner. Accepted goals,
@@ -1789,6 +2017,26 @@ def disposable_migration_copy(source, destination):
         backup_uploads(source, destination)
 
 
+def verify_interrupted_game_reconciliation(before, stopped, binary):
+    require(binary is not None, "Missing sealed game reconciliation executable for recovery")
+    schema = GAME_TACTIC_RECONCILIATION_SCHEMA
+    require(identity(stopped) == migration_identity(before, schema),
+            "Interrupted reconciliation changed dataset or active Study identity")
+    with closing(read_db(stopped)) as db:
+        pending = db.execute("SELECT 1 FROM game_tactic_reconciliation LIMIT 1").fetchone()
+    if not pending:
+        compare_database(before, stopped, schema, reconciliation_binary=binary)
+        return
+    # Only the disposable copy resumes. The original remains the evidence
+    # archived by restore() before it promotes the verified stopped backup.
+    with TemporaryDirectory(prefix="tl-resume-reconciliation-", dir="/tmp") as directory:
+        resumed = Path(directory).resolve() / "resumed.sqlite3"
+        disposable_database_copy(stopped, resumed)
+        enable_wal(resumed)
+        migrate(binary.verified_path(), resumed)
+        compare_database(before, resumed, schema, reconciliation_binary=binary)
+
+
 def tactic_feedback_expectation(binary, before, schema=62):
     with TemporaryDirectory(prefix="tl-tactic-feedback-", dir="/tmp") as directory:
         reference = Path(directory).resolve() / "reference.sqlite3"
@@ -1907,7 +2155,7 @@ def stop_rehearsal_server(server, output, diagnostics):
             "Disposable server exited without acknowledging a clean stop")
 
 
-def rehearse(installation, binary, schema, directory):
+def rehearse(installation, binary, schema, directory, *, reconciliation_binary=None):
     before = directory / "before.sqlite3"
     trial = directory / "trial.sqlite3"
     rehearsal_backup(installation.database, before, before.with_suffix(".uploads"))
@@ -1915,19 +2163,25 @@ def rehearse(installation, binary, schema, directory):
     capture_fens = capture_expectation(binary, before, predecessor, schema)
     fork_payoffs = fork_payoff_expectation(binary, before, predecessor, schema)
     material_withdrawals = material_withdrawal_expectation(binary, before, predecessor, schema)
+    reconciles_games = game_tactic_reconciliation_upgrade(predecessor, schema)
+    require(not reconciles_games or (reconciliation_binary is not None and reconciliation_binary.path == binary),
+            "Missing sealed game reconciliation executable for rehearsal")
+    reconciliation = {"reconciliation_binary": reconciliation_binary} if reconciles_games else {}
     disposable_migration_copy(before, trial)
     enable_wal(trial)
-    migrate(binary, trial)
+    migrate(reconciliation_binary.verified_path() if reconciles_games else binary, trial)
     result = compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs,
-                       material_withdrawals=material_withdrawals)
-    migrate(binary, trial)
+                              material_withdrawals=material_withdrawals, **reconciliation)
+    migrate(reconciliation_binary.verified_path() if reconciles_games else binary, trial)
     require(compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs,
-                       material_withdrawals=material_withdrawals) == result,
+                             material_withdrawals=material_withdrawals, **reconciliation) == result,
             "Repeated migration did not preserve the snapshot")
     expected = identity(trial)
     local_env = {key: value for key, value in os.environ.items()
                  if key not in ("TEMPO_LEAN_WEB_ORIGIN", "TEMPO_LEAN_WEB_TAILSCALE_LOGIN")}
     with TemporaryFile() as output, TemporaryFile() as diagnostics:
+        if reconciles_games:
+            reconciliation_binary.verified_path()
         with subprocess.Popen([binary, "serve", trial, "0", "--no-worker"],
                               env=local_env, stdout=output, stderr=diagnostics) as server:
             try:
@@ -1973,6 +2227,7 @@ def verify_database_file(installation, expected):
 
 def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
             capture_fens=None, fork_payoffs=None, material_withdrawals=None,
+            reconciliation_binary=None,
             expected_sha256=None, expected_identity=None,
             database_file=..., cutover_database_file=None):
     database = installation.database
@@ -2025,8 +2280,11 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
                 require(current["schema"] == upgraded_schema or incomplete or material_staging,
                         "The stopped Lean database has an unexpected schema")
                 if not chunked:
-                    compare_database(sealed, database, current["schema"], capture_fens=capture_fens,
-                                     fork_payoffs=fork_payoffs, material_withdrawals=material_withdrawals)
+                    if game_tactic_reconciliation_upgrade(original["schema"], current["schema"]):
+                        verify_interrupted_game_reconciliation(sealed, database, reconciliation_binary)
+                    else:
+                        compare_database(sealed, database, current["schema"], capture_fens=capture_fens,
+                                         fork_payoffs=fork_payoffs, material_withdrawals=material_withdrawals)
                 # Before possible activation, a partial candidate is evidence only.
                 archive_file = list(database_file)
                 require(cutover_database_file is None or cutover_database_file == archive_file,

@@ -2249,6 +2249,27 @@ while True:
                                                      database_file=host.registered_database_file(self.installation))
             mocks["boot"].assert_called_once_with(self.installation)
 
+    def test_schema98_cutover_pins_reconciliation_to_the_stopped_backup_and_sealed_binary(self):
+        self.previous = replace(self.previous, schema=97)
+        self.candidate = replace(self.candidate, schema=98)
+        self.identity["schema"] = 97
+        with ExitStack() as stack:
+            mocks = self.cutover_mocks(stack)
+            mocks["compare_database"].side_effect = [{"predecessor_rows": 24}, ValueError("Bad reconciliation")]
+            with self.assertRaisesRegex(ValueError, "Bad reconciliation"):
+                self.cutover()
+
+        backup, = (self.installation.state / "backups").iterdir()
+        saved = backup / "tempo.sqlite3"
+        binary = host.ReconciliationBinary(self.new / "bin/tempo", self.candidate.hashes["bin/tempo"])
+        self.assertEqual(mocks["compare_database"].call_args,
+                         call(saved, self.installation.database, 98, capture_fens=None, fork_payoffs=None,
+                              material_withdrawals=None, reconciliation_binary=binary))
+        self.assertEqual(mocks["restore"].call_args.args[:5],
+                         (self.installation, saved, backup / "failed-migration", None, 98))
+        self.assertEqual(mocks["restore"].call_args.kwargs["reconciliation_binary"], binary)
+        mocks["boot"].assert_called_once_with(self.installation)
+
     def test_schema42_cutover_requires_exact_retained_answer_archive(self):
         before = self.workspace / "schema39.sqlite3"
         after = self.workspace / "schema42.sqlite3"
