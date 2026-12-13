@@ -485,6 +485,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     retained = None
     capture_fens = None
     fork_payoffs = None
+    material_withdrawals = None
     started = monotonic()
     host.verify_database_file(installation, database_file)
     record("stopping")
@@ -505,13 +506,16 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
             candidate.verify(installation)
             capture_fens = host.capture_expectation(binary, sealed, installed.schema, candidate.schema)
             fork_payoffs = host.fork_payoff_expectation(binary, sealed, installed.schema, candidate.schema)
+            material_withdrawals = host.material_withdrawal_expectation(
+                binary, sealed, installed.schema, candidate.schema)
             candidate.verify(installation)
             host.verify_database_file(installation, database_file)
             migration_attempted = True
             host.migrate(binary, installation.database)
             host.verify_database_file(installation, database_file)
             preserved = host.compare_database(sealed, installation.database, candidate.schema,
-                                              capture_fens=capture_fens, fork_payoffs=fork_payoffs)
+                                              capture_fens=capture_fens, fork_payoffs=fork_payoffs,
+                                              material_withdrawals=material_withdrawals)
             activated_identity = host.migration_identity(sealed, candidate.schema)
         require(host.upload_inventory(installation.database.with_suffix(".uploads")) == inventory,
                 "Staged uploads changed during migration")
@@ -558,7 +562,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
                 database_file = host.restore(
                     installation, backup, directory / "failed-migration", inventory, candidate.schema,
                     capture_fens=capture_fens, fork_payoffs=fork_payoffs,
-                    expected_sha256=backup_sha, expected_identity=retained, database_file=database_file)
+                    material_withdrawals=material_withdrawals, expected_sha256=backup_sha, expected_identity=retained, database_file=database_file)
             if retained is None:
                 retained = host.identity(installation.database)
             restart_predecessor(installation, installed, receipt, old_specs, retained, database_file, record)

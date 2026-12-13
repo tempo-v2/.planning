@@ -1200,10 +1200,25 @@ def fence_unvalidated_order(changes):
 GAME_MATERIAL_MATE_SAFETY_SCHEMA = 95
 
 
-def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None):
+def material_mate_safety_upgrade(predecessor, schema):
+    return predecessor == GAME_MATERIAL_MATE_SAFETY_SCHEMA - 1 and schema >= GAME_MATERIAL_MATE_SAFETY_SCHEMA
+
+
+def material_withdrawal_expectation(binary, before, predecessor, schema):
+    if not material_mate_safety_upgrade(predecessor, schema):
+        return None
+    audit = command(binary, "audit-game-material", before, timeout=120)
+    cards = tuple(json.loads(line) for line in audit.stdout.splitlines())
+    require(all(isinstance(card, str) and re.fullmatch(r"[0-9a-f]{64}", card) for card in cards)
+            and cards == tuple(sorted(set(cards))), "Invalid retained material audit output")
+    return cards
+
+
+def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None,
+                     material_withdrawals=None):
     options = {"capture_fens": capture_fens, "fork_payoffs": fork_payoffs}
     prior_schema = identity(before)["schema"]
-    if prior_schema != GAME_MATERIAL_MATE_SAFETY_SCHEMA - 1 or schema < GAME_MATERIAL_MATE_SAFETY_SCHEMA:
+    if not material_mate_safety_upgrade(prior_schema, schema):
         return compare_database_rows(before, after, schema, **options)
 
     with closing(read_db(after)) as db:
@@ -1216,6 +1231,9 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
             LIMIT 1
         """).fetchone() is None, "Invalid retained game material withdrawal scope")
         withdrawn = tuple(db.execute("SELECT card FROM game_material_mate_withdrawals ORDER BY card"))
+    require(material_withdrawals is not None
+            and tuple(card for card, in withdrawn) == material_withdrawals,
+            "Retained material withdrawals differ from the predecessor audit")
     if not withdrawn:
         return compare_database_rows(before, after, schema, **options)
 
@@ -1894,12 +1912,15 @@ def rehearse(installation, binary, schema, directory):
     predecessor = identity(before)["schema"]
     capture_fens = capture_expectation(binary, before, predecessor, schema)
     fork_payoffs = fork_payoff_expectation(binary, before, predecessor, schema)
+    material_withdrawals = material_withdrawal_expectation(binary, before, predecessor, schema)
     disposable_migration_copy(before, trial)
     enable_wal(trial)
     migrate(binary, trial)
-    result = compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs)
+    result = compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs,
+                       material_withdrawals=material_withdrawals)
     migrate(binary, trial)
-    require(compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs) == result,
+    require(compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs,
+                       material_withdrawals=material_withdrawals) == result,
             "Repeated migration did not preserve the snapshot")
     expected = identity(trial)
     local_env = {key: value for key, value in os.environ.items()
@@ -1949,7 +1970,8 @@ def verify_database_file(installation, expected):
 
 
 def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
-            capture_fens=None, fork_payoffs=None, expected_sha256=None, expected_identity=None,
+            capture_fens=None, fork_payoffs=None, material_withdrawals=None,
+            expected_sha256=None, expected_identity=None,
             database_file=..., cutover_database_file=None):
     database = installation.database
     fd = os.open(database.with_suffix(".worker.lock"), os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
@@ -1997,7 +2019,8 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
                 require(current["schema"] == upgraded_schema or incomplete,
                         "The stopped Lean database has an unexpected schema")
                 if not chunked:
-                    compare_database(sealed, database, upgraded_schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs)
+                    compare_database(sealed, database, upgraded_schema, capture_fens=capture_fens,
+                                     fork_payoffs=fork_payoffs, material_withdrawals=material_withdrawals)
                 # Before possible activation, a partial candidate is evidence only.
                 archive_file = list(database_file)
                 require(cutover_database_file is None or cutover_database_file == archive_file,

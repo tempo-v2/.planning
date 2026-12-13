@@ -1303,9 +1303,14 @@ proved opponent mate, Catalog retires the card, the existing availability
 projection invalidates its future offers, and the migration records the
 retirement identity. The transaction rolls back on malformed content or an
 expired audit. Issued content, accepted receipts and Learning remain available.
-Release qualification for schema 94 starts from a predecessor copy and
-replays only those Catalog retirement flags through its existing triggers
-before comparing every predecessor table.
+Release qualification obtains the expected withdrawals by running the
+read-only safety audit on the schema-94 predecessor before migration. It
+requires exact equality with the committed retirement identities and replays
+only those Catalog flags through the predecessor's existing triggers before
+comparing every predecessor table. Late legacy releases prepare safety under
+the worker deadline before entering the writer. Apply checks that the
+addressed Catalog route, accepted moves and full-line version still match
+the prepared safety evidence.
 
 A missed-capture card teaches the learner to spot and safely take one hanging
 piece. When the top move is a clean detector capture and its mover-relative
