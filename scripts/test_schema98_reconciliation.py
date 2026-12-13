@@ -1,4 +1,5 @@
 from contextlib import closing
+import json
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
@@ -181,17 +182,25 @@ class GameReconciliationPreservationTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, rejection):
                     self.compare(changed)
 
-    def seed_mate_promotion(self, published):
+    def seed_mate_promotion(self, published, *, roots=("d1d5",)):
         with closing(sqlite3.connect(self.before)) as db, db:
             db.executescript("""
-                INSERT INTO game_puzzle_collection VALUES ('promotion',2,'game-puzzle:saved','1',1,0,'2026-12-13');
-                INSERT INTO tactics VALUES ('promoted','promotion',2,'["d1d5"]','Material',0,1);
+                INSERT INTO game_puzzle_collection VALUES ('promotion',2,'game-puzzle:mate','1',1,0,'2026-12-13');
+                INSERT INTO tactics VALUES
+                    ('promoted','promotion',2,'{"fen":"test-position","moves":["d1d5"]}','Material',0,1);
                 INSERT INTO cards VALUES ('promoted','tactic','test-position',NULL,0,'Material','["d1d5"]',1,0,'promotion',2);
                 INSERT INTO lichess_versions VALUES
                     ('exercise:promoted','older','test-position','["d1d5"]','[{"moves":["d1d5"]}]');
             """)
+            db.execute("""
+                INSERT INTO lichess_versions VALUES ('game-puzzle:mate','1','test-position',?,?)
+            """, (self.compact_json([roots[0]]), self.compact_json([{"moves": [root]} for root in roots])))
             if published:
                 db.execute("INSERT INTO lichess_cards VALUES ('exercise:promoted','older','promoted')")
+
+    @staticmethod
+    def compact_json(value):
+        return json.dumps(value, separators=(",", ":"))
 
     def promoted(self, archived_version, *, rewrite_payload=False, published=True):
         def migrate(binary, database):
@@ -210,9 +219,22 @@ class GameReconciliationPreservationTest(unittest.TestCase):
                     db.execute("UPDATE lichess_cards SET version='reconciled' WHERE card='promoted'")
                 else:
                     db.execute("INSERT INTO lichess_cards VALUES ('exercise:promoted','reconciled','promoted')")
-                db.execute("""
-                    INSERT INTO lichess_versions VALUES
-                        ('exercise:promoted','reconciled','test-position','["d1d5"]','[{"moves":["d1d5"]}]')
+                db.executescript("""
+                    INSERT INTO lichess_versions
+                    SELECT 'exercise:promoted','reconciled',fen,moves,branches
+                    FROM lichess_versions WHERE puzzle='game-puzzle:mate' AND version='1';
+                    UPDATE game_puzzle_collection
+                    SET puzzle='exercise:promoted',version='reconciled' WHERE game='promotion';
+                    INSERT INTO game_mate_cards VALUES ('mate-position','promoted',1);
+                    UPDATE tactics SET route=(
+                        SELECT json_object('fen',fen,'moves',json(moves)) FROM lichess_versions
+                        WHERE puzzle='exercise:promoted' AND version='reconciled'
+                    ) WHERE id='promoted';
+                    UPDATE cards SET answers=(
+                        SELECT json_group_array(json_extract(value,'$.moves[0]'))
+                        FROM lichess_versions,json_each(branches)
+                        WHERE puzzle='exercise:promoted' AND version='reconciled'
+                    ) WHERE id='promoted';
                 """)
         return migrate
 
@@ -249,6 +271,25 @@ class GameReconciliationPreservationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Retained rows differ in archived_game_tactic_content"):
             self.compare(migrate)
 
+    def test_promoted_lesson_uses_the_exact_mate_route_and_branch_order(self):
+        self.seed_mate_promotion(published=True, roots=("d1d5", "a1a2"))
+        promote = self.promoted("puzzle:older", rewrite_payload=True)
+        self.use_migration(promote)
+        self.assertEqual(self.compare(promote)["retained_study_attempt"], 21)
+        for statement in (
+            "UPDATE cards SET answers='[\"a1a2\",\"d1d5\"]' WHERE id='promoted'",
+            "UPDATE cards SET answers='[\"g1f1\"]' WHERE id='promoted'",
+            "UPDATE tactics SET route='{\"fen\":\"test-position\",\"moves\":[\"g1f1\"]}' WHERE id='promoted'",
+        ):
+            with self.subTest(statement=statement):
+                def poisoned(binary, database):
+                    promote(binary, database)
+                    self.execute(database, statement)
+
+                self.use_migration(poisoned)
+                with self.assertRaisesRegex(ValueError, "active and exact saved collection recipe"):
+                    self.compare(poisoned)
+
     def test_retained_duplicate_mate_can_link_the_canonical_card(self):
         with closing(sqlite3.connect(self.before)) as db, db:
             db.executescript("""
@@ -275,7 +316,7 @@ class GameReconciliationPreservationTest(unittest.TestCase):
             self.compare(migrate)
 
     def test_due_counts_only_follow_real_current_due_removals(self):
-        self.seed_mate_promotion(published=True)
+        self.seed_mate_promotion(published=True, roots=("g1f1",))
         with closing(sqlite3.connect(self.before)) as db, db:
             db.executescript("""
                 INSERT INTO prepared_queue VALUES ('promoted',1,NULL,NULL,1,'tactic',10,0,'games');
@@ -290,7 +331,6 @@ class GameReconciliationPreservationTest(unittest.TestCase):
 
         def definition_change(binary, database):
             self.promoted("puzzle:older")(binary, database)
-            self.execute(database, "UPDATE cards SET answers='[\"g1f1\"]' WHERE id='promoted'")
             self.execute(database, "DELETE FROM daily_due WHERE card_id='promoted' AND day='2026-12-13'")
 
         self.use_migration(definition_change)
@@ -323,10 +363,11 @@ class GameReconciliationPreservationTest(unittest.TestCase):
 
         self.use_migration(attached_review)
         self.assertEqual(self.compare(attached_review)["retained_study_attempt"], 21)
-        for statement in (
-            "INSERT INTO missed_game_tactics SELECT * FROM archived_review_only_game_tactics",
-            "UPDATE missed_game_tactics SET movement='d1d4', continuation='[\"d1d4\"]'",
-            "UPDATE game_review_exercise SET puzzle='game-puzzle:other'",
+        for statement, error in (
+            ("INSERT INTO missed_game_tactics SELECT * FROM archived_review_only_game_tactics", "exact route"),
+            ("UPDATE missed_game_tactics SET movement='d1d4', continuation='[\"d1d4\"]'", "exact route"),
+            ("UPDATE game_review_exercise SET puzzle='game-puzzle:other'", "exact route"),
+            ("UPDATE missed_game_tactics SET played_cp=0,chosen_cp=100,best_cp=100", "invented scored Games review"),
         ):
             with self.subTest(statement=statement):
                 def poisoned(binary, database):
@@ -334,7 +375,7 @@ class GameReconciliationPreservationTest(unittest.TestCase):
                     self.execute(database, statement)
 
                 self.use_migration(poisoned)
-                with self.assertRaisesRegex(ValueError, "without its accepted occurrence and exact route"):
+                with self.assertRaisesRegex(ValueError, error):
                     self.compare(poisoned)
 
     def test_added_game_cards_match_the_saved_recipe_and_live_membership(self):

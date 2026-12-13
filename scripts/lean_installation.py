@@ -1438,6 +1438,10 @@ def verify_reconciled_due_counts(db):
 
 
 def verify_reconciled_game_publication(db):
+    # Published FEN has already been normalized by Chess. Retained cards and
+    # canonical mate aliases can share a board with different game counters.
+    db.create_function("reconciliation_board", 1, lambda fen: fen.rsplit(" ", 2)[0] if fen else None,
+                       deterministic=True)
     require(db.execute("""
         SELECT 1 FROM main.tactics t LEFT JOIN predecessor.tactics old ON old.id=t.id
         LEFT JOIN predecessor.game_puzzle_collection p ON (p.game,p.ply)=(t.game_id,t.game_ply)
@@ -1446,21 +1450,42 @@ def verify_reconciled_game_publication(db):
         LEFT JOIN main.lichess_versions issued ON (issued.puzzle,issued.version)=(binding.puzzle,binding.version)
         LEFT JOIN main.game_puzzle_collection active ON (active.game,active.ply)=(t.game_id,t.game_ply)
         LEFT JOIN main.cards c ON c.id=t.id
-        WHERE old.id IS NULL AND (
+        LEFT JOIN predecessor.cards previous ON previous.id=old.id
+        LEFT JOIN predecessor.lichess_cards old_binding ON old_binding.card=old.id
+        LEFT JOIN predecessor.game_mate_cards old_mate ON old_mate.card=old.id
+        LEFT JOIN main.game_mate_cards mate ON mate.card=t.id
+        WHERE (
+            old.id IS NULL OR (p.mate=1 AND (
+                (t.name,t.route,t.game_discovery,c.title,c.answers,c.title_after_answer)
+                   IS NOT (old.name,old.route,old.game_discovery,previous.title,previous.answers,previous.title_after_answer)
+                OR (old_binding.version IS NOT NULL AND old_binding.version IS NOT binding.version)
+                OR (old_mate.card IS NULL AND mate.card IS NOT NULL)
+            ))
+        ) AND (
             p.game IS NULL OR issued.puzzle IS NULL OR c.kind IS NOT 'tactic'
             OR (c.source_game_id,c.source_ply) IS NOT (t.game_id,t.game_ply)
             OR (active.puzzle,active.version) IS NOT (issued.puzzle,issued.version)
+            OR (old.id IS NOT NULL AND (active.mate IS NOT 1 OR mate.card IS NULL OR old_mate.card IS NOT NULL))
             OR (issued.fen,issued.moves,issued.branches) IS NOT (saved.fen,saved.moves,saved.branches)
-            OR c.fen IS NOT issued.fen OR json_extract(t.route,'$.fen') IS NOT issued.fen
+            OR (old.id IS NULL AND c.fen IS NOT issued.fen)
+            OR (old.id IS NOT NULL AND reconciliation_board(c.fen) IS NOT reconciliation_board(issued.fen))
+            OR json_extract(t.route,'$.fen') IS NOT issued.fen
             OR json(json_extract(t.route,'$.moves')) IS NOT json(issued.moves)
-            OR coalesce(json_array_length(c.answers),0)=0 OR json(c.answers) IS NOT (
-                SELECT json_group_array(root) FROM (
-                    SELECT DISTINCT json_extract(value,'$.moves[0]') AS root
-                    FROM json_each(issued.branches) ORDER BY root
+            OR coalesce(json_array_length(c.answers),0)=0 OR json(c.answers) IS NOT CASE
+                WHEN old.id IS NULL THEN (
+                    SELECT json_group_array(root) FROM (
+                        SELECT DISTINCT json_extract(value,'$.moves[0]') AS root
+                        FROM json_each(issued.branches) ORDER BY root
+                    )
+                ) ELSE (
+                    SELECT json_group_array(root) FROM (
+                        SELECT json_extract(value,'$.moves[0]') AS root
+                        FROM json_each(issued.branches) ORDER BY key
+                    )
                 )
-            )
+            END
         ) LIMIT 1
-    """).fetchone() is None, "Reconciliation added a tactic without its active and exact saved collection recipe")
+    """).fetchone() is None, "Reconciliation published a tactic without its active and exact saved collection recipe")
     require_retained_rows(db, """SELECT id FROM main.cards EXCEPT SELECT id FROM predecessor.cards""",
                           "SELECT id FROM main.tactics EXCEPT SELECT id FROM predecessor.tactics",
                           "added Study tactics")
@@ -1480,10 +1505,6 @@ def verify_reconciled_game_publication(db):
         ) LIMIT 1
     """).fetchone() is None, "Reconciliation added a Queue card without its accepted Game eligibility")
 
-    # Published FEN is already normalized by Chess. Canonical mate aliases
-    # can share the position even when their recorded game counters differ.
-    db.create_function("reconciliation_board", 1, lambda fen: fen.rsplit(" ", 2)[0] if fen else None,
-                       deterministic=True)
     require(db.execute("""
         SELECT 1 FROM (
             SELECT * FROM main.game_puzzle_collection
@@ -1568,6 +1589,15 @@ def verify_reconciled_game_reviews(db):
            )
         LIMIT 1
     """).fetchone() is None, "Reconciliation kept a Games review without its accepted occurrence and exact route")
+    require(db.execute("""
+        SELECT 1 FROM main.missed_game_tactics r LEFT JOIN predecessor.missed_game_tactics o USING(game_id,ply)
+        WHERE CASE
+            WHEN (r.revision,r.played,r.movement,r.mate,r.continuation)
+                   IS (o.revision,o.played,o.movement,o.mate,o.continuation)
+            THEN (r.played_cp,r.chosen_cp,r.best_cp) IS NOT (o.played_cp,o.chosen_cp,o.best_cp)
+            ELSE r.played_cp IS NOT NULL OR r.chosen_cp IS NOT NULL OR r.best_cp IS NOT NULL
+        END LIMIT 1
+    """).fetchone() is None, "Reconciliation changed or invented scored Games review evidence")
 
 
 def verify_reconciled_game_lesson_archives(db):
