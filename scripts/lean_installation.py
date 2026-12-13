@@ -1486,6 +1486,33 @@ def verify_reconciled_game_publication(db):
             END
         ) LIMIT 1
     """).fetchone() is None, "Reconciliation published a tactic without its active and exact saved collection recipe")
+    require(db.execute("""
+        SELECT 1 FROM predecessor.tactics t
+        JOIN predecessor.cards c ON c.id=t.id
+        JOIN main.lichess_cards binding ON binding.card=t.id
+        LEFT JOIN predecessor.lichess_cards prior ON prior.card=t.id
+        LEFT JOIN predecessor.game_mate_cards old_mate ON old_mate.card=t.id
+        LEFT JOIN main.game_mate_cards mate ON mate.card=t.id
+        LEFT JOIN main.lichess_versions v ON (v.puzzle,v.version)=(binding.puzzle,binding.version)
+        WHERE prior.card IS NULL AND (mate.card IS NULL OR old_mate.card IS NOT NULL)
+          AND (
+              t.retired<>0 OR t.game_discovery<>0 OR c.quarantined<>0 OR c.kind IS NOT 'tactic'
+              OR v.fen IS NOT c.fen
+              OR coalesce(json_array_length(c.answers),0)=0
+              OR json(c.answers) IS NOT (
+                  SELECT json_group_array(root) FROM (
+                      SELECT json_extract(value,'$.moves[0]') AS root FROM json_each(v.branches) ORDER BY key
+                  )
+              )
+              OR json(v.moves) IS NOT json_array(json_extract(v.branches,'$[0].moves[0]'))
+              OR EXISTS(
+                  SELECT 1 FROM json_each(v.branches) b
+                  WHERE json_array_length(b.value,'$.moves') IS NOT 1
+                     OR coalesce(json_array_length(b.value,'$.endings'),0)<>0
+                     OR coalesce(json_extract(b.value,'$.checkmate_finish'),0)<>0
+              )
+          ) LIMIT 1
+    """).fetchone() is None, "Reconciliation first bound a retained capture to a different recipe")
     require_retained_rows(db, """SELECT id FROM main.cards EXCEPT SELECT id FROM predecessor.cards""",
                           "SELECT id FROM main.tactics EXCEPT SELECT id FROM predecessor.tactics",
                           "added Study tactics")
@@ -1505,31 +1532,33 @@ def verify_reconciled_game_publication(db):
         ) LIMIT 1
     """).fetchone() is None, "Reconciliation added a Queue card without its accepted Game eligibility")
 
-    require(db.execute("""
-        SELECT 1 FROM (
-            SELECT * FROM main.game_puzzle_collection
-            EXCEPT SELECT * FROM predecessor.game_puzzle_collection
-        ) p
-        LEFT JOIN main.lichess_cards binding USING(puzzle,version)
-        LEFT JOIN main.tactics t ON t.id=binding.card AND t.retired=0
-        LEFT JOIN main.cards c ON c.id=t.id AND c.quarantined=0
+    db.execute("""
+        CREATE TEMP VIEW reconciled_collection_bindings AS
+        SELECT p.game,p.ply,p.puzzle,p.version,p.mate,p.found,p.played_day
+        FROM main.game_puzzle_collection p
+        JOIN main.lichess_cards binding USING(puzzle,version)
+        JOIN main.tactics t ON t.id=binding.card AND t.retired=0
+        JOIN main.cards c ON c.id=t.id AND c.quarantined=0
         LEFT JOIN predecessor.game_mate_findings finding ON (finding.game_id,finding.ply)=(p.game,p.ply)
         LEFT JOIN predecessor.game_puzzle_collection old ON (old.game,old.ply)=(p.game,p.ply)
         LEFT JOIN predecessor.lichess_versions prior_mate
             ON (prior_mate.puzzle,prior_mate.version)=(old.puzzle,old.version)
-        LEFT JOIN main.lichess_versions linked
+        JOIN main.lichess_versions linked
             ON (linked.puzzle,linked.version)=(p.puzzle,p.version)
         LEFT JOIN main.game_mate_cards canonical ON canonical.card=binding.card
-        WHERE c.id IS NULL OR (
-            (t.game_id,t.game_ply) IS NOT (p.game,p.ply)
-            AND (p.mate IS NOT 1 OR (
-                finding.card IS NOT binding.card AND (
-                    old.mate IS NOT 1 OR canonical.card IS NULL OR prior_mate.fen IS NULL
-                    OR reconciliation_board(prior_mate.fen) IS NOT reconciliation_board(linked.fen)
-                )
+        WHERE (t.game_id,t.game_ply)=(p.game,p.ply) OR (
+            p.mate=1 AND (finding.card=binding.card OR (
+                old.mate=1 AND canonical.card IS NOT NULL AND prior_mate.fen IS NOT NULL
+                AND reconciliation_board(prior_mate.fen)=reconciliation_board(linked.fen)
             ))
-        ) LIMIT 1
-    """).fetchone() is None, "Reconciliation changed a live collection link without its accepted occurrence")
+        )
+    """)
+    require_retained_rows(db, """
+        SELECT game,ply,puzzle,version,mate,found,played_day FROM (
+            SELECT * FROM main.game_puzzle_collection EXCEPT SELECT * FROM predecessor.game_puzzle_collection
+        )
+    """, "SELECT * FROM temp.reconciled_collection_bindings",
+        "accepted occurrence for a changed live collection link")
 
     require_retained_rows(db, "SELECT card FROM predecessor.game_puzzle_day",
                           "SELECT card FROM main.game_puzzle_day", "predecessor game recency keys")
@@ -1539,7 +1568,7 @@ def verify_reconciled_game_publication(db):
         WHERE (o.card IS NULL OR n.played_day IS NOT o.played_day) AND (
           (o.played_day IS NOT NULL AND (n.played_day IS NULL OR n.played_day<o.played_day))
           OR NOT EXISTS (
-              SELECT 1 FROM main.game_puzzle_collection p
+              SELECT 1 FROM temp.reconciled_collection_bindings p
               WHERE (p.puzzle,p.version)=(l.puzzle,l.version) AND nullif(p.played_day,'') IS n.played_day
               UNION
               SELECT 1 FROM main.game_review_exercise a
@@ -1574,7 +1603,11 @@ def verify_reconciled_game_reviews(db):
         WHERE v.puzzle IS NULL OR json(r.continuation) IS NOT json(v.moves)
            OR r.movement IS NOT json_extract(v.moves,'$[0]') OR a.material_gain IS NOT NULL
            OR (
-               (p.puzzle,p.version,p.mate,p.found) IS NOT (a.puzzle,a.version,r.mate,0)
+               NOT EXISTS(
+                   SELECT 1 FROM temp.reconciled_collection_bindings active
+                   WHERE (active.game,active.ply,active.puzzle,active.version,active.mate,active.found)
+                       = (r.game_id,r.ply,a.puzzle,a.version,r.mate,0)
+               )
                AND NOT EXISTS(
                    -- A material lesson can retain its addressed version when
                    -- the collection preserves its predecessor mate reference.

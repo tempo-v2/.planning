@@ -307,6 +307,13 @@ class GameReconciliationPreservationTest(unittest.TestCase):
             self.execute(database, """
                 INSERT INTO game_puzzle_collection VALUES ('duplicate',3,'exercise:canonical','1',1,0,'2026-12-13')
             """)
+            self.execute(database, """
+                INSERT INTO missed_game_tactics VALUES
+                    ('duplicate',3,1,1,'g1f1','d1d5','mate','["d1d5"]',NULL,NULL,NULL)
+            """)
+            self.execute(database, """
+                INSERT INTO game_review_exercise VALUES ('duplicate',3,'exercise:canonical','1',NULL)
+            """)
 
         self.use_migration(migrate)
         self.assertEqual(self.compare(migrate)["retained_study_attempt"], 21)
@@ -378,6 +385,70 @@ class GameReconciliationPreservationTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, error):
                     self.compare(poisoned)
 
+    def test_live_review_cannot_reuse_an_orphan_or_another_games_collection_address(self):
+        with closing(sqlite3.connect(self.before)) as db, db:
+            db.executescript("""
+                INSERT INTO lichess_versions VALUES
+                    ('game-puzzle:orphan','1','test-position','["d1d5"]','[{"moves":["d1d5"]}]');
+                INSERT INTO game_puzzle_collection(game,ply,puzzle,version,mate) VALUES
+                    ('orphan',0,'game-puzzle:orphan','1',0),
+                    ('other',0,'game-puzzle:saved','1',0);
+            """)
+
+        for game, recipe in (("orphan", "game-puzzle:orphan"), ("other", "game-puzzle:saved")):
+            with self.subTest(game=game):
+                def poisoned(binary, database):
+                    self.migrate(binary, database)
+                    with closing(sqlite3.connect(database)) as db, db:
+                        db.execute("""
+                            INSERT INTO missed_game_tactics VALUES
+                                (?,0,1,0,'g1f1','d1d5','capture','["d1d5"]',NULL,NULL,NULL)
+                        """, (game,))
+                        db.execute("INSERT INTO game_review_exercise VALUES (?,0,?,'1',NULL)", (game,recipe))
+
+                self.use_migration(poisoned)
+                with self.assertRaisesRegex(ValueError, "without its accepted occurrence and exact route"):
+                    self.compare(poisoned)
+
+    def test_first_binding_of_retained_capture_uses_the_predecessor_fen_and_roots(self):
+        with closing(sqlite3.connect(self.before)) as db, db:
+            db.executescript("""
+                INSERT INTO tactics VALUES
+                  ('legacy','legacy-game',0,'{"fen":"test-position","moves":["d1d5"]}','Capture',0,0);
+                INSERT INTO cards VALUES
+                  ('legacy','tactic','test-position',NULL,0,'Capture','["d1d5"]',1,0,'legacy-game',0);
+                INSERT INTO lichess_versions VALUES
+                  ('exercise:legacy','other-fen','wrong-position','["d1d5"]','[{"moves":["d1d5"]}]'),
+                  ('exercise:legacy','other-root','test-position','["a1a2"]','[{"moves":["a1a2"]}]'),
+                  ('exercise:legacy','other-line','test-position','["d1d5","g8f8"]','[{"moves":["d1d5","g8f8"]}]');
+            """)
+
+        def bind(version):
+            def migrate(binary, database):
+                self.migrate(binary, database)
+                with closing(sqlite3.connect(database)) as db, db:
+                    if version == "capture":
+                        db.execute("""
+                            INSERT INTO lichess_versions VALUES
+                                ('exercise:legacy','capture','test-position','["d1d5"]','[{"moves":["d1d5"]}]')
+                        """)
+                    db.execute("INSERT INTO lichess_cards VALUES ('exercise:legacy',?,'legacy')", (version,))
+                    db.execute("""
+                        INSERT INTO game_puzzle_collection(game,ply,puzzle,version,mate)
+                        VALUES ('legacy-game',0,'exercise:legacy',?,0)
+                    """, (version,))
+            return migrate
+
+        migrate = bind("capture")
+        self.use_migration(migrate)
+        self.assertEqual(self.compare(migrate)["retained_study_attempt"], 21)
+        for version in ("other-fen", "other-root", "other-line"):
+            with self.subTest(version=version):
+                poisoned = bind(version)
+                self.use_migration(poisoned)
+                with self.assertRaisesRegex(ValueError, "first bound a retained capture to a different recipe"):
+                    self.compare(poisoned)
+
     def test_added_game_cards_match_the_saved_recipe_and_live_membership(self):
         for statement, error in (
             ("DELETE FROM game_puzzle_collection WHERE game='accepted'", "active and exact saved collection recipe"),
@@ -432,7 +503,7 @@ class GameReconciliationPreservationTest(unittest.TestCase):
         self.assertEqual(self.compare(accepted_recency)["retained_study_attempt"], 21)
         for statement, error in (
             ("UPDATE game_puzzle_collection SET puzzle='exercise:other',version='other' WHERE game='linked'",
-             "live collection link without its accepted occurrence"),
+             "accepted occurrence for a changed live collection link"),
             ("UPDATE game_puzzle_day SET played_day='2026-12-15' WHERE card='unlinked'", "without a linked Games day"),
             ("UPDATE prepared_queue SET active=0 WHERE card_id='unlinked'", "without its owning fact"),
             ("UPDATE prepared_queue SET game_played_day='2026-12-15' WHERE card_id='unlinked'",
