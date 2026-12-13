@@ -24,12 +24,12 @@ executable compatibility path.
 | Establish prerequisites, Openings/Chess and Learning | Compile current legal authored routes and exact repertoire/reply identities. An authored move may match any accepted move of that version. Each valid route requires its distinct prior authored learner cards. One satisfied route suffices. Standalone tactics explicitly have no prerequisites. The first accepted Good or Again establishes introduction. | An issued, reserved or practiced card has no new introduction fact. A replaced reply uses its own identity. No title, display route, source label, off-route similarity or pack order determines eligibility. Unresolved prerequisite facts hold that candidate. |
 | Estimate opening encounter, independent daily worker | Root at a standard game. Weight colors equally and active repertoires equally within each color. Multiply Maia opponent probabilities on distinct authored histories under saved learner play. An unambiguous authored context prefix can continue the forecast. Sum first encounters, including transposed routes, without renormalizing omitted play. Return typed unscored facts for unsupported roots, ambiguity or a horizon cutoff. | Model and authored basis are versioned. The forecast consumes the full active authored reply set. The server addresses the worker to its captured day and the worker declares its model profile. No Learning, Games, reports or browser state may influence the request. Use Maia-3 5M at 1500/1500 and pinned weights, one shared physical Maia slot, two CPU threads, 200 plies, 300 seconds including admission and reaping, and separate 32 MiB input/output limits. |
 | Materialize daily work, Queue and Store | Build a complete fallback opening order from the latest compatible complete ranking, with stable Standard tail and Standard bootstrap. Standard uses its existing stable order. Queue selects up to the allowance in each kind, using a valid dependency route and charging planned ancestors against the same opening cap. | Due, immediate tactic, tactic introduction and opening introduction projections feed one published order. Queue uses the compatible ready portion of each lane. Stage bounded rows, then fence and flip the head. A matching fresh daily result may reorder only uncommitted opening slots once. Persist the producer’s model profile with each complete order. A crash, timeout, or stale result leaves the last compatible order available on this and later days. Coverage Apply can reorder outstanding frozen due work through its separate existing owner. |
-| Schedule accepted Capture and published game puzzles, Queue and Store | An accepted Capture or a qualified game exercise supplies a published target through Catalog. Queue admits an active, unheld target with no Learning schedule to the personal backlog, independently of the daily cutoff and remaining tactic allowance. Ready retries keep first priority. Offer ready regular scheduled reviews and daily introductions before this backlog. If no regular work can issue, continue with ready captured puzzles and then ready game puzzles in stable availability order within each source. Restore regular priority when its work becomes ready. An unavailable regular lane does not certify exhaustion or shorten retry spacing. | Keep the active attempt, unrelated regular new and review membership, and existing daily charges. If Capture matches an unissued ordinary slot, offer the puzzle once through the captured backlog after ready regular work and refill its freed ordinary slot from eligible ordinary candidates. An already charged slot keeps its charge. Existing eligible puzzles use the same rule. A held puzzle waits for eligibility. A published game puzzle must also fall within the played-date window below to enter either the immediate lane or the scheduled review lane. Exact capture replay adds no work. Recapture preserves the schedule. |
+| Schedule accepted Capture and published game puzzles, Queue and Store | An accepted Capture or a qualified game exercise supplies a published target through Catalog. Queue admits an active, unheld target with no Learning schedule to the personal backlog, independently of the daily cutoff and remaining tactic allowance. Ready pending work keeps priority. Offer ready regular scheduled reviews and daily introductions before this backlog. If no regular work can issue, continue with ready captured puzzles and then ready game puzzles in stable availability order within each source. Restore regular priority when its work becomes ready. An unavailable regular lane does not certify exhaustion or shorten retry spacing. | Keep the active attempt, unrelated regular new and review membership, and existing daily charges. If Capture matches an unissued ordinary slot, offer the puzzle once through the captured backlog after ready regular work and refill its freed ordinary slot from eligible ordinary candidates. An already charged slot keeps its charge. Existing eligible puzzles use the same rule. A held puzzle waits for eligibility. Apply the played-date window to automatic game introductions and the rules below to Daily due reviews and game-puzzle misses. Exact capture replay adds no work. Recapture preserves the schedule. |
 | Select prepared work, Queue | Return the existing valid lease first. Otherwise consume the next indexed entry of the published order. Queue preparation places ready pending work before the fresh mix of frozen due work and ready introductions. Use each lane's rank and Queue-owned kind alternation at each free choice. A short prepared opening pass may bring ready opening work forward. When the prepared fresh selector is exhausted, a pending retry may use shorter spacing. Charge the actual selected introduction once. Carryover charges precede fresh slots. The first accepted Good or Again for a parent can unlock selected descendants for a subsequent publication. | Return the addressed card and kind with its opaque completion ticket. For each opening, include its compiled authored content, route version and addressed target occurrences. Before the route’s authored start, require another active authored line of the same repertoire and color with the exact root and prefix through the selected reply. A position reached by a different move order does not establish that prefix. Queue retains retry and eligibility policy and cannot read Study attempts, phases, cursors or recall coverage. Any grouped members come from today’s prepared, ready work on the same authored route. Retry spacing counts preceding selections on the pass and is revalidated at issuance. Queue keeps a shortened exhausted retry as a singleton when its ordinary threshold has yet to be met. No speculative filler, PGN, modeling, reports, Games, whole-catalog lookup or alternate selector. An unavailable lane leaves unrelated ready work available. When no valid offer can issue, distinguish incomplete preparation from confirmed exhaustion. Rollover and carryover run only in the background planner. |
 | Deliver and accept work, Study and application | Resume an active exercise before requesting a new selection. Every opening target enters the same contextual builder; tactics retain their published activity mode. The application accepts any Learning intent, exact receipt and addressed Queue effect atomically. | Study cannot inspect selection provenance, daily plan rows, reservations or retries to choose presentation. Again saves only the failed target and original draw, selecting and charging zero unrelated cards. An issued answer is accepted independently of daily preparation. Next continues whenever an offer is ready. Exact replay adds no effects. |
 | Read daily status, UI and Queue | Today's remaining scheduled reviews and new work, separate captured-puzzle and game-puzzle backlog totals, preparation and opening ranking source. | A passive read cannot start work, change allowance or gate acceptance. Explicit Lichess pack study remains independent. |
 
-The immediate tactic lane reads Queue's maintained availability, reservation,
+The unscheduled personal tactic lane reads Queue's maintained availability, reservation,
 hold and Learning schedule projection. Capture acceptance and a published game
 occurrence are authoritative intake facts. Titles, URLs, raw findings, job
 state and import formats have no scheduling authority. Preparation captures
@@ -37,7 +37,7 @@ at most 64 indexed immediate targets for the published order under the shared
 32 MiB and 15-second read budget. It compares at most 64 candidates per game
 date bucket to preserve the existing availability order. The existing bounded staging and revision fence publish one
 order. Next uses that order and the normal addressed lease and assessment.
-The immediate lane contributes zero to the regular review–introduction
+This backlog contributes zero to the regular review–introduction
 balance and zero to introduction charges, including across midnight. An
 immediate selection counts for retry spacing and preserves the last regular
 kind used for opening–tactic alternation. Summary
@@ -60,24 +60,43 @@ unissued work under the current policy.
 
 ### Game puzzle played-date window
 
-Daily Study and the explicit **From your games** backlog offer unissued game
-puzzles played on the current local Study day or any of the previous 89
-calendar days. The archive's confirmed calendar date is authoritative.
-Missing, invalid and future days are ineligible. Capture, ordinary tactics,
-active attempts, accepted retry obligations and direct puzzle-library access
-keep their own eligibility. The filter writes no Learning or attempt history.
+The played-date window includes the current local Study day and the previous
+89 calendar days. Windowed offers require a confirmed archived date within
+those days. Capture and ordinary tactics keep their own eligibility.
 
-Games supplies the date fact when Catalog publishes or republishes the
-addressed game puzzle, and Store projects that publication for Queue. Archive
-acceptance can enrich a game without synchronously rewriting its puzzles. Queue uses only the
-projected date and Study day for the window. A changed date invalidates
-affected unissued order and scheduled-review preparations. A new Study day
-rebuilds the window with the normal day rollover. Daily Next resumes active
-work or uses the indexed prepared order. The explicit backlog uses at most 90
-indexed date probes per review or introduction lane and preserves the existing
-schedule priority. When Daily Study has no valid offer and the plan is incomplete,
-Queue reports typed unavailability. Game content,
-provider/worker status, and detector evidence play no part in enforcement.
+- Automatic Daily introductions use the window for unfamiliar, verified game
+  puzzles. Ready regular work and captured tactics precede these introductions.
+- Daily scheduled reviews use the window for legacy game cards without a
+  current collection binding. Completed intentional practice can establish a
+  Learning schedule for an enrolled collection puzzle. Daily Due follows the
+  resulting schedule regardless of game age while the exact binding is current,
+  including when the collection reuses a card with an existing schedule.
+- The explicit **From your games** backlog applies the window to both due
+  reviews and introductions, including enrolled cards. It probes at most 90
+  indexed dates per lane and offers due work before introductions. Browsing and
+  playing a published puzzle in the Tactics collection use their own contract.
+
+A miss or reveal on a current verified Tactics play can add an exact immediate
+review regardless of game age. It follows any active exercise and precedes
+regular work and spaced retries, with zero regular introduction or review
+charges. Queue carries the obligation through issuance and an ungraded close.
+Bury holds it until eligibility returns, at which point it regains immediate
+priority if its binding is still current. Withdrawal or a version change
+invalidates the old binding's pending or issued immediate obligation. The
+issued board can still settle its receipt, and a reused legacy card retains
+its independent Learning schedule. Reseeding the Queue projection checks the
+exact current binding before restoring the Daily due exemption.
+
+Games supplies the archived date when Catalog publishes or republishes the
+addressed puzzle, and Store projects the date and current binding for Queue.
+An archive enrichment can update a game without synchronously rewriting its
+puzzles. Date changes invalidate affected unissued order and due preparation.
+The window advances with the normal Study-day rollover. The filter writes no
+Learning or attempt history. Daily Next resumes active work or consumes the
+indexed prepared order. If preparation is incomplete and no valid offer can
+issue, Queue reports typed unavailability. Enforcement uses the projected
+date, current binding and Study day without reading game content, provider or
+worker status, or detector evidence.
 
 ### Fresh selection
 
