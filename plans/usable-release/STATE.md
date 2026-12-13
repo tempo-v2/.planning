@@ -1,16 +1,16 @@
 # Tempo V2 usable release
 
-## Qualified candidate
+## Current recorded installation
 
-Tempo [#311](https://github.com/tempo-v2/tempo/pull/311) targets schema 98 at `b067e0577164781da2e5234aca7089f8fef9a47f` with Core 0.2.11. Independent review covered tree `8b67d0506f19a74be6eb6b4482b3d63c71f99cca`.
+Tempo [#311](https://github.com/tempo-v2/tempo/pull/311) is running as `b067e0577164781da2e5234aca7089f8fef9a47f` on schema 98 with Core 0.2.11. Independent review covered tree `8b67d0506f19a74be6eb6b4482b3d63c71f99cca`. [Planning selection](https://github.com/tempo-v2/.planning/pull/462) authorized the sealed package.
 
 Games qualifies winning legal exchanges with Stockfish. Eligible lessons share the same issued version across Games, Game Puzzles, and Study. Schema 98 reconciles previously accepted exercises and keeps archive rescanning explicit.
 
-The staged rehearsal verified 35 sealed artifacts and checked 2,788,741 predecessor rows across 180 tables.
+The cutover verified 35 artifacts and checked 2,788,742 predecessor rows across 180 tables. The stopped backup is `20261213T230639.164358Z-before-managed-cutover/tempo.sqlite3`. Readback verified the retained dataset and active Study, both registered workers, the Games and Game Puzzles reads, and the served browser assets.
 
-## Current recorded installation
+## Previous release (Tempo #312)
 
-Tempo [#312](https://github.com/tempo-v2/tempo/pull/312) is running as `ab8f8de9ba1c3ed466584542b7ae40596134780e` on schema 97 with Core 0.2.11. Independent review covered tree `683184c6ab462a3b2a3e4bc4675d35902d34f721`. [Planning selection](https://github.com/tempo-v2/.planning/pull/459) authorized the sealed package.
+Tempo [#312](https://github.com/tempo-v2/tempo/pull/312) ran as `ab8f8de9ba1c3ed466584542b7ae40596134780e` on schema 97 with Core 0.2.11. Independent review covered tree `683184c6ab462a3b2a3e4bc4675d35902d34f721`. [Planning selection](https://github.com/tempo-v2/.planning/pull/459) authorized the sealed package.
 
 Tactics filters game puzzles by outcome, verified theme, first-move piece, and game date. Read-only verification confirmed the combined filter, retained dataset, and served browser bundle.
 
