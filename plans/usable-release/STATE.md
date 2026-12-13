@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo [#307](https://github.com/tempo-v2/tempo/pull/307) is running as `1518528238796d25ec005bdfd592eb63a3a1dbac` on schema 96 with Core 0.2.11. Independent review covered tree `06bb65eab843bb20460e164bd47fc1ec2eb18478`. [Planning selection](https://github.com/tempo-v2/.planning/pull/455) authorized the sealed package.
+
+The cutover verified 35 artifacts and preserved 2,414,293 rows across 180 predecessor tables. The stopped backup is `20261213T140613.318163Z-before-managed-cutover/tempo.sqlite3`. Read-only verification confirmed the running service and both workers, retained dataset, and Study attempt 4878. The installed CLI exported 150 cards from a disposable clone for offline benchmark measurements. Paired verdict adjudication, Study latency measurements, and selection of a production depth remain pending.
+
+## Previous release (Tempo #306)
+
 Tempo [#306](https://github.com/tempo-v2/tempo/pull/306) is running as `243f04941d8c219188f9e8566810a4f05c399618` on schema 96 with Core 0.2.11. Independent review covered tree `964c4ef888ea81ded8a59a77f13e02d1486a971e`. [Planning selection](https://github.com/tempo-v2/.planning/pull/452) authorized the sealed package.
 
 The cutover verified 35 artifacts and preserved 2,306,470 rows across 176 predecessor tables. The stopped backup is `20261213T125644.821070Z-before-managed-cutover/tempo.sqlite3`. Read-only verification confirmed the running binary, served assets, retained dataset, and both game puzzle filters. The archive reported `scanning` with 9 Found and 9 Missed puzzles on the first pages at verification time.
