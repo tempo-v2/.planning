@@ -1271,7 +1271,9 @@ def verify_game_tactic_reconciliation(db):
         CREATE TEMP TABLE reconciliation_promotions(id TEXT PRIMARY KEY) WITHOUT ROWID;
         INSERT INTO reconciliation_promotions
         SELECT t.id FROM predecessor.tactics t JOIN predecessor.game_puzzle_collection p
-        ON (p.game,p.ply)=(t.game_id,t.game_ply) WHERE p.mate=1;
+        ON (p.game,p.ply)=(t.game_id,t.game_ply)
+        JOIN predecessor.cards c ON c.id=t.id
+        WHERE p.mate=1 AND t.retired=0 AND c.retired=0 AND c.quarantined=0;
     """)
     for table, key, scope in (
         ("cards", "id", "reconciliation_cards"),
@@ -1383,6 +1385,18 @@ def verify_game_tactic_reconciliation(db):
                              UNION SELECT t.game_id,t.game_ply FROM predecessor.tactics t
                              JOIN predecessor.game_mate_cards m ON m.card=t.id""",
                           "accepted mate occurrences")
+    require(db.execute("""
+        SELECT 1 FROM main.game_mate_findings n LEFT JOIN predecessor.game_mate_findings o USING(game_id,ply)
+        WHERE (o.game_id IS NULL OR (o.card IS NULL AND n.card IS NOT NULL))
+          AND NOT EXISTS (
+              SELECT 1 FROM temp.reconciled_collection_bindings p
+              JOIN main.lichess_cards l USING(puzzle,version)
+              JOIN main.game_mate_cards m ON m.card=l.card
+              WHERE (p.game,p.ply,p.mate)=(n.game_id,n.ply,1)
+                AND (m.card,m.position_id,m.distance)=(n.card,n.position_id,n.distance)
+                AND n.outcome=CASE WHEN p.found=1 THEN 'played' ELSE 'published' END
+          ) LIMIT 1
+    """).fetchone() is None, "Reconciliation attached a mate verdict without its exact active canonical binding")
 
     for table, updates in (
         ("daily_clock", {"sequence", "tactics", "personal_tactics", "coverage"}),
@@ -1463,6 +1477,7 @@ def verify_reconciled_game_publication(db):
             ))
         ) AND (
             p.game IS NULL OR issued.puzzle IS NULL OR c.kind IS NOT 'tactic'
+            OR t.retired IS NOT 0 OR c.retired IS NOT 0 OR c.quarantined IS NOT 0
             OR (c.source_game_id,c.source_ply) IS NOT (t.game_id,t.game_ply)
             OR (active.puzzle,active.version) IS NOT (issued.puzzle,issued.version)
             OR (old.id IS NOT NULL AND (active.mate IS NOT 1 OR mate.card IS NULL OR old_mate.card IS NOT NULL))
@@ -1538,7 +1553,7 @@ def verify_reconciled_game_publication(db):
         FROM main.game_puzzle_collection p
         JOIN main.lichess_cards binding USING(puzzle,version)
         JOIN main.tactics t ON t.id=binding.card AND t.retired=0
-        JOIN main.cards c ON c.id=t.id AND c.quarantined=0
+        JOIN main.cards c ON c.id=t.id AND c.retired=0 AND c.quarantined=0
         LEFT JOIN predecessor.game_mate_findings finding ON (finding.game_id,finding.ply)=(p.game,p.ply)
         LEFT JOIN predecessor.game_puzzle_collection old ON (old.game,old.ply)=(p.game,p.ply)
         LEFT JOIN predecessor.lichess_versions prior_mate
@@ -1559,6 +1574,27 @@ def verify_reconciled_game_publication(db):
         )
     """, "SELECT * FROM temp.reconciled_collection_bindings",
         "accepted occurrence for a changed live collection link")
+    require(db.execute("""
+        SELECT 1 FROM predecessor.tactics o JOIN main.tactics n USING(id)
+        JOIN predecessor.cards prior ON prior.id=o.id JOIN main.cards current ON current.id=n.id
+        WHERE (o.retired,prior.retired) IS NOT (n.retired,current.retired)
+          AND (
+              (o.retired,prior.retired,n.retired,current.retired) IS NOT (0,0,1,1)
+              OR NOT EXISTS (
+                  SELECT 1 FROM temp.reconciled_collection_bindings alias
+                  JOIN main.lichess_cards binding USING(puzzle,version)
+                  JOIN main.game_mate_cards canonical ON canonical.card=binding.card
+                  JOIN main.lichess_versions mate USING(puzzle,version)
+                  JOIN predecessor.game_puzzle_collection old
+                    ON (old.game,old.ply)=(alias.game,alias.ply)
+                  JOIN predecessor.lichess_versions saved ON (saved.puzzle,saved.version)=(old.puzzle,old.version)
+                  WHERE (alias.game,alias.ply)=(o.game_id,o.game_ply)
+                    AND old.mate=1 AND alias.mate=1 AND canonical.card<>o.id
+                    AND reconciliation_board(saved.fen)=reconciliation_board(mate.fen)
+                    AND NOT EXISTS(SELECT 1 FROM predecessor.game_mate_cards m WHERE m.card=o.id)
+              )
+          ) LIMIT 1
+    """).fetchone() is None, "Reconciliation changed game eligibility without an active canonical mate replacement")
 
     require_retained_rows(db, "SELECT card FROM predecessor.game_puzzle_day",
                           "SELECT card FROM main.game_puzzle_day", "predecessor game recency keys")
@@ -1614,7 +1650,7 @@ def verify_reconciled_game_reviews(db):
                    SELECT 1 FROM predecessor.game_puzzle_collection old
                    JOIN main.lichess_cards l ON (l.puzzle,l.version)=(a.puzzle,a.version)
                    JOIN main.tactics t ON t.id=l.card AND t.retired=0
-                   JOIN main.cards c ON c.id=t.id AND c.quarantined=0
+                   JOIN main.cards c ON c.id=t.id AND c.retired=0 AND c.quarantined=0
                    WHERE (old.game,old.ply,old.puzzle,old.version)=(p.game,p.ply,p.puzzle,p.version)
                      AND (t.game_id,t.game_ply)=(r.game_id,r.ply)
                      AND old.mate=1 AND p.mate=1 AND r.mate=0

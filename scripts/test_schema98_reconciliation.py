@@ -226,6 +226,7 @@ class GameReconciliationPreservationTest(unittest.TestCase):
                     UPDATE game_puzzle_collection
                     SET puzzle='exercise:promoted',version='reconciled' WHERE game='promotion';
                     INSERT INTO game_mate_cards VALUES ('mate-position','promoted',1);
+                    INSERT INTO game_mate_findings VALUES ('promotion',2,'mate-position',1,'published','promoted');
                     UPDATE tactics SET route=(
                         SELECT json_object('fen',fen,'moves',json(moves)) FROM lichess_versions
                         WHERE puzzle='exercise:promoted' AND version='reconciled'
@@ -288,6 +289,72 @@ class GameReconciliationPreservationTest(unittest.TestCase):
 
                 self.use_migration(poisoned)
                 with self.assertRaisesRegex(ValueError, "active and exact saved collection recipe"):
+                    self.compare(poisoned)
+
+    def test_retired_predecessor_cannot_be_revived_by_mate_promotion(self):
+        self.seed_mate_promotion(published=True)
+        self.execute(self.before, "UPDATE tactics SET retired=1 WHERE id='promoted'")
+        self.execute(self.before, "UPDATE cards SET retired=1 WHERE id='promoted'")
+
+        def revived(binary, database):
+            self.promoted("puzzle:older")(binary, database)
+            self.execute(database, "UPDATE tactics SET retired=0 WHERE id='promoted'")
+            self.execute(database, "UPDATE cards SET retired=0 WHERE id='promoted'")
+
+        self.use_migration(revived)
+        with self.assertRaisesRegex(ValueError, "outside mate promotion"):
+            self.compare(revived)
+
+    def test_retirement_needs_the_occurrences_known_canonical_mate(self):
+        self.seed_mate_promotion(published=True)
+        with closing(sqlite3.connect(self.before)) as db, db:
+            db.executescript("""
+                INSERT INTO tactics VALUES
+                    ('canonical','origin',0,'{"fen":"test-position","moves":["d1d5"]}','Mate in 1',0,1);
+                INSERT INTO cards VALUES ('canonical','tactic','test-position',NULL,0,'Mate in 1','["d1d5"]',1,0,'origin',0);
+                INSERT INTO lichess_versions VALUES
+                    ('exercise:canonical','1','test-position','["d1d5"]','[{"moves":["d1d5"]}]');
+                INSERT INTO lichess_cards VALUES ('exercise:canonical','1','canonical');
+                INSERT INTO game_mate_cards VALUES ('canonical-position','canonical',1);
+            """)
+
+        def retire(binary, database):
+            self.migrate(binary, database)
+            self.execute(database, "UPDATE tactics SET retired=1 WHERE id='promoted'")
+            self.execute(database, "UPDATE cards SET retired=1 WHERE id='promoted'")
+
+        def retire_with_mate(binary, database):
+            retire(binary, database)
+            self.execute(database, """
+                UPDATE game_puzzle_collection SET puzzle='exercise:canonical',version='1' WHERE game='promotion'
+            """)
+            self.execute(database, """
+                INSERT INTO game_mate_findings VALUES ('promotion',2,'canonical-position',1,'published','canonical')
+            """)
+
+        self.use_migration(retire_with_mate)
+        self.assertEqual(self.compare(retire_with_mate)["retained_study_attempt"], 21)
+        self.use_migration(retire)
+        with self.assertRaisesRegex(ValueError, "without an active canonical mate replacement"):
+            self.compare(retire)
+
+    def test_new_mate_finding_needs_the_same_occurrences_canonical_position_and_card(self):
+        self.seed_mate_promotion(published=True)
+        promote = self.promoted("puzzle:older")
+        self.use_migration(promote)
+        self.assertEqual(self.compare(promote)["retained_study_attempt"], 21)
+        for statement in (
+            "UPDATE game_mate_findings SET card='card' WHERE game_id='promotion'",
+            "UPDATE game_mate_findings SET position_id='wrong-position' WHERE game_id='promotion'",
+            "UPDATE game_mate_findings SET distance=2 WHERE game_id='promotion'",
+        ):
+            with self.subTest(statement=statement):
+                def poisoned(binary, database):
+                    promote(binary, database)
+                    self.execute(database, statement)
+
+                self.use_migration(poisoned)
+                with self.assertRaisesRegex(ValueError, "exact active canonical binding"):
                     self.compare(poisoned)
 
     def test_retained_duplicate_mate_can_link_the_canonical_card(self):
