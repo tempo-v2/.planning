@@ -1201,7 +1201,9 @@ GAME_MATERIAL_MATE_SAFETY_SCHEMA = 95
 
 
 def material_mate_safety_upgrade(predecessor, schema):
-    return predecessor == GAME_MATERIAL_MATE_SAFETY_SCHEMA - 1 and schema >= GAME_MATERIAL_MATE_SAFETY_SCHEMA
+    # These ready-to-serve predecessors keep Catalog material eligibility
+    # through the additive prepared-order and Games migrations to schema 94.
+    return PREPARED_OPENING_CONTENT_SCHEMA <= predecessor < GAME_MATERIAL_MATE_SAFETY_SCHEMA <= schema
 
 
 def material_withdrawal_expectation(binary, before, predecessor, schema):

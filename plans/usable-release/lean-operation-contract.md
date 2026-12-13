@@ -1304,7 +1304,11 @@ projection invalidates its future offers, and the migration records the
 retirement identity. The transaction rolls back on malformed content or an
 expired audit. Issued content, accepted receipts and Learning remain available.
 Release qualification obtains the expected withdrawals by running the
-read-only safety audit on the schema-94 predecessor before migration. It
+read-only safety audit on the predecessor before migration. This applies to
+the serving layouts from schema 89 through 94, whose intervening migrations
+preserve the game material versions and availability. Interrupted cutover can
+reconstruct the same expected withdrawals from the sealed predecessor and
+the verified candidate. It
 requires exact equality with the committed retirement identities and replays
 only those Catalog flags through the predecessor's existing triggers before
 comparing every predecessor table. Late legacy releases prepare safety under

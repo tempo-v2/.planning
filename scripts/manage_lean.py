@@ -671,12 +671,24 @@ def recover_pre_activation(installation, entry):
                 "Stopped backup differs from the verified cutover snapshot")
         upgraded = entry["upgraded_schema"]
         require(type(upgraded) is int and upgraded >= installed.schema, "Invalid interrupted candidate schema")
-        # Older releases retain their original request-specific comparison gates.
-        require(installed.schema < host.GAME_PAYLOAD_SCHEMA <= upgraded or evidence.exists()
-                or host.identity(installation.database)["schema"] == installed.schema,
-                "The interrupted older migration requires its original comparison")
+        material_withdrawals = None
+        if not evidence.exists() and host.identity(installation.database)["schema"] != installed.schema:
+            if host.material_mate_safety_upgrade(installed.schema, upgraded):
+                candidate = Release.candidate(manifest["candidate"])
+                require(candidate.commit == entry["candidate"] and candidate.schema == upgraded,
+                        "The interrupted material migration differs from the published candidate")
+                candidate.verify(installation)
+                binary = installation.release(candidate.commit) / "bin" / "tempo"
+                with host.sealed_stopped_backup(saved, entry["backup_sha256"]) as (sealed, _):
+                    material_withdrawals = host.material_withdrawal_expectation(
+                        binary, sealed, installed.schema, upgraded)
+                candidate.verify(installation)
+            else:
+                require(installed.schema < host.GAME_PAYLOAD_SCHEMA <= upgraded,
+                        "The interrupted older migration requires its original comparison")
         database_file = host.restore(
             installation, saved, evidence, entry["uploads"], upgraded,
+            material_withdrawals=material_withdrawals,
             expected_sha256=entry["backup_sha256"], expected_identity=retained,
             database_file=database_file, cutover_database_file=entry.get("database_file"))
     else:
