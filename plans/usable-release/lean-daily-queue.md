@@ -91,7 +91,7 @@ Games supplies the archived date when Catalog publishes or republishes the
 addressed puzzle. For a shared exercise Catalog supplies the newest current
 occurrence day for its exact binding. Store projects the date and current binding for Queue.
 An archive enrichment can update a game without synchronously rewriting its
-puzzles. Date changes invalidate affected unissued order and due preparation.
+puzzles. Date and eligibility changes invalidate affected unissued order and due preparation when a card can participate in the current Study day. A held card regains normal eligibility when its hold expires.
 The window advances with the normal Study-day rollover. The filter writes no
 Learning or attempt history. Daily Next resumes active work or consumes the
 indexed prepared order. If preparation is incomplete and no valid offer can
