@@ -1260,6 +1260,10 @@ def verify_game_tactic_reconciliation(db):
         SELECT t.game_id,t.game_ply FROM predecessor.tactics t
         JOIN predecessor.cards c ON c.id=t.id
         WHERE t.game_id IS NOT NULL AND t.game_ply IS NOT NULL AND t.retired=0 AND c.quarantined=0;
+        INSERT OR IGNORE INTO reconciliation_occurrences
+        SELECT f.game_id,f.ply FROM predecessor.game_mate_findings f
+        JOIN predecessor.tactics t ON t.id=f.card AND t.retired=0
+        JOIN predecessor.cards c ON c.id=t.id AND c.quarantined=0;
         CREATE TEMP TABLE reconciliation_cards(id TEXT PRIMARY KEY) WITHOUT ROWID;
         INSERT INTO reconciliation_cards
         SELECT t.id FROM main.tactics t JOIN reconciliation_occurrences o
@@ -1305,6 +1309,10 @@ def verify_game_tactic_reconciliation(db):
         require_retained_rows(db, f"SELECT * FROM predecessor.{table}", f"SELECT * FROM main.{table}", table)
     require_retained_rows(db, "SELECT puzzle,card FROM predecessor.lichess_cards",
                           "SELECT puzzle,card FROM main.lichess_cards", "published card binding identities")
+    require_retained_rows(db, """SELECT puzzle,version,card FROM predecessor.lichess_cards
+                                WHERE card NOT IN (SELECT id FROM temp.reconciliation_promotions)""",
+                          "SELECT puzzle,version,card FROM main.lichess_cards",
+                          "published card versions outside mate promotion")
     require_retained_rows(db, "SELECT * FROM main.game_line_tactic_publication",
                           "SELECT * FROM predecessor.game_line_tactic_publication", "game line claims")
     require_retained_rows(db, "SELECT * FROM main.daily_due", "SELECT * FROM predecessor.daily_due",
@@ -1351,16 +1359,7 @@ def verify_game_tactic_reconciliation(db):
                                      OR json_extract(v.moves,'$[0]') IS NOT f.best)
         LIMIT 1
     """).fetchone() is None, "Reconciliation retargeted feedback without the exact bound recipe")
-    require(db.execute("""
-        SELECT 1 FROM main.archived_game_tactic_content a
-        LEFT JOIN predecessor.archived_game_tactic_content prior USING(card,version)
-        LEFT JOIN predecessor.tactics t ON t.id=a.card
-        LEFT JOIN predecessor.cards c ON c.id=a.card
-        WHERE prior.card IS NULL AND
-            (a.name,a.route,a.title,a.answers,a.title_after_answer)
-                IS NOT (t.name,t.route,c.title,c.answers,c.title_after_answer)
-        LIMIT 1
-    """).fetchone() is None, "Reconciliation changed the content of a displaced game lesson")
+    verify_reconciled_game_lesson_archives(db)
 
     for table in ("game_puzzle_collection", "missed_game_tactics"):
         keys = "game,ply" if table == "game_puzzle_collection" else "game_id,ply"
@@ -1410,6 +1409,52 @@ def verify_game_tactic_reconciliation(db):
                OR n.day IS NOT (SELECT current_day FROM predecessor.daily_clock))
         LIMIT 1
     """).fetchone() is None, "Reconciliation changed an unrelated due head")
+
+
+def verify_reconciled_game_lesson_archives(db):
+    # Published versions and matching saved single-move archives supply their
+    # own addresses. A previously unaddressed single-move lesson takes its
+    # digest from the sealed Catalog replay. The full archived payload must
+    # still match the predecessor independently of that replay.
+    db.execute("""
+        CREATE TEMP VIEW retained_game_lesson_archives AS
+        SELECT a.card,a.version
+        FROM main.archived_game_tactic_content a
+        JOIN predecessor.tactics t ON t.id=a.card
+        JOIN predecessor.cards c ON c.id=a.card
+        LEFT JOIN predecessor.lichess_cards b ON b.card=a.card
+        WHERE (a.name,a.route,a.title,a.answers,a.title_after_answer)
+               IS (t.name,t.route,c.title,c.answers,c.title_after_answer)
+          AND (
+              (b.version IS NOT NULL AND a.version='puzzle:' || b.version)
+              OR (
+                  b.version IS NULL AND length(a.version)=71 AND substr(a.version,1,7)='single:'
+                  AND substr(a.version,8) NOT GLOB '*[^0-9a-f]*'
+                  AND NOT EXISTS (
+                      SELECT 1 FROM predecessor.archived_game_tactic_content saved
+                      WHERE saved.card=a.card AND saved.answers=c.answers
+                        AND length(saved.version)=71 AND substr(saved.version,1,7)='single:'
+                        AND substr(saved.version,8) NOT GLOB '*[^0-9a-f]*'
+                        AND saved.version<>a.version
+                  )
+              )
+          )
+    """)
+    require_retained_rows(db, "SELECT card,version FROM main.archived_game_tactic_content",
+                          """SELECT card,version FROM predecessor.archived_game_tactic_content
+                             UNION SELECT card,version FROM temp.retained_game_lesson_archives""",
+                          "exact predecessor archive addresses and payloads")
+    require_retained_rows(db, """
+        SELECT p.id FROM temp.reconciliation_promotions p
+        JOIN predecessor.tactics t ON t.id=p.id
+        JOIN predecessor.cards c ON c.id=p.id
+        JOIN main.tactics n ON n.id=p.id
+        JOIN main.cards d ON d.id=p.id
+        LEFT JOIN predecessor.lichess_cards b ON b.card=p.id
+        LEFT JOIN main.lichess_cards v ON v.card=p.id
+        WHERE (n.name,n.route,d.title,d.answers,d.title_after_answer,v.puzzle,v.version)
+               IS NOT (t.name,t.route,c.title,c.answers,c.title_after_answer,b.puzzle,b.version)
+    """, "SELECT card FROM temp.retained_game_lesson_archives", "displaced predecessor lesson")
 
 
 def material_mate_safety_upgrade(predecessor, schema):

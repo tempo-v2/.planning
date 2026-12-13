@@ -129,6 +129,17 @@ class GameReconciliationPreservationTest(unittest.TestCase):
         self.assertEqual(result["retained_study_attempt"], 21)
         self.assertEqual(self.compare(), result)
 
+    def test_adjacent_schema_pairs_use_existing_comparison_without_replay(self):
+        for prior, target in ((96, 98), (97, 99), (98, 98)):
+            with self.subTest(prior=prior, target=target):
+                with (patch.object(host, "identity", return_value={"schema": prior}),
+                      patch.object(host, "compare_database_rows", return_value={"retained": True}) as compare,
+                      patch.object(host, "migrate") as migrate):
+                    self.assertEqual(host.compare_database(self.before, self.after, target,
+                                                          reconciliation_binary=self.sealed), {"retained": True})
+                compare.assert_called_once_with(self.before, self.after, target, capture_fens=None, fork_payoffs=None)
+                migrate.assert_not_called()
+
     def test_candidate_cannot_change_a_replayed_projection(self):
         self.execute(self.after, "UPDATE game_puzzle_day SET played_day='2026-12-14'")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in game_puzzle_day"):
@@ -163,6 +174,99 @@ class GameReconciliationPreservationTest(unittest.TestCase):
                 changed(self.binary, self.after)
                 with self.assertRaisesRegex(ValueError, rejection):
                     self.compare(changed)
+
+    def seed_mate_promotion(self, published):
+        with closing(sqlite3.connect(self.before)) as db, db:
+            db.executescript("""
+                INSERT INTO game_puzzle_collection VALUES ('promotion',2,'game-puzzle:saved','1',1);
+                INSERT INTO tactics VALUES ('promoted','promotion',2,'["d1d5"]','Material',0,1);
+                INSERT INTO cards VALUES ('promoted','tactic','test-position',NULL,0,'Material','["d1d5"]',1,0);
+                INSERT INTO lichess_versions VALUES
+                    ('exercise:promoted','older','test-position','["d1d5"]','[{"moves":["d1d5"]}]');
+            """)
+            if published:
+                db.execute("INSERT INTO lichess_cards VALUES ('exercise:promoted','older','promoted')")
+
+    def promoted(self, archived_version, *, rewrite_payload=False, published=True):
+        def migrate(binary, database):
+            self.migrate(binary, database)
+            with closing(sqlite3.connect(database)) as db, db:
+                if archived_version is not None:
+                    db.execute("""
+                        INSERT INTO archived_game_tactic_content
+                        SELECT t.id,?,t.name,t.route,c.title,c.answers,c.title_after_answer
+                        FROM tactics t JOIN cards c USING(id) WHERE t.id='promoted'
+                    """, (archived_version,))
+                if rewrite_payload:
+                    db.execute("UPDATE tactics SET name='Mate in 1' WHERE id='promoted'")
+                    db.execute("UPDATE cards SET title='Mate in 1' WHERE id='promoted'")
+                if published:
+                    db.execute("UPDATE lichess_cards SET version='reconciled' WHERE card='promoted'")
+                else:
+                    db.execute("INSERT INTO lichess_cards VALUES ('exercise:promoted','reconciled','promoted')")
+                db.execute("""
+                    INSERT INTO lichess_versions VALUES
+                        ('exercise:promoted','reconciled','test-position','["d1d5"]','[{"moves":["d1d5"]}]')
+                """)
+        return migrate
+
+    def use_migration(self, migrate):
+        self.after.unlink()
+        host.sqlite_backup(self.before, self.after)
+        migrate(self.binary, self.after)
+
+    def test_displaced_lesson_needs_its_own_archive_even_when_the_payload_is_identical(self):
+        self.seed_mate_promotion(published=True)
+        for version, changed, rejection in (
+            (None, True, "displaced predecessor lesson"),
+            (None, False, "displaced predecessor lesson"),
+            ("puzzle:other", False, "exact predecessor archive addresses"),
+        ):
+            with self.subTest(version=version, changed=changed):
+                migrate = self.promoted(version, rewrite_payload=changed)
+                self.use_migration(migrate)
+                # Candidate and reference make the same omission or mistake.
+                with self.assertRaisesRegex(ValueError, rejection):
+                    self.compare(migrate)
+
+        migrate = self.promoted("puzzle:older", rewrite_payload=True)
+        self.use_migration(migrate)
+        self.assertEqual(self.compare(migrate)["retained_study_attempt"], 21)
+
+    def test_legacy_archive_address_is_bound_to_the_replay(self):
+        self.seed_mate_promotion(published=False)
+        version = "single:" + "a" * 64
+        migrate = self.promoted(version, published=False)
+        self.use_migration(migrate)
+        self.assertEqual(self.compare(migrate)["retained_study_attempt"], 21)
+        self.execute(self.after, "UPDATE archived_game_tactic_content SET version='single:" + "b" * 64 + "'")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in archived_game_tactic_content"):
+            self.compare(migrate)
+
+    def test_retained_duplicate_mate_can_link_the_canonical_card(self):
+        with closing(sqlite3.connect(self.before)) as db, db:
+            db.executescript("""
+                INSERT INTO tactics VALUES ('canonical','origin',0,'["d1d5"]','Mate in 1',0,1);
+                INSERT INTO cards VALUES ('canonical','tactic','test-position',NULL,0,'Mate in 1','["d1d5"]',1,0);
+                INSERT INTO lichess_cards VALUES ('exercise:canonical','1','canonical');
+                INSERT INTO lichess_versions VALUES
+                    ('exercise:canonical','1','test-position','["d1d5"]','[{"moves":["d1d5"]}]');
+                INSERT INTO game_mate_cards VALUES ('position','canonical',1);
+                INSERT INTO game_mate_findings VALUES ('duplicate',3,'position',1,'duplicate','canonical');
+            """)
+
+        def migrate(binary, database):
+            self.migrate(binary, database)
+            self.execute(database, """
+                INSERT INTO game_puzzle_collection VALUES ('duplicate',3,'exercise:canonical','1',1)
+            """)
+
+        self.use_migration(migrate)
+        self.assertEqual(self.compare(migrate)["retained_study_attempt"], 21)
+        self.execute(self.before, "UPDATE cards SET quarantined=1 WHERE id='canonical'")
+        self.use_migration(migrate)
+        with self.assertRaisesRegex(ValueError, "accepted occurrence for game_puzzle_collection"):
+            self.compare(migrate)
 
     def test_interrupted_reconciliation_resumes_only_a_disposable_copy(self):
         self.execute(self.after, "INSERT INTO game_tactic_reconciliation VALUES (1)")
