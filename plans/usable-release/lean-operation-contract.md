@@ -1453,14 +1453,18 @@ after the same opaque generation has been offered for 500 ms. Queue's
 empty tactic lane when opening routes are unavailable. The typed
 `queue_deferred` reply leaves durable work and receipts untouched. A shared
 schema-92 publication yields through the one-second Busy retry path, leaving
-its saved scores and payoff intact. The companion parks at most one deferred
-predecessor Submit and keeps a separate single-frame slot for current work.
-While the predecessor frame is parked, it uses a read-only shared-only offer.
-The exact predecessor frame gets priority at the next turn boundary after its
-250 ms retry interval. An uncertain acknowledgement uses the existing two-second
-exact replay interval. No new engine slot opens, and Queue preparation leaves
-unrelated Games review available. Committed verdicts, stale work and writer locks
-use their existing dispositions.
+its saved scores and payoff intact. The companion has separate read-only
+offers for current and retained work. Each offer reads only its own lane.
+The companion starts with current work and alternates ready lanes at turn
+boundaries. When one lane is waiting, the other can use the same single
+physical engine slot. Each lane retains at most one unresolved Submit frame
+and replays its exact bytes before discovering more work for that lane.
+A definite retained Queue deferral retries after 250 ms. An uncertain
+acknowledgement retries after two seconds. Either wait leaves the other lane
+eligible. Watch polls an idle lane after five seconds. Drain returns once
+both lanes have a still-current empty offer and all unresolved submissions
+have settled. An empty offer expires at the next poll deadline. Queue preparation leaves Games review available. Committed verdicts,
+stale work and writer locks use their existing dispositions.
 
 The stopped migration holds currently eligible published game forks using the
 Catalog retirement projection. A fork still held by the short-mate or
