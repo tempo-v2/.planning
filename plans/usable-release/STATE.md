@@ -1,14 +1,14 @@
 # Tempo V2 usable release
 
-## Qualified candidate
-
-Tempo [#312](https://github.com/tempo-v2/tempo/pull/312) targets schema 97 at `ab8f8de9ba1c3ed466584542b7ae40596134780e` with Core 0.2.11. Independent review covered tree `683184c6ab462a3b2a3e4bc4675d35902d34f721`.
-
-Tactics can combine game outcome, theme, first-move piece, and game date across published puzzle pages. The migration derives filter metadata from retained published solutions.
-
-The staged rehearsal verified 35 artifacts and preserved 2,696,488 rows across 180 predecessor tables.
-
 ## Current recorded installation
+
+Tempo [#312](https://github.com/tempo-v2/tempo/pull/312) is running as `ab8f8de9ba1c3ed466584542b7ae40596134780e` on schema 97 with Core 0.2.11. Independent review covered tree `683184c6ab462a3b2a3e4bc4675d35902d34f721`. [Planning selection](https://github.com/tempo-v2/.planning/pull/459) authorized the sealed package.
+
+Tactics filters game puzzles by outcome, verified theme, first-move piece, and game date. Read-only verification confirmed the combined filter, retained dataset, and served browser bundle.
+
+The cutover verified 35 artifacts and preserved 2,706,848 rows across 180 predecessor tables. The stopped backup is `20261213T172459.147733Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (Tempo #309)
 
 Tempo [#309](https://github.com/tempo-v2/tempo/pull/309) is running as `a20a0bec69b47a75caeffc300b1a18256274c293` on schema 96 with Core 0.2.11. Independent review covered tree `78e150790815b08f5f45e245a33cd069fa1bc9b8`. [Planning selection](https://github.com/tempo-v2/.planning/pull/457) authorized the sealed package.
 
