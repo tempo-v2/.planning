@@ -1462,8 +1462,8 @@ and replays its exact bytes before discovering more work for that lane.
 A definite retained Queue deferral retries after 250 ms. An uncertain
 acknowledgement retries after two seconds. Either wait leaves the other lane
 eligible. Watch polls an idle lane after five seconds. Drain returns once
-both lanes have reported no ready work and all unresolved submissions have
-settled. Queue preparation leaves Games review available. Committed verdicts,
+both lanes have a still-current empty offer and all unresolved submissions
+have settled. An empty offer expires at the next poll deadline. Queue preparation leaves Games review available. Committed verdicts,
 stale work and writer locks use their existing dispositions.
 
 The stopped migration holds currently eligible published game forks using the
