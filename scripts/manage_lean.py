@@ -362,8 +362,11 @@ def rehearse_staged(installation, commit, tree, schema):
                                  "private_browser_surface": SHARED_PRIVATE_BROWSER_SURFACE})
     verify_published_candidate(release)
     started = monotonic()
+    binary = path / "bin/tempo"
+    reconciliation = ({"reconciliation_binary": host.ReconciliationBinary(binary, release.hashes["bin/tempo"])}
+                      if schema == host.GAME_TACTIC_RECONCILIATION_SCHEMA else {})
     with TemporaryDirectory(prefix="tl-", dir="/tmp") as directory:
-        result = host.rehearse(installation, path / "bin/tempo", schema, Path(directory).resolve())
+        result = host.rehearse(installation, binary, schema, Path(directory).resolve(), **reconciliation)
     require(read_stage_seal(installation, commit, tree) == seal,
             "First-build seal changed during rehearsal")
     print(f"Rehearsed {commit} on schema {schema} in {monotonic() - started:.1f}s", file=sys.stderr)
@@ -436,12 +439,16 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     old_path = installation.release(installed.commit)
     new_path = installation.release(candidate.commit)
     binary = new_path / "bin/tempo"
+    reconciliation = (
+        {"reconciliation_binary": host.ReconciliationBinary(binary, candidate.hashes["bin/tempo"])}
+        if host.game_tactic_reconciliation_upgrade(installed.schema, candidate.schema) else {}
+    )
     new_specs = host.replacement_registrations(old_specs, new_path)
     receipt_bytes, running, publication, database_file = context
     host.verify_database_file(installation, database_file)
     started = monotonic()
     with TemporaryDirectory(prefix="tl-", dir="/tmp") as directory:
-        rehearsal = host.rehearse(installation, binary, candidate.schema, Path(directory).resolve())
+        rehearsal = host.rehearse(installation, binary, candidate.schema, Path(directory).resolve(), **reconciliation)
     print(f"Rehearsed {candidate.commit} with {rehearsal['predecessor_rows']} predecessor rows "
           f"in {monotonic() - started:.1f}s", file=sys.stderr)
     require(published_planning() == publication, "Published Planning changed during rehearsal")
@@ -515,7 +522,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
             host.verify_database_file(installation, database_file)
             preserved = host.compare_database(sealed, installation.database, candidate.schema,
                                               capture_fens=capture_fens, fork_payoffs=fork_payoffs,
-                                              material_withdrawals=material_withdrawals)
+                                              material_withdrawals=material_withdrawals, **reconciliation)
             activated_identity = host.migration_identity(sealed, candidate.schema)
         require(host.upload_inventory(installation.database.with_suffix(".uploads")) == inventory,
                 "Staged uploads changed during migration")
@@ -562,7 +569,8 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
                 database_file = host.restore(
                     installation, backup, directory / "failed-migration", inventory, candidate.schema,
                     capture_fens=capture_fens, fork_payoffs=fork_payoffs,
-                    material_withdrawals=material_withdrawals, expected_sha256=backup_sha, expected_identity=retained, database_file=database_file)
+                    material_withdrawals=material_withdrawals, expected_sha256=backup_sha,
+                    expected_identity=retained, database_file=database_file, **reconciliation)
             if retained is None:
                 retained = host.identity(installation.database)
             restart_predecessor(installation, installed, receipt, old_specs, retained, database_file, record)
@@ -672,17 +680,25 @@ def recover_pre_activation(installation, entry):
         upgraded = entry["upgraded_schema"]
         require(type(upgraded) is int and upgraded >= installed.schema, "Invalid interrupted candidate schema")
         material_withdrawals = None
+        reconciliation = {}
         if not evidence.exists() and (current_schema := host.identity(installation.database)["schema"]) != installed.schema:
-            if host.material_mate_safety_upgrade(installed.schema, upgraded) and current_schema == upgraded:
-                require(isinstance(manifest["candidate"], dict), "No published candidate for the interrupted material migration")
+            schema98_reconciliation = host.game_tactic_reconciliation_upgrade(installed.schema, upgraded)
+            if current_schema == upgraded and (schema98_reconciliation
+                                               or host.material_mate_safety_upgrade(installed.schema, upgraded)):
+                require(isinstance(manifest["candidate"], dict), "No published candidate for the interrupted game migration")
                 candidate = Release.candidate(manifest["candidate"])
                 require(candidate.commit == entry["candidate"] and candidate.schema == upgraded,
-                        "The interrupted material migration differs from the published candidate")
+                        "The interrupted game migration differs from the published candidate")
                 candidate.verify(installation)
                 binary = installation.release(candidate.commit) / "bin" / "tempo"
-                with host.sealed_stopped_backup(saved, entry["backup_sha256"]) as (sealed, _):
-                    material_withdrawals = host.material_withdrawal_expectation(
-                        binary, sealed, installed.schema, upgraded)
+                if schema98_reconciliation:
+                    reconciliation = {
+                        "reconciliation_binary": host.ReconciliationBinary(binary, candidate.hashes["bin/tempo"])
+                    }
+                else:
+                    with host.sealed_stopped_backup(saved, entry["backup_sha256"]) as (sealed, _):
+                        material_withdrawals = host.material_withdrawal_expectation(
+                            binary, sealed, installed.schema, upgraded)
                 candidate.verify(installation)
             else:
                 require(installed.schema < host.GAME_PAYLOAD_SCHEMA <= upgraded
@@ -693,7 +709,7 @@ def recover_pre_activation(installation, entry):
             installation, saved, evidence, entry["uploads"], upgraded,
             material_withdrawals=material_withdrawals,
             expected_sha256=entry["backup_sha256"], expected_identity=retained,
-            database_file=database_file, cutover_database_file=entry.get("database_file"))
+            database_file=database_file, cutover_database_file=entry.get("database_file"), **reconciliation)
     else:
         # The old process may have accepted writes since the last boot attempt.
         # Use its current state and never restore the stopped backup over it.
