@@ -2,7 +2,13 @@
 
 ## Current recorded installation
 
-Tempo [#307](https://github.com/tempo-v2/tempo/pull/307) is running as `1518528238796d25ec005bdfd592eb63a3a1dbac` on schema 96 with Core 0.2.11. Independent review covered tree `06bb65eab843bb20460e164bd47fc1ec2eb18478`. [Planning selection](https://github.com/tempo-v2/.planning/pull/455) authorized the sealed package.
+Tempo [#309](https://github.com/tempo-v2/tempo/pull/309) is running as `a20a0bec69b47a75caeffc300b1a18256274c293` on schema 96 with Core 0.2.11. Independent review covered tree `78e150790815b08f5f45e245a33cd069fa1bc9b8`. [Planning selection](https://github.com/tempo-v2/.planning/pull/457) authorized the sealed package.
+
+The cutover verified 35 artifacts and preserved 2,595,119 rows across 180 predecessor tables. The stopped backup is `20261213T160910.239550Z-before-managed-cutover/tempo.sqlite3`. Read-only verification confirmed the registered server and workers, retained dataset and Study, and game puzzle collection and served assets.
+
+## Previous release (Tempo #307)
+
+Tempo [#307](https://github.com/tempo-v2/tempo/pull/307) ran as `1518528238796d25ec005bdfd592eb63a3a1dbac` on schema 96 with Core 0.2.11. Independent review covered tree `06bb65eab843bb20460e164bd47fc1ec2eb18478`. [Planning selection](https://github.com/tempo-v2/.planning/pull/455) authorized the sealed package.
 
 The cutover verified 35 artifacts and preserved 2,414,293 rows across 180 predecessor tables. The stopped backup is `20261213T140613.318163Z-before-managed-cutover/tempo.sqlite3`. Read-only verification confirmed the running service and both workers, retained dataset, and Study attempt 4878. The installed CLI exported 150 cards from a disposable clone for offline benchmark measurements. Paired verdict adjudication, Study latency measurements, and selection of a production depth remain pending.
 
