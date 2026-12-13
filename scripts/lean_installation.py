@@ -1197,7 +1197,41 @@ def fence_unvalidated_order(changes):
     }
 
 
+GAME_MATERIAL_MATE_SAFETY_SCHEMA = 95
+
+
 def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None):
+    options = {"capture_fens": capture_fens, "fork_payoffs": fork_payoffs}
+    prior_schema = identity(before)["schema"]
+    if prior_schema != GAME_MATERIAL_MATE_SAFETY_SCHEMA - 1 or schema < GAME_MATERIAL_MATE_SAFETY_SCHEMA:
+        return compare_database_rows(before, after, schema, **options)
+
+    with closing(read_db(after)) as db:
+        db.execute("ATTACH DATABASE ? AS predecessor", (before.as_uri() + "?mode=ro",))
+        require(db.execute("""
+            SELECT 1 FROM main.game_material_mate_withdrawals w
+            LEFT JOIN predecessor.tactics t ON t.id=w.card
+            LEFT JOIN predecessor.game_mate_cards m ON m.card=w.card
+            WHERE t.game_id IS NULL OR t.retired<>0 OR m.card IS NOT NULL
+            LIMIT 1
+        """).fetchone() is None, "Invalid retained game material withdrawal scope")
+        withdrawn = tuple(db.execute("SELECT card FROM game_material_mate_withdrawals ORDER BY card"))
+    if not withdrawn:
+        return compare_database_rows(before, after, schema, **options)
+
+    # Replay only the authorized retirement flags through the predecessor's
+    # triggers. Every unrelated row and the accepted Study state must match.
+    with TemporaryDirectory(prefix="tl-mate-safety-", dir="/tmp") as directory:
+        projected = Path(directory).resolve() / "expected.sqlite3"
+        disposable_database_copy(before, projected)
+        with closing(sqlite3.connect(projected)) as db:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.executemany("UPDATE tactics SET retired=1 WHERE id=?", withdrawn)
+            db.commit()
+        return compare_database_rows(projected, after, schema, **options)
+
+
+def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payoffs=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
     require(identity(after) == expected, "Migration changed dataset or active Study identity")

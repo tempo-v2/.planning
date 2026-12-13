@@ -1285,6 +1285,28 @@ payoff against every legal defense. Certified endings on the displayed payoff
 line still apply. If that root has no proved payoff, Games keeps the finding and
 Study receives no new card.
 
+Game-generated material answers require complete, comparable Stockfish
+evidence at the depth declared by their qualification lane. A separate exact
+Chess search rejects any prospective accepted move that gives the defender
+a forced mate in one or two. The check applies to every accepted capture,
+the solver's moves in a material line and its accepted final alternatives.
+An engine score showing the solver is mated cannot qualify a material answer.
+An expired proof leaves worker input unsettled for retry. Short-mate exercises
+come from an exact proof against every legal defense and need no score frame.
+These checks take place before Catalog publication. Study continues to use
+the issued content version without loading Stockfish or game evidence.
+
+Schema 95 checks the current retained game material versions under the stopped
+migration lock. It reads bounded Catalog routes, accepted answers and published
+branches one card at a time with a 100-second whole-audit deadline. For a
+proved opponent mate, Catalog retires the card, the existing availability
+projection invalidates its future offers, and the migration records the
+retirement identity. The transaction rolls back on malformed content or an
+expired audit. Issued content, accepted receipts and Learning remain available.
+Release qualification for schema 94 starts from a predecessor copy and
+replays only those Catalog retirement flags through its existing triggers
+before comparing every predecessor table.
+
 A missed-capture card teaches the learner to spot and safely take one hanging
 piece. When the top move is a clean detector capture and its mover-relative
 score is at least +300 CP, Chess forms the set of clean legal captures of
