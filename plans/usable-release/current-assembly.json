@@ -3,12 +3,12 @@
   "repository": "tempo-v2/tempo",
   "core_version": "0.2.11",
   "installed": {
-    "commit": "a20a0bec69b47a75caeffc300b1a18256274c293",
+    "commit": "ab8f8de9ba1c3ed466584542b7ae40596134780e",
     "artifact_hashes": {
-      "bin/tempo": "baea287c3abaf29d3636922982fab46dabc70e42e0d9f3dd2c481f00bc456a14",
+      "bin/tempo": "f572c0e760b41a2278a30fb11f91523b7d888dc8b4a6cc195d992f819727cd50",
       "bin/tempo-tactic-worker": "058c39370c370cc7faca3215a64960ead93b8d4bc2403c4f11f44ab7be70e734",
-      "ui/dist/assets/app.css": "585b1de93418d8f4b68b7bcd213dc69452194d7233e9bb2a18f59b5cbf3546d8",
-      "ui/dist/assets/app.js": "adfc8fea846494cea88465439b0387c5da4f290667a7e995ffe3e431f4561448",
+      "ui/dist/assets/app.css": "a8bd8d3de84a08b92f725a814326fa2f2af79b215033f70675577557ed5b8116",
+      "ui/dist/assets/app.js": "67bbdad64e087d8a150d045d6ce3f13a2b18670e2cfc0bd4c72190b6cb974e74",
       "ui/dist/assets/bB-GT5SSGJP.svg": "a5d2ee9100f3b0b74beb3c95f88e3b43a46a790a00d41aa1db8ca9a0905568f1",
       "ui/dist/assets/bK-675NAWJZ.svg": "d74cd8e5e49ca921e765c6c0c3a87ce7f5f437ca95bca44948b92771f7bdd65c",
       "ui/dist/assets/bN-JOUYBUTG.svg": "f1f4e2a1eed37dd366b61b38f857ea8fd0b890b8f02215ceb99f0e710a7950fa",
@@ -38,15 +38,15 @@
       "ui/dist/assets/wP-63DUNQX4.svg": "0c77297b4870b95653edaf7514d3b8f36816d1a7f05c718f4c0f7f0dff016d50",
       "ui/dist/assets/wQ-6YL7MNW5.svg": "b05f4b8902f333d4e7eeb5475af4c6015a91fb7fdd3266bdd0adc84ad1f7076c",
       "ui/dist/assets/wR-IQNXS3HT.svg": "494fff9b13a24122b4fa6df1fd1070b0470a7cf8d603ac14f4290d00a149bec3",
-      "ui/dist/index.html": "84e5aead537c7a1851592e8b4f894f1607a7b5b46f50e0123800f6fe1da9c7db",
-      "ui/dist/private.html": "3613a835c2c24a03ba40211552295fecb6258795e413b9aa6bd6305e32fabd66"
+      "ui/dist/index.html": "bf2aaf6c64104abcb5c44055e0854acdf29695ba3b2c93f2cfb4ae780e29dd3e",
+      "ui/dist/private.html": "879cef7bc3c1fd8694283de17a610f44b10cdfcb75d949bd7711256b78e8d138"
     },
     "assets": {
-      "index.html": "84e5aead537c7a1851592e8b4f894f1607a7b5b46f50e0123800f6fe1da9c7db",
-      "assets/app.js": "adfc8fea846494cea88465439b0387c5da4f290667a7e995ffe3e431f4561448",
-      "assets/app.css": "585b1de93418d8f4b68b7bcd213dc69452194d7233e9bb2a18f59b5cbf3546d8"
+      "index.html": "bf2aaf6c64104abcb5c44055e0854acdf29695ba3b2c93f2cfb4ae780e29dd3e",
+      "assets/app.js": "67bbdad64e087d8a150d045d6ce3f13a2b18670e2cfc0bd4c72190b6cb974e74",
+      "assets/app.css": "a8bd8d3de84a08b92f725a814326fa2f2af79b215033f70675577557ed5b8116"
     },
-    "binary_sha256": "baea287c3abaf29d3636922982fab46dabc70e42e0d9f3dd2c481f00bc456a14",
+    "binary_sha256": "f572c0e760b41a2278a30fb11f91523b7d888dc8b4a6cc195d992f819727cd50",
     "board_audio_assets": {
       "move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
       "move-opponent.mp3": "0931855637e50e4edbc7916ec7a66cca2f0eee763e1c791ff774a9945517ea61",
@@ -66,9 +66,9 @@
     },
     "daily_queue_worker": {
       "label": "com.tempo-v2.lean.daily-queue",
-      "release": "a20a0bec69b47a75caeffc300b1a18256274c293",
-      "verified_pid": 43580,
-      "binary_sha256": "baea287c3abaf29d3636922982fab46dabc70e42e0d9f3dd2c481f00bc456a14"
+      "release": "ab8f8de9ba1c3ed466584542b7ae40596134780e",
+      "verified_pid": 78695,
+      "binary_sha256": "f572c0e760b41a2278a30fb11f91523b7d888dc8b4a6cc195d992f819727cd50"
     },
     "lichess_catalog": {
       "artifact_sha256": "eb116a0a08076e314a8edb820c9e77973094bcde6d3846b1864029e3921bec6c",
@@ -91,7 +91,7 @@
     },
     "preservation": {
       "predecessor_tables": 180,
-      "predecessor_rows": 2595119,
+      "predecessor_rows": 2706848,
       "retained_study_attempt": null,
       "retained_opening_line": {
         "run": 1780,
@@ -99,12 +99,12 @@
         "phase": "prompt"
       }
     },
-    "previous_commit": "1518528238796d25ec005bdfd592eb63a3a1dbac",
-    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261213T160910.239550Z-before-managed-cutover/tempo.sqlite3",
+    "previous_commit": "a20a0bec69b47a75caeffc300b1a18256274c293",
+    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261213T172459.147733Z-before-managed-cutover/tempo.sqlite3",
     "private_web": {
       "origin": "https://andrews-macbook-air.tail925a84.ts.net:10000",
       "listener": "127.0.0.1:41824",
-      "html_sha256": "3613a835c2c24a03ba40211552295fecb6258795e413b9aa6bd6305e32fabd66"
+      "html_sha256": "879cef7bc3c1fd8694283de17a610f44b10cdfcb75d949bd7711256b78e8d138"
     },
     "study_readback": {
       "retained_attempt": null,
@@ -124,19 +124,19 @@
       "label": "com.tempo-v2.lean.tactics",
       "binary_sha256": "058c39370c370cc7faca3215a64960ead93b8d4bc2403c4f11f44ab7be70e734",
       "engine": "Stockfish 19 by the Stockfish developers (see AUTHORS file)",
-      "verified_pid": 43578,
-      "release": "a20a0bec69b47a75caeffc300b1a18256274c293"
+      "verified_pid": 78693,
+      "release": "ab8f8de9ba1c3ed466584542b7ae40596134780e"
     },
-    "verified_pid": 43576,
+    "verified_pid": 78691,
     "inputs": {
       "Cargo.lock": "6e2e3e73910469e9718fcb7c0212e4421f826a60fd17935ec456ba86be349826",
       "ui/package-lock.json": "03909f9d4e69b34c368b2ca78ca64658d947dadf69fbdd187b2c69d8e16e0be9",
       "ui/vendor/tempo-v2-core-components-0.2.11.tgz": "37cb25b4e247ff0bc81f09d08732e6cea99ef2ca3fff792b0cc0c2cbbddfbddf"
     },
-    "sqlite_schema": 96,
-    "reviewed_tree": "78e150790815b08f5f45e245a33cd069fa1bc9b8",
-    "reviewed_head": "069a657a5073c3832e04c2217e8268cf1f65fd5a",
-    "pull_request": "https://github.com/tempo-v2/tempo/pull/309",
+    "sqlite_schema": 97,
+    "reviewed_tree": "683184c6ab462a3b2a3e4bc4675d35902d34f721",
+    "reviewed_head": "6bba90492347ce67ccfb3d393190494e07265c93",
+    "pull_request": "https://github.com/tempo-v2/tempo/pull/312",
     "private_browser_surface": "shared-browser"
   },
   "candidate": null,
