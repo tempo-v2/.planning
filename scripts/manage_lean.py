@@ -485,6 +485,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     retained = None
     capture_fens = None
     fork_payoffs = None
+    material_withdrawals = None
     started = monotonic()
     host.verify_database_file(installation, database_file)
     record("stopping")
@@ -505,13 +506,16 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
             candidate.verify(installation)
             capture_fens = host.capture_expectation(binary, sealed, installed.schema, candidate.schema)
             fork_payoffs = host.fork_payoff_expectation(binary, sealed, installed.schema, candidate.schema)
+            material_withdrawals = host.material_withdrawal_expectation(
+                binary, sealed, installed.schema, candidate.schema)
             candidate.verify(installation)
             host.verify_database_file(installation, database_file)
             migration_attempted = True
             host.migrate(binary, installation.database)
             host.verify_database_file(installation, database_file)
             preserved = host.compare_database(sealed, installation.database, candidate.schema,
-                                              capture_fens=capture_fens, fork_payoffs=fork_payoffs)
+                                              capture_fens=capture_fens, fork_payoffs=fork_payoffs,
+                                              material_withdrawals=material_withdrawals)
             activated_identity = host.migration_identity(sealed, candidate.schema)
         require(host.upload_inventory(installation.database.with_suffix(".uploads")) == inventory,
                 "Staged uploads changed during migration")
@@ -558,7 +562,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
                 database_file = host.restore(
                     installation, backup, directory / "failed-migration", inventory, candidate.schema,
                     capture_fens=capture_fens, fork_payoffs=fork_payoffs,
-                    expected_sha256=backup_sha, expected_identity=retained, database_file=database_file)
+                    material_withdrawals=material_withdrawals, expected_sha256=backup_sha, expected_identity=retained, database_file=database_file)
             if retained is None:
                 retained = host.identity(installation.database)
             restart_predecessor(installation, installed, receipt, old_specs, retained, database_file, record)
@@ -667,12 +671,27 @@ def recover_pre_activation(installation, entry):
                 "Stopped backup differs from the verified cutover snapshot")
         upgraded = entry["upgraded_schema"]
         require(type(upgraded) is int and upgraded >= installed.schema, "Invalid interrupted candidate schema")
-        # Older releases retain their original request-specific comparison gates.
-        require(installed.schema < host.GAME_PAYLOAD_SCHEMA <= upgraded or evidence.exists()
-                or host.identity(installation.database)["schema"] == installed.schema,
-                "The interrupted older migration requires its original comparison")
+        material_withdrawals = None
+        if not evidence.exists() and (current_schema := host.identity(installation.database)["schema"]) != installed.schema:
+            if host.material_mate_safety_upgrade(installed.schema, upgraded) and current_schema == upgraded:
+                require(isinstance(manifest["candidate"], dict), "No published candidate for the interrupted material migration")
+                candidate = Release.candidate(manifest["candidate"])
+                require(candidate.commit == entry["candidate"] and candidate.schema == upgraded,
+                        "The interrupted material migration differs from the published candidate")
+                candidate.verify(installation)
+                binary = installation.release(candidate.commit) / "bin" / "tempo"
+                with host.sealed_stopped_backup(saved, entry["backup_sha256"]) as (sealed, _):
+                    material_withdrawals = host.material_withdrawal_expectation(
+                        binary, sealed, installed.schema, upgraded)
+                candidate.verify(installation)
+            else:
+                require(installed.schema < host.GAME_PAYLOAD_SCHEMA <= upgraded
+                        or (host.material_mate_safety_upgrade(installed.schema, upgraded)
+                            and current_schema == host.GAME_MATERIAL_MATE_SAFETY_SCHEMA - 1),
+                        "The interrupted older migration requires its original comparison")
         database_file = host.restore(
             installation, saved, evidence, entry["uploads"], upgraded,
+            material_withdrawals=material_withdrawals,
             expected_sha256=entry["backup_sha256"], expected_identity=retained,
             database_file=database_file, cutover_database_file=entry.get("database_file"))
     else:

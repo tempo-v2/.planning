@@ -1197,7 +1197,61 @@ def fence_unvalidated_order(changes):
     }
 
 
-def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None):
+GAME_MATERIAL_MATE_SAFETY_SCHEMA = 95
+
+
+def material_mate_safety_upgrade(predecessor, schema):
+    # These ready-to-serve predecessors keep Catalog material eligibility
+    # through the additive prepared-order and Games migrations to schema 94.
+    return PREPARED_OPENING_CONTENT_SCHEMA <= predecessor < GAME_MATERIAL_MATE_SAFETY_SCHEMA <= schema
+
+
+def material_withdrawal_expectation(binary, before, predecessor, schema):
+    if not material_mate_safety_upgrade(predecessor, schema):
+        return None
+    audit = command(binary, "audit-game-material", before, timeout=120)
+    cards = tuple(json.loads(line) for line in audit.stdout.splitlines())
+    require(all(isinstance(card, str) and re.fullmatch(r"[0-9a-f]{64}", card) for card in cards)
+            and cards == tuple(sorted(set(cards))), "Invalid retained material audit output")
+    return cards
+
+
+def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None,
+                     material_withdrawals=None):
+    options = {"capture_fens": capture_fens, "fork_payoffs": fork_payoffs}
+    prior_schema = identity(before)["schema"]
+    if not material_mate_safety_upgrade(prior_schema, schema):
+        return compare_database_rows(before, after, schema, **options)
+
+    with closing(read_db(after)) as db:
+        db.execute("ATTACH DATABASE ? AS predecessor", (before.as_uri() + "?mode=ro",))
+        require(db.execute("""
+            SELECT 1 FROM main.game_material_mate_withdrawals w
+            LEFT JOIN predecessor.tactics t ON t.id=w.card
+            LEFT JOIN predecessor.game_mate_cards m ON m.card=w.card
+            WHERE t.game_id IS NULL OR t.retired<>0 OR m.card IS NOT NULL
+            LIMIT 1
+        """).fetchone() is None, "Invalid retained game material withdrawal scope")
+        withdrawn = tuple(db.execute("SELECT card FROM game_material_mate_withdrawals ORDER BY card"))
+    require(material_withdrawals is not None
+            and tuple(card for card, in withdrawn) == material_withdrawals,
+            "Retained material withdrawals differ from the predecessor audit")
+    if not withdrawn:
+        return compare_database_rows(before, after, schema, **options)
+
+    # Replay only the authorized retirement flags through the predecessor's
+    # triggers. Every unrelated row and the accepted Study state must match.
+    with TemporaryDirectory(prefix="tl-mate-safety-", dir="/tmp") as directory:
+        projected = Path(directory).resolve() / "expected.sqlite3"
+        disposable_database_copy(before, projected)
+        with closing(sqlite3.connect(projected)) as db:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.executemany("UPDATE tactics SET retired=1 WHERE id=?", withdrawn)
+            db.commit()
+        return compare_database_rows(projected, after, schema, **options)
+
+
+def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payoffs=None):
     predecessor = identity(before)
     expected = migration_identity(before, schema)
     require(identity(after) == expected, "Migration changed dataset or active Study identity")
@@ -1860,12 +1914,15 @@ def rehearse(installation, binary, schema, directory):
     predecessor = identity(before)["schema"]
     capture_fens = capture_expectation(binary, before, predecessor, schema)
     fork_payoffs = fork_payoff_expectation(binary, before, predecessor, schema)
+    material_withdrawals = material_withdrawal_expectation(binary, before, predecessor, schema)
     disposable_migration_copy(before, trial)
     enable_wal(trial)
     migrate(binary, trial)
-    result = compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs)
+    result = compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs,
+                       material_withdrawals=material_withdrawals)
     migrate(binary, trial)
-    require(compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs) == result,
+    require(compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs,
+                       material_withdrawals=material_withdrawals) == result,
             "Repeated migration did not preserve the snapshot")
     expected = identity(trial)
     local_env = {key: value for key, value in os.environ.items()
@@ -1915,7 +1972,8 @@ def verify_database_file(installation, expected):
 
 
 def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
-            capture_fens=None, fork_payoffs=None, expected_sha256=None, expected_identity=None,
+            capture_fens=None, fork_payoffs=None, material_withdrawals=None,
+            expected_sha256=None, expected_identity=None,
             database_file=..., cutover_database_file=None):
     database = installation.database
     fd = os.open(database.with_suffix(".worker.lock"), os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
@@ -1960,10 +2018,15 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
                     with closing(read_db(database)) as db:
                         require(db.execute("SELECT singleton,ready FROM game_payload_migration").fetchall() == [(1, 0)],
                                 "Incomplete Games migration marker differs")
-                require(current["schema"] == upgraded_schema or incomplete,
+                material_staging = (
+                    material_mate_safety_upgrade(original["schema"], upgraded_schema)
+                    and original["schema"] < current["schema"] == GAME_MATERIAL_MATE_SAFETY_SCHEMA - 1
+                )
+                require(current["schema"] == upgraded_schema or incomplete or material_staging,
                         "The stopped Lean database has an unexpected schema")
                 if not chunked:
-                    compare_database(sealed, database, upgraded_schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs)
+                    compare_database(sealed, database, current["schema"], capture_fens=capture_fens,
+                                     fork_payoffs=fork_payoffs, material_withdrawals=material_withdrawals)
                 # Before possible activation, a partial candidate is evidence only.
                 archive_file = list(database_file)
                 require(cutover_database_file is None or cutover_database_file == archive_file,

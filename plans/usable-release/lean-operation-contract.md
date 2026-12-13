@@ -1285,6 +1285,37 @@ payoff against every legal defense. Certified endings on the displayed payoff
 line still apply. If that root has no proved payoff, Games keeps the finding and
 Study receives no new card.
 
+Game-generated material answers require complete, comparable Stockfish
+evidence at the depth declared by their qualification lane. A separate exact
+Chess search rejects any prospective accepted move that gives the defender
+a forced mate in one or two. The check applies to every accepted capture,
+the solver's moves in a material line and its accepted final alternatives.
+An engine score showing the solver is mated cannot qualify a material answer.
+An expired proof leaves worker input unsettled for retry. Short-mate exercises
+come from an exact proof against every legal defense and need no score frame.
+These checks take place before Catalog publication. Study continues to use
+the issued content version without loading Stockfish or game evidence.
+
+Schema 95 checks the current retained game material versions under the stopped
+migration lock. It reads bounded Catalog routes, accepted answers and published
+branches one card at a time with a 100-second whole-audit deadline. For a
+proved opponent mate, Catalog retires the card, the existing availability
+projection invalidates its future offers, and the migration records the
+retirement identity. The transaction rolls back on malformed content or an
+expired audit. Issued content, accepted receipts and Learning remain available.
+Release qualification obtains the expected withdrawals by running the
+read-only safety audit on the predecessor before migration. This applies to
+the serving layouts from schema 89 through 94, whose intervening migrations
+preserve the game material versions and availability. Interrupted cutover can
+reconstruct the same expected withdrawals from the sealed predecessor and
+the verified candidate. It
+requires exact equality with the committed retirement identities and replays
+only those Catalog flags through the predecessor's existing triggers before
+comparing every predecessor table. Late legacy releases prepare safety under
+the worker deadline before entering the writer. Apply checks that the
+addressed Catalog route, accepted moves and full-line version still match
+the prepared safety evidence.
+
 A missed-capture card teaches the learner to spot and safely take one hanging
 piece. When the top move is a clean detector capture and its mover-relative
 score is at least +300 CP, Chess forms the set of clean legal captures of
