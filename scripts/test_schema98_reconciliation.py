@@ -274,6 +274,138 @@ class GameReconciliationPreservationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "accepted occurrence"):
             self.compare(migrate)
 
+    def test_due_counts_only_follow_real_current_due_removals(self):
+        self.seed_mate_promotion(published=True)
+        with closing(sqlite3.connect(self.before)) as db, db:
+            db.executescript("""
+                INSERT INTO prepared_queue VALUES ('promoted',1,NULL,NULL,1,'tactic',10,0,'games');
+                INSERT INTO daily_day VALUES ('2026-12-12',2,5);
+                INSERT INTO daily_due VALUES ('promoted','2026-12-12',2), ('promoted','2026-12-13',1);
+                INSERT INTO daily_due_size VALUES ('2026-12-12',2,1), ('2026-12-13',1,1);
+                CREATE TRIGGER daily_due_removed AFTER DELETE ON daily_due BEGIN
+                    DELETE FROM daily_due_size WHERE day=old.day AND generation=old.generation AND remaining=1;
+                    UPDATE daily_due_size SET remaining=remaining-1 WHERE day=old.day AND generation=old.generation;
+                END;
+            """)
+
+        def definition_change(binary, database):
+            self.promoted("puzzle:older")(binary, database)
+            self.execute(database, "UPDATE cards SET answers='[\"g1f1\"]' WHERE id='promoted'")
+            self.execute(database, "DELETE FROM daily_due WHERE card_id='promoted' AND day='2026-12-13'")
+
+        self.use_migration(definition_change)
+        self.assertEqual(self.compare(definition_change)["retained_study_attempt"], 21)
+        for statement, error in (
+            ("DELETE FROM daily_due_size WHERE day='2026-12-12'", "reconciled due counts"),
+            ("DELETE FROM daily_due WHERE day='2026-12-12'", "outside its definition or availability change"),
+        ):
+            with self.subTest(statement=statement):
+                def poisoned(binary, database):
+                    definition_change(binary, database)
+                    self.execute(database, statement)
+
+                self.use_migration(poisoned)
+                with self.assertRaisesRegex(ValueError, error):
+                    self.compare(poisoned)
+
+    def test_live_reviews_need_a_missed_occurrence_and_exact_attached_route(self):
+        with closing(sqlite3.connect(self.before)) as db, db:
+            db.execute("INSERT INTO lichess_versions VALUES (?,?,?,?,?)",
+                       ("game-puzzle:other", "1", "test-position", '["d1d5"]', '[{"moves":["d1d5"]}]'))
+
+        def attached_review(binary, database):
+            self.migrate(binary, database)
+            self.execute(database, """
+                INSERT INTO missed_game_tactics VALUES
+                    ('accepted',0,1,0,'g1f1','d1d5','capture','["d1d5"]',NULL,NULL,NULL)
+            """)
+            self.execute(database, "INSERT INTO game_review_exercise VALUES ('accepted',0,'game-puzzle:saved','1',NULL)")
+
+        self.use_migration(attached_review)
+        self.assertEqual(self.compare(attached_review)["retained_study_attempt"], 21)
+        for statement in (
+            "INSERT INTO missed_game_tactics SELECT * FROM archived_review_only_game_tactics",
+            "UPDATE missed_game_tactics SET movement='d1d4', continuation='[\"d1d4\"]'",
+            "UPDATE game_review_exercise SET puzzle='game-puzzle:other'",
+        ):
+            with self.subTest(statement=statement):
+                def poisoned(binary, database):
+                    attached_review(binary, database)
+                    self.execute(database, statement)
+
+                self.use_migration(poisoned)
+                with self.assertRaisesRegex(ValueError, "without its accepted occurrence and exact route"):
+                    self.compare(poisoned)
+
+    def test_added_game_cards_match_the_saved_recipe_and_live_membership(self):
+        for statement, error in (
+            ("DELETE FROM game_puzzle_collection WHERE game='accepted'", "active and exact saved collection recipe"),
+            ("UPDATE cards SET fen='different-position' WHERE id='card'", "active and exact saved collection recipe"),
+            ("UPDATE cards SET answers='[\"g1f1\"]' WHERE id='card'", "active and exact saved collection recipe"),
+            ("UPDATE tactics SET route='{\"fen\":\"test-position\",\"moves\":[\"g1f1\"]}'",
+             "active and exact saved collection recipe"),
+            ("UPDATE prepared_queue SET reserved=1 WHERE card_id='card'", "without its accepted Game eligibility"),
+        ):
+            with self.subTest(statement=statement):
+                def poisoned(binary, database):
+                    self.migrate(binary, database)
+                    if statement.startswith("DELETE FROM game_puzzle_collection"):
+                        self.execute(database, """
+                            INSERT INTO archived_game_puzzle_membership SELECT * FROM game_puzzle_collection
+                            WHERE game='accepted'
+                        """)
+                    self.execute(database, statement)
+
+                self.use_migration(poisoned)
+                with self.assertRaisesRegex(ValueError, error):
+                    self.compare(poisoned)
+
+    def test_existing_game_projections_need_their_own_catalog_and_games_facts(self):
+        with closing(sqlite3.connect(self.before)) as db, db:
+            db.executescript("""
+                INSERT INTO tactics VALUES
+                  ('unlinked','other',0,'{"fen":"test-position","moves":["d1d5"]}','Material',0,1);
+                INSERT INTO tactics VALUES
+                  ('linked','linked',0,'{"fen":"test-position","moves":["d1d5"]}','Material',0,1);
+                INSERT INTO cards VALUES
+                  ('unlinked','tactic','test-position',NULL,0,'Material','["d1d5"]',1,0,'other',0),
+                  ('linked','tactic','test-position',NULL,0,'Material','["d1d5"]',1,0,'linked',0);
+                INSERT INTO lichess_versions VALUES
+                  ('exercise:linked','1','test-position','["d1d5"]','[{"moves":["d1d5"]}]'),
+                  ('exercise:other','other','different-position','["d1d5"]','[{"moves":["d1d5"]}]');
+                INSERT INTO lichess_cards VALUES ('exercise:linked','1','linked'),('exercise:other','other','unlinked');
+                INSERT INTO game_puzzle_collection VALUES ('linked',0,'exercise:linked','1',0,0,'2026-12-13');
+                INSERT INTO game_puzzle_day VALUES ('linked','2026-12-13'),('unlinked','2026-12-13');
+                INSERT INTO prepared_queue VALUES
+                  ('linked',1,NULL,'2026-12-13',1,'tactic',NULL,0,'games'),
+                  ('unlinked',1,NULL,'2026-12-13',1,'tactic',NULL,0,'games');
+            """)
+
+        def accepted_recency(binary, database):
+            self.migrate(binary, database)
+            self.execute(database, "UPDATE game_puzzle_collection SET played_day='2026-12-14' WHERE game='linked'")
+            self.execute(database, "UPDATE game_puzzle_day SET played_day='2026-12-14' WHERE card='linked'")
+            self.execute(database, "UPDATE prepared_queue SET game_played_day='2026-12-14' WHERE card_id='linked'")
+
+        self.use_migration(accepted_recency)
+        self.assertEqual(self.compare(accepted_recency)["retained_study_attempt"], 21)
+        for statement, error in (
+            ("UPDATE game_puzzle_collection SET puzzle='exercise:other',version='other' WHERE game='linked'",
+             "live collection link without its accepted occurrence"),
+            ("UPDATE game_puzzle_day SET played_day='2026-12-15' WHERE card='unlinked'", "without a linked Games day"),
+            ("UPDATE prepared_queue SET active=0 WHERE card_id='unlinked'", "without its owning fact"),
+            ("UPDATE prepared_queue SET game_played_day='2026-12-15' WHERE card_id='unlinked'",
+             "without its owning fact"),
+        ):
+            with self.subTest(statement=statement):
+                def poisoned(binary, database):
+                    accepted_recency(binary, database)
+                    self.execute(database, statement)
+
+                self.use_migration(poisoned)
+                with self.assertRaisesRegex(ValueError, error):
+                    self.compare(poisoned)
+
     def test_interrupted_reconciliation_resumes_only_a_disposable_copy(self):
         self.execute(self.after, "INSERT INTO game_tactic_reconciliation VALUES (1)")
         with patch.object(host, "migrate", side_effect=self.migrate) as command:
