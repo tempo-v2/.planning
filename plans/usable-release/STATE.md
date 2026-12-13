@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo [#305](https://github.com/tempo-v2/tempo/pull/305) is running as `07eb209e8c2aed97aadee4a84beb1e1282adf82d` on schema 95 with Core 0.2.11. Independent review covered tree `f74d386986eb1f4f9a9730df4fe755789d69263f`. [Planning selection](https://github.com/tempo-v2/.planning/pull/449) authorized the sealed package.
+
+The cutover verified 35 artifacts and preserved 2,306,437 rows across 175 predecessor tables. The stopped backup is `20261213T111501.951193Z-before-managed-cutover/tempo.sqlite3`. Read-only verification confirmed the running binary, served assets, retained dataset and Study availability. The material safety migration withdrew 1 unsafe game tactic from future offers.
+
+## Previous release (Tempo #304)
+
 Tempo [#304](https://github.com/tempo-v2/tempo/pull/304) is running as `5995f46622ce19fbb9e36619c10c0930a90baee7` on schema 94 with Core 0.2.11. Independent review covered tree `ff98f98f3fcca7e238667d5388712bc9e43317e8`. [Planning selection](https://github.com/tempo-v2/.planning/pull/446) authorized the sealed package.
 
 The cutover verified 35 artifacts and preserved 2,305,567 rows across 175 predecessor tables. The stopped backup is `20261213T101300.553660Z-before-managed-cutover/tempo.sqlite3`. Read-only verification confirmed the retained dataset, Study, counts and served assets. Games and the qualification worker were checked through the installed service and its saved checkpoints.
