@@ -10,7 +10,7 @@ The cutover verified 35 artifacts and checked 2,788,742 predecessor rows across 
 
 ## Previous release (Tempo #312)
 
-Tempo [#312](https://github.com/tempo-v2/tempo/pull/312) is running as `ab8f8de9ba1c3ed466584542b7ae40596134780e` on schema 97 with Core 0.2.11. Independent review covered tree `683184c6ab462a3b2a3e4bc4675d35902d34f721`. [Planning selection](https://github.com/tempo-v2/.planning/pull/459) authorized the sealed package.
+Tempo [#312](https://github.com/tempo-v2/tempo/pull/312) ran as `ab8f8de9ba1c3ed466584542b7ae40596134780e` on schema 97 with Core 0.2.11. Independent review covered tree `683184c6ab462a3b2a3e4bc4675d35902d34f721`. [Planning selection](https://github.com/tempo-v2/.planning/pull/459) authorized the sealed package.
 
 Tactics filters game puzzles by outcome, verified theme, first-move piece, and game date. Read-only verification confirmed the combined filter, retained dataset, and served browser bundle.
 
