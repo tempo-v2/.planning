@@ -2216,10 +2216,11 @@ while True:
             saved = backup / "tempo.sqlite3"
             expectation.assert_called_once_with(self.new / "bin/tempo", saved, 46)
             self.assertEqual(mocks["compare_database"].call_args,
-                             call(saved, self.installation.database, 46, capture_fens=capture_fens, fork_payoffs=None))
+                             call(saved, self.installation.database, 46, capture_fens=capture_fens, fork_payoffs=None,
+                                  material_withdrawals=None))
             mocks["restore"].assert_called_once_with(self.installation, saved, backup / "failed-migration",
                                                      None, 46, capture_fens=capture_fens, fork_payoffs=None,
-                                                     expected_sha256="a" * 64, expected_identity=self.identity,
+                                                     material_withdrawals=None, expected_sha256="a" * 64, expected_identity=self.identity,
                                                      database_file=host.registered_database_file(self.installation))
             mocks["boot"].assert_called_once_with(self.installation)
 
@@ -2241,10 +2242,10 @@ while True:
             expectation.assert_called_once_with(self.new / "bin/tempo", saved, 56, 57)
             self.assertEqual(mocks["compare_database"].call_args,
                              call(saved, self.installation.database, 57,
-                                  capture_fens=None, fork_payoffs=witness))
+                                  capture_fens=None, fork_payoffs=witness, material_withdrawals=None))
             mocks["restore"].assert_called_once_with(self.installation, saved, backup / "failed-migration",
                                                      None, 57, capture_fens=None, fork_payoffs=witness,
-                                                     expected_sha256="a" * 64, expected_identity=self.identity,
+                                                     material_withdrawals=None, expected_sha256="a" * 64, expected_identity=self.identity,
                                                      database_file=host.registered_database_file(self.installation))
             mocks["boot"].assert_called_once_with(self.installation)
 
