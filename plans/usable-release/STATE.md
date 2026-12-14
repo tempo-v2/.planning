@@ -2,7 +2,13 @@
 
 ## Current recorded installation
 
-Tempo [#311](https://github.com/tempo-v2/tempo/pull/311) is running as `b067e0577164781da2e5234aca7089f8fef9a47f` on schema 98 with Core 0.2.11. Independent review covered tree `8b67d0506f19a74be6eb6b4482b3d63c71f99cca`. [Planning selection](https://github.com/tempo-v2/.planning/pull/462) authorized the sealed package.
+Tempo [#308](https://github.com/tempo-v2/tempo/pull/308) is running as `61fadad4ef0281938547606556a00da851597ba5` on schema 99 with Core 0.2.11. Independent review covered tree `71ee29f4accfbd84b4894949b9bfdc398fae6aec`. [Planning selection](https://github.com/tempo-v2/.planning/pull/464) authorized the sealed package.
+
+The cutover verified 35 artifacts and preserved 2,832,671 rows across 188 predecessor tables. The stopped backup is `20261214T004908.482057Z-before-managed-cutover/tempo.sqlite3`. Read-only verification confirmed the running binary, served assets, retained dataset, and both game puzzle filters. The archive reported `qualifying` with 25 Found and 25 Missed puzzles on the first pages at verification time. The background intake registered 36 current Study cards by readback.
+
+## Previous release (Tempo #311)
+
+Tempo [#311](https://github.com/tempo-v2/tempo/pull/311) ran as `b067e0577164781da2e5234aca7089f8fef9a47f` on schema 98 with Core 0.2.11. Independent review covered tree `8b67d0506f19a74be6eb6b4482b3d63c71f99cca`. [Planning selection](https://github.com/tempo-v2/.planning/pull/462) authorized the sealed package.
 
 Games qualifies winning legal exchanges with Stockfish. Eligible lessons share the same issued version across Games, Game Puzzles, and Study. Schema 98 reconciles previously accepted exercises and keeps archive rescanning explicit.
 
