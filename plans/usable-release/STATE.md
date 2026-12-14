@@ -2,7 +2,15 @@
 
 ## Current recorded installation
 
-Tempo [#308](https://github.com/tempo-v2/tempo/pull/308) is running as `61fadad4ef0281938547606556a00da851597ba5` on schema 99 with Core 0.2.11. Independent review covered tree `71ee29f4accfbd84b4894949b9bfdc398fae6aec`. [Planning selection](https://github.com/tempo-v2/.planning/pull/464) authorized the sealed package.
+Tempo [#314](https://github.com/tempo-v2/tempo/pull/314) is running as `88ae8fdb1014ce44344a82374d1a270cd38979bb` on schema 99 with Core 0.2.11. Independent review covered tree `15193ed8467a72921621462a107226b2b0918843`. [Planning selection](https://github.com/tempo-v2/.planning/pull/467) authorized the sealed package.
+
+Verified PGN captures go first in ordinary Study and Captured practice after the active exercise. The unissued continuation of a grouped opening pass may be replanned.
+
+Managed cutover verified 35 artifacts and preserved 3,352,418 rows across 193 predecessor tables. The stopped backup is `20261214T180814.207785Z-before-managed-cutover/tempo.sqlite3`. Readback verified the running executable and ready health.
+
+## Previous release (Tempo #308)
+
+Tempo [#308](https://github.com/tempo-v2/tempo/pull/308) ran as `61fadad4ef0281938547606556a00da851597ba5` on schema 99 with Core 0.2.11. Independent review covered tree `71ee29f4accfbd84b4894949b9bfdc398fae6aec`. [Planning selection](https://github.com/tempo-v2/.planning/pull/464) authorized the sealed package.
 
 The cutover verified 35 artifacts and preserved 2,832,671 rows across 188 predecessor tables. The stopped backup is `20261214T004908.482057Z-before-managed-cutover/tempo.sqlite3`. Read-only verification confirmed the running binary, served assets, retained dataset, and both game puzzle filters. The archive reported `qualifying` with 25 Found and 25 Missed puzzles on the first pages at verification time. The background intake registered 36 current Study cards by readback.
 
