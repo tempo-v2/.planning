@@ -2,6 +2,16 @@
 
 ## Current recorded installation
 
+Tempo [#317](https://github.com/tempo-v2/tempo/pull/317) runs as `2187a9d15925c16b42d8f2202032bfd7123bd51d` on schema 100 with Core 0.2.11. Independent review covered tree `47d5405f36099443bb46444e929cf331831d757e`. [Planning #474](https://github.com/tempo-v2/.planning/pull/474) selected the sealed release and restored the approved predecessor pins from Planning #472.
+
+The Activity tab groups game-analysis progress and shows an ETA after a trustworthy total and timing sample are available. It also shows service wait and run times, engine and worker CPU samples, and producer freshness.
+
+The installed-predecessor rehearsal preserved 3,376,214 rows across 200 tables. Managed cutover verified 35 sealed artifacts and preserved 3,376,276 rows across 200 predecessor tables. Retained Study attempt 5718 was verified at cutover, with active attempt 5718 observed. The stopped backup is `20261215T170813.880636Z-before-managed-cutover/tempo.sqlite3`.
+
+Read-only live checks verified ready health, the retained dataset, the registered server and workers, the served Activity bundle, and fresh Activity telemetry from all three processes. The private browser Activity route verified authenticated access and rejected unauthenticated access.
+
+## Previous release (Tempo #316)
+
 Tempo [#316](https://github.com/tempo-v2/tempo/pull/316) runs as `067da6ae23903fe1a5980abcbb86b1c445f606c4` on schema 100 with Core 0.2.11. Independent review covered tree `fa183cf4152dcd556804a84ac548e7d715465c3c`. [Planning #472](https://github.com/tempo-v2/.planning/pull/472) selected the sealed package.
 
 Opening Study stops an interrupted route after showing the correction. After three distinct other Study completions, the route replays its prefix and asks for the missed move before continuing.
