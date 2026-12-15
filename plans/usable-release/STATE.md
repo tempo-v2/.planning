@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo [#315](https://github.com/tempo-v2/tempo/pull/315) runs as `330fb60149c1a10455a6fb0bb2ae50693a14aad7` on schema 99 with Core 0.2.11. Independent review covered tree `106e1eff5f012f63f9b4a62c34e1d496e2d69df1`; [Planning #469](https://github.com/tempo-v2/.planning/pull/469) selected the sealed package.
+
+Managed cutover verified 35 artifacts and preserved 3,369,576 rows across 193 predecessor tables and Study attempt 5435. The stopped backup is `20261215T054214.878835Z-before-managed-cutover/tempo.sqlite3`. Readback confirmed the running server and workers, ready health, retained dataset, served build, and a read-only Stockfish threat yielding `Qh4#` at depth 10.
+
+## Previous release (Tempo #314)
+
 Tempo [#314](https://github.com/tempo-v2/tempo/pull/314) is running as `88ae8fdb1014ce44344a82374d1a270cd38979bb` on schema 99 with Core 0.2.11. Independent review covered tree `15193ed8467a72921621462a107226b2b0918843`. [Planning selection](https://github.com/tempo-v2/.planning/pull/467) authorized the sealed package.
 
 Verified PGN captures go first in ordinary Study and Captured practice after the active exercise. The unissued continuation of a grouped opening pass may be replanned.
