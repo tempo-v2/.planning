@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo [#316](https://github.com/tempo-v2/tempo/pull/316) runs as `067da6ae23903fe1a5980abcbb86b1c445f606c4` on schema 100 with Core 0.2.11. Independent review covered tree `fa183cf4152dcd556804a84ac548e7d715465c3c`. [Planning #472](https://github.com/tempo-v2/.planning/pull/472) selected the sealed package.
+
+Opening Study stops an interrupted route after showing the correction. After three distinct other Study completions, the route replays its prefix and asks for the missed move before continuing.
+
+Managed cutover verified 35 artifacts and preserved 3,374,030 rows across 193 predecessor tables and retained Study attempt 5715. The stopped backup is `20261215T115557.160935Z-before-managed-cutover/tempo.sqlite3`. Readback confirmed the registered server and workers, ready health, retained dataset and Study activity, and matching served browser build.
+
+## Previous release (Tempo #315)
+
 Tempo [#315](https://github.com/tempo-v2/tempo/pull/315) runs as `330fb60149c1a10455a6fb0bb2ae50693a14aad7` on schema 99 with Core 0.2.11. Independent review covered tree `106e1eff5f012f63f9b4a62c34e1d496e2d69df1`; [Planning #469](https://github.com/tempo-v2/.planning/pull/469) selected the sealed package.
 
 Managed cutover verified 35 artifacts and preserved 3,369,576 rows across 193 predecessor tables and Study attempt 5435. The stopped backup is `20261215T054214.878835Z-before-managed-cutover/tempo.sqlite3`. Readback confirmed the running server and workers, ready health, retained dataset, served build, and a read-only Stockfish threat yielding `Qh4#` at depth 10.
