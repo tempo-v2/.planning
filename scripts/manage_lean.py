@@ -524,6 +524,7 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
                                               capture_fens=capture_fens, fork_payoffs=fork_payoffs,
                                               material_withdrawals=material_withdrawals, **reconciliation)
             activated_identity = host.migration_identity(sealed, candidate.schema)
+            host.seed_stockfish_cache(binary, installation.database, sealed, installed.schema, candidate.schema)
         require(host.upload_inventory(installation.database.with_suffix(".uploads")) == inventory,
                 "Staged uploads changed during migration")
         use_registrations(installation, new_specs)
