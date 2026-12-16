@@ -2,6 +2,16 @@
 
 ## Current recorded installation
 
+Tempo runs as `c8ffb5f1d53a37b85b7608229542d56c10b6b21f` on schema 102 with Core 0.2.11. Independent review covered tree `f1d4bd595188b638f6c5071df68203c3aafce414`. The Planning selection pins the sealed release. [Tempo #320](https://github.com/tempo-v2/tempo/pull/320) · [Planning #481](https://github.com/tempo-v2/.planning/pull/481)
+
+Opening Study automatically closes an interrupted line through its existing receipt and opens the next prepared exercise. It continues automatically after any menu, overlay, or visibility hold clears.
+
+Qualification preserved 3,378,501 rows across 200 predecessor tables. Managed cutover verified 35 sealed artifacts and preserved 3,378,547 rows across 200 predecessor tables. Study retained opening run 2360 at revision 6 in the prompt phase. The stopped backup is `20261216T024737.212606Z-before-managed-cutover/tempo.sqlite3`.
+
+Read-only live checks verified ready health, the retained dataset and Study, the registered server and workers, and the served browser bundle. The exact pre-cutover position was verified with a disposable SQLite-backed service and the candidate UI.
+
+## Previous release (Tempo #319)
+
 Tempo runs as `789cbeaabbc4d5758e684716c35349e109716186` on schema 102 with Core 0.2.11. Independent review covered tree `69ccf5b712a611effd0452bd8716972d8dcdbb3b`. The Planning selection pins the sealed release. [Tempo #319](https://github.com/tempo-v2/tempo/pull/319) · [Planning #479](https://github.com/tempo-v2/.planning/pull/479)
 
 Managed Stockfish lanes share a separate 4 GiB cache across games and detectors. Activity reports memory and disk reuse, disk reuse age, cache usage, evictions, and the low-space write pause. Schema 102 removes the old 4,096-entry table from the managed database.
