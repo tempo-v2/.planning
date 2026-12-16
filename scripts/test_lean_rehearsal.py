@@ -132,6 +132,7 @@ while True:
         with patch.object(host, "command", side_effect=timeout), patch("builtins.print") as report:
             host.seed_stockfish_cache(binary, trial, before, 101, 102)
             self.assertIn("Stockfish cache seed unavailable", report.call_args.args[0])
+            self.assertIs(report.call_args.kwargs["file"], sys.stderr)
 
     def test_fork_payoff_migration_accounts_for_exact_retirement_and_publication(self):
         for predecessor in (50, 51, 56):

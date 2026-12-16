@@ -18,6 +18,7 @@ import socket
 import sqlite3
 from stat import S_ISREG
 import subprocess
+import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory, TemporaryFile
 import time
 
@@ -2303,7 +2304,7 @@ def seed_stockfish_cache(binary, database, before, predecessor, schema):
     try:
         command(binary, "seed-stockfish-cache", database, before, timeout=10)
     except (OSError, subprocess.SubprocessError) as error:
-        print(f"Stockfish cache seed unavailable: {error}")
+        print(f"Stockfish cache seed unavailable: {error}", file=sys.stderr)
 
 
 def expected_capture_fens(binary, before, schema):
