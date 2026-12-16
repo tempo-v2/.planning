@@ -2,6 +2,16 @@
 
 ## Current recorded installation
 
+Tempo runs as `99296bfba9bbbb84b3bfde8a9ff6d213c559706e` on schema 103 with Core 0.2.11. Independent review covered tree `0dfa62e584eaebcda9533e431085e94721b44906`. The Planning selection pins the sealed release. [Tempo #322](https://github.com/tempo-v2/tempo/pull/322) · [Planning #487](https://github.com/tempo-v2/.planning/pull/487)
+
+Opening Study shows the authored correction and waits for the learner to play it before advancing. Each new miss saves a random wait of 3–15 distinct other completed Study cards before blind recall. Existing misses keep their three-card interval.
+
+Qualification preserved 3,384,541 rows across 200 predecessor tables. Managed cutover verified 35 sealed artifacts and preserved 3,384,587 rows across 200 predecessor tables. The stopped backup retained opening run 2376 at revision 10 in the prompt phase. The stopped backup is `20261216T105419.390226Z-before-managed-cutover/tempo.sqlite3`.
+
+Read-only local and private HTTPS checks verified ready health, the retained dataset and Study, the registered server and workers, and the served correction bundle. Disposable Chromium and WebKit rehearsals verified recovery of unaccepted and accepted predecessor replay commands.
+
+## Previous release (Tempo #321)
+
 Tempo runs as `72a8e4a56c1489fbc0cc8fb1d886920ab4d5fb78` on schema 102 with Core 0.2.11. Independent review covered tree `f61a4bc105d1b5173f03b0a8b970048d25422f09`. The Planning selection pins the sealed release. [Tempo #321](https://github.com/tempo-v2/tempo/pull/321) · [Planning #484](https://github.com/tempo-v2/.planning/pull/484)
 
 Study retries transient failures of the required Current and Context reads. It keeps a confirmed board visible during reconnection and preserves the board space while loading a first exercise.
