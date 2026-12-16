@@ -2,6 +2,16 @@
 
 ## Current recorded installation
 
+Tempo runs as `789cbeaabbc4d5758e684716c35349e109716186` on schema 102 with Core 0.2.11. Independent review covered tree `69ccf5b712a611effd0452bd8716972d8dcdbb3b`. The Planning selection pins the sealed release. [Tempo #319](https://github.com/tempo-v2/tempo/pull/319) · [Planning #479](https://github.com/tempo-v2/.planning/pull/479)
+
+Managed Stockfish lanes share a separate 4 GiB cache across games and detectors. Activity reports memory and disk reuse, disk reuse age, cache usage, evictions, and the low-space write pause. Schema 102 removes the old 4,096-entry table from the managed database.
+
+Qualification preserved 3,377,762 rows across 200 predecessor tables. Managed cutover verified 35 sealed artifacts and preserved 3,377,828 rows across 200 predecessor tables. Study retained its observed idle state. The stopped backup is `20261216T010706.328060Z-before-managed-cutover/tempo.sqlite3`.
+
+Read-only live checks verified ready health, the retained dataset and Study, the registered server and workers, the served Activity bundle, and the supervised cache process from the installed Activity endpoint. The sidecar retained 4,096 predecessor evaluations and Activity showed 2 disk hits in the initial readback.
+
+## Previous release (Tempo #318)
+
 Tempo [#318](https://github.com/tempo-v2/tempo/pull/318) runs as `5932bdf2533b4bd32e8d408afd871e9ecc91dbad` on schema 101 with Core 0.2.11. Independent review covered tree `2dd0ab8b10ab374392d25aa7700aa55bd77062da`. [Planning #476](https://github.com/tempo-v2/.planning/pull/476) selected the exact sealed release.
 
 Activity shows identified Stockfish searches, unreadable retained findings, delay and pause status, and committed queue admissions. Resource groups summarize measured work. Managed Stockfish lanes share a persistent analysis cache keyed by the engine, position, and effective search.
