@@ -18,6 +18,7 @@ import socket
 import sqlite3
 from stat import S_ISREG
 import subprocess
+import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory, TemporaryFile
 import time
 
@@ -48,6 +49,8 @@ GAME_FORK_REVIEW_SCHEMA = 82
 GAME_PAYLOAD_INCOMPLETE_SCHEMA = 83
 STUDY_ORDER_ROUTE_DEFER_SCHEMA = 84
 PREPARED_OPENING_CONTENT_SCHEMA = 89
+STOCKFISH_DATASET_CACHE_SCHEMA = 101
+STOCKFISH_SEPARATE_CACHE_SCHEMA = 102
 GAME_PAYLOAD_CHUNK = 262144
 STUDY_37_RETIRED = frozenset("""
     approved_opening_edit opening_line_receipt opening_line_assessment opening_review_claim
@@ -1815,6 +1818,18 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
         tables = db.execute(
             "SELECT name FROM predecessor.sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'"
         ).fetchall()
+        cache_evidence = {}
+        if schema >= STOCKFISH_SEPARATE_CACHE_SCHEMA:
+            require(db.execute("SELECT 1 FROM main.sqlite_schema WHERE name='stockfish_cache'").fetchone()
+                    is None, "The retired Stockfish cache remains in the dataset")
+            if predecessor["schema"] == STOCKFISH_DATASET_CACHE_SCHEMA:
+                require(("stockfish_cache",) in tables, "The predecessor Stockfish cache is missing")
+                retired, = db.execute(
+                    "SELECT count(*) FROM (SELECT sequence FROM predecessor.stockfish_cache LIMIT 4097)"
+                ).fetchone()
+                require(retired <= 4096, "The predecessor Stockfish cache exceeds its bound")
+                cache_evidence["retired_stockfish_cache_rows"] = retired
+                tables.remove(("stockfish_cache",))
         game_fork_evidence = {}
         if predecessor["schema"] < GAME_FORK_REVIEW_SCHEMA <= schema:
             game_fork_evidence["retained_game_fork_reviews"] = verify_game_fork_review(
@@ -2130,7 +2145,7 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
             require(actual == capture_fens and actual.keys() == source_keys
                     and all(isinstance(fen, str) and fen for fen in actual.values()),
                     "Archived capture FENs differ from the addressed disposable migration")
-    result = {**payload_evidence, **coverage_receipt_evidence, **game_fork_evidence,
+    result = {**payload_evidence, **coverage_receipt_evidence, **game_fork_evidence, **cache_evidence,
               "predecessor_tables": len(tables), "predecessor_rows": count,
               "retained_study_attempt": expected["active"]}
     if "opening_line" in expected:
@@ -2281,6 +2296,15 @@ def rehearsal_backup(source, database_copy, upload_copy):
 
 def migrate(binary, database):
     command(binary, "migrate-games", database, timeout=120)
+
+
+def seed_stockfish_cache(binary, database, before, predecessor, schema):
+    if predecessor != STOCKFISH_DATASET_CACHE_SCHEMA or schema < STOCKFISH_SEPARATE_CACHE_SCHEMA:
+        return
+    try:
+        command(binary, "seed-stockfish-cache", database, before, timeout=10)
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"Stockfish cache seed unavailable: {error}", file=sys.stderr)
 
 
 def expected_capture_fens(binary, before, schema):
@@ -2479,6 +2503,7 @@ def rehearse(installation, binary, schema, directory, *, reconciliation_binary=N
     require(compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs,
                              material_withdrawals=material_withdrawals, **reconciliation) == result,
             "Repeated migration did not preserve the snapshot")
+    seed_stockfish_cache(binary, trial, before, predecessor, schema)
     expected = identity(trial)
     local_env = {key: value for key, value in os.environ.items()
                  if key not in ("TEMPO_LEAN_WEB_ORIGIN", "TEMPO_LEAN_WEB_TAILSCALE_LOGIN")}

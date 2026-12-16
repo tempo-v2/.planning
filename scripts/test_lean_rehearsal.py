@@ -3,6 +3,7 @@ from contextlib import ExitStack, closing
 from hashlib import sha256
 from pathlib import Path
 import sqlite3
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -78,6 +79,60 @@ while True:
                     self.assertEqual(host.rehearse(self.installation, child, 28, self.workspace), {})
                 with self.assertRaises(ProcessLookupError):
                     os.kill(int(pidfile.read_text()), 0)
+
+    def test_schema102_retires_only_the_disposable_cache(self):
+        before = self.workspace / "schema101.sqlite3"
+        trial = self.workspace / "schema102.sqlite3"
+        with closing(sqlite3.connect(before)) as db, db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=101;
+                CREATE TABLE metadata(dataset TEXT);
+                INSERT INTO metadata VALUES('retained');
+                CREATE TABLE study(active INTEGER);
+                INSERT INTO study VALUES(9);
+                CREATE TABLE opening_session_current(singleton INTEGER,run INTEGER);
+                CREATE TABLE opening_session_run(id INTEGER,state TEXT);
+                CREATE TABLE prepared_queue(card_id TEXT,opening_due_at INTEGER);
+                CREATE TABLE cards(id TEXT,kind TEXT,answer_version TEXT);
+                CREATE TABLE opening_next_study_day(card TEXT,version TEXT,due_at INTEGER);
+                CREATE TABLE accepted_receipt(id INTEGER PRIMARY KEY, value TEXT);
+                INSERT INTO accepted_receipt VALUES(1,'preserved');
+                CREATE TABLE stockfish_cache(sequence INTEGER PRIMARY KEY,digest TEXT,frame TEXT);
+                INSERT INTO stockfish_cache VALUES(1,'cached','{}');
+            """)
+        host.sqlite_backup(before, trial)
+        with closing(sqlite3.connect(trial)) as db, db:
+            db.execute("PRAGMA user_version=102")
+        with self.assertRaisesRegex(ValueError, "retired Stockfish cache remains"):
+            host.compare_database(before, trial, 102)
+        with closing(sqlite3.connect(trial)) as db, db:
+            db.execute("DROP TABLE stockfish_cache")
+        result = host.compare_database(before, trial, 102)
+        self.assertEqual(result["retired_stockfish_cache_rows"], 1)
+        self.assertEqual(result["predecessor_tables"], 8)
+        self.assertEqual(result["predecessor_rows"], 3)
+        self.assertEqual(result["retained_study_attempt"], 9)
+        with closing(sqlite3.connect(trial)) as db, db:
+            db.execute("DELETE FROM accepted_receipt")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in accepted_receipt"):
+            host.compare_database(before, trial, 102)
+
+    def test_seed_runs_only_for_the_legacy_cache_and_timeout_is_optional(self):
+        binary = self.workspace / "tempo"
+        before = self.workspace / "stopped-backup.sqlite3"
+        trial = self.workspace / "trial.sqlite3"
+        with patch.object(host, "command") as command:
+            host.seed_stockfish_cache(binary, trial, before, 100, 102)
+            host.seed_stockfish_cache(binary, trial, before, 102, 102)
+            command.assert_not_called()
+            host.seed_stockfish_cache(binary, trial, before, 101, 102)
+            command.assert_called_once_with(binary, "seed-stockfish-cache", trial, before, timeout=10)
+        timeout = subprocess.TimeoutExpired([binary, "seed-stockfish-cache"], 10)
+        with patch.object(host, "command", side_effect=timeout), patch("builtins.print") as report:
+            host.seed_stockfish_cache(binary, trial, before, 101, 102)
+            self.assertIn("Stockfish cache seed unavailable", report.call_args.args[0])
+            self.assertIs(report.call_args.kwargs["file"], sys.stderr)
 
     def test_fork_payoff_migration_accounts_for_exact_retirement_and_publication(self):
         for predecessor in (50, 51, 56):
