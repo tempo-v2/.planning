@@ -284,12 +284,15 @@ does not create a saved result.
 
 The shared Move analysis panel requests optional Stockfish evidence for its
 visible board. Openings passes one complete standard FEN to
-`POST /api/openings/engine-moves` with `move_analysis: true`. Stockfish owns
+`POST /api/openings/engine-moves` with `move_analysis: true` and
+`Accept: application/x-ndjson`. Stockfish owns
 the search. The application streams complete sets of distinct legal root
 scores at even milestones from depth 8 through 20 within a single search;
 an exact cached depth-20 result may arrive directly. Scores are White-relative
-centipawns or a typed mate. Terminal, busy, unavailable and invalid results
-supply no new root scores. The browser replaces the entire score set at each
+centipawns or a typed mate. Success frames and terminal status frames use
+newline-delimited JSON. Terminal, busy, unavailable and invalid results
+supply no new root scores. The browser enforces 64 KiB per frame in bytes
+before parsing, with a total budget for seven frames and their delimiters. The browser replaces the entire score set at each
 new depth and retains the latest completed set if analysis stops early. This
 mode belongs to the shared panel. Draft scored moves and saved-reply
 comparisons keep depth 8 and their five-second server budgets.
@@ -308,13 +311,18 @@ exact search. The browser fences obsolete positions and bounds Stockfish
 delivery to 91 seconds.
 
 Maia, repertoire distance, and explorer results are independent reads.
-Each source may arrive, be empty or fail independently. On the selected
-repertoire’s turn the move list uses Stockfish rank, updating as scores arrive;
-on the opponent’s turn it uses descending Maia move probability. Unknown primary
-values follow known ones, with the other source providing preliminary ranking.
-Scoring has no
-Study, Learning, Games acceptance or authoring effects. Legal move entry
-and manual authoring remain available during search or source failure.
+Each source may arrive, be empty or fail independently. The selected
+repertoire or the known line or gap color supplies the practice color. The move
+list uses Stockfish rank on the practice side’s turn and descending Maia move
+probability on the opponent’s turn. Without a known practice color, Stockfish
+ranks first. Unknown primary values follow known ones, with the other source
+providing preliminary ranking.
+
+Interim and interrupted Stockfish scores update the display and ordering.
+An engine-based gap recommendation uses only complete depth-20 scores.
+After an interruption, the gap can use its existing Masters fallback. Optional
+scoring has no Study, Learning, Games acceptance or authoring effects. Legal
+move entry and manual confirmation remain available during search or failure.
 
 ### Opposing threat on a disclosed analysis board
 
