@@ -194,7 +194,7 @@ turns. An Add New request keeps its original absolute 60-second expiry. The
 worker checks the current day, tactic version, pause, commitments and head
 before publishing an exact staged count. A valid page renews the inactive
 stage's 120-second expiry. Expired or incompatible stages are reclaimed in the
-background. Due work can use the existing prepared order while this lane is
+background. Due work can use compatible prepared order while this lane is
 incomplete.
 
 Use one writer, at most 128 affected rows per background write turn, and the
@@ -256,8 +256,10 @@ published prefix while reconstructing from durable goals. Structural exhaustion
 blocks that goal. Time exhaustion keeps unfinished work available for another
 turn. Publication stays within 128 affected rows per writer turn.
 
-The prepared priority overlay uses up to 16 MiB for serialized and decoded proof
-data within the 32 MiB capture budget. The ordered window keeps the earliest
+The required worker reads a compatible retained prefix under the 32 MiB capture
+budget, keeps its count, and releases the captured proof before reading authored
+inputs. Both reads use the same Queue basis. The computed priority window allows
+up to 16 MiB for serialized and decoded proof data. It keeps the earliest
 eligible prerequisites, with later goals retained across rebuilds. Accepted
 introductions change the basis and allow the window to advance. The regular
 opening lane still uses the day's frozen allowance.
