@@ -2,6 +2,16 @@
 
 ## Current recorded installation
 
+Tempo runs as `77e2eaf536b04d9229bee300dc6d580452489cea` on schema 104 with Core 0.2.11. Independent review and qualification covered tree `32a71ec1b6b0fec2d2dfe15c6b7bd125ad2af0fe`. [Tempo #329](https://github.com/tempo-v2/tempo/pull/329) · [Planning #495](https://github.com/tempo-v2/.planning/pull/495)
+
+Move analysis shows compact inline scores and game counts beside outcome bars. A live mobile browser showed the layout and received complete depth-20 scores for all 20 legal starting moves.
+
+Qualification preserved 3,397,677 rows across 200 tables. Managed cutover verified 35 sealed files and preserved 3,397,690 rows across 200 predecessor tables. The stopped backup retained Study attempt 6192. The stopped backup is `20261217T174509.564118Z-before-managed-cutover/tempo.sqlite3`.
+
+Read-only checks verified ready health, the retained dataset, all three registered executables, and the served bundle.
+
+## Previous release (Tempo #324)
+
 Tempo runs as `90461c8bae7704933944318fbe91bc12c3b2d3a4` on schema 104 with Core 0.2.11. Independent review and combined qualification covered tree `3fcd65ee8ff53bd680a1d6ecc06073795de905df`. [Tempo #301](https://github.com/tempo-v2/tempo/pull/301) · [Tempo #323](https://github.com/tempo-v2/tempo/pull/323) · [Tempo #324](https://github.com/tempo-v2/tempo/pull/324) · [Planning #492](https://github.com/tempo-v2/.planning/pull/492)
 
 Study gets prompt SQLite writer dispatch with bounded turns for waiting foreground and background work. Opening Study shows the repertoire correction in the existing page toast and keeps the board cue and **Play shown move** action. Required verification covers the Opening Study package and the durable upload interruption cases.
