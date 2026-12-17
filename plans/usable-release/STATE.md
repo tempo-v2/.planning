@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `fead96bbd8728bab90ecaa453cfb7109b2152845` on schema 104 with Core 0.2.11. Fresh Astra reviewed the integrated tree `943d062162a1dec818316faf27e4e818fc1c8a57`. [Tempo #334](https://github.com/tempo-v2/tempo/pull/334) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/505)
+
+Study retries the exact visible Next and Add More delivery. Explicit Stockfish requests take priority over automatic deepening through a single physical optional lane. Read-only verification confirmed the retained opening addition receipt, dataset identity, health, server and both worker identities, and the Stockfish probe.
+
+Managed cutover verified 35 sealed artifacts and preserved 3,398,643 rows across 200 predecessor tables. The stopped backup is `20261217T214411.047381Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (Tempo #333)
+
 Tempo runs as `422f19451166e314baedfe6fd7da1654737b8709` on schema 104 with Core 0.2.11. Fresh Astra reviewed the integrated tree `89bfb1fa4dbe9e73b01e799b2c23d6b909a40405`. [Tempo #333](https://github.com/tempo-v2/tempo/pull/333) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/502)
 
 Opening Add More retains preparation across worker slices while preserving the original 60-second request lease. On a disposable retained database, the exact candidate granted 30, 30, and 20 opening moves. Read-only verification of the running release confirmed a retained opening addition receipt, dataset identity, health, and the registered server and both workers.
