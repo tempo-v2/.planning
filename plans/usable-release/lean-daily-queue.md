@@ -20,7 +20,7 @@ executable compatibility path.
 
 | Operation and owner | Semantic inputs and result | Lifetime and independence |
 | --- | --- | --- |
-| Open a study day, Queue and Store | Server local day, one UTC cutoff and the exact schedule/availability versions at capture. Bind the due cohort to obligations that were due at cutoff. Snapshot two Settings limits of 20 by default and the opening order. | Restart uses the same cutoff. A later schedule can satisfy or invalidate its old obligation. It joins on a later study day. Ordinary catalog arrivals enter the next day’s candidate pool. Again remains independent committed work. A limit/order edit starts on the following day. Opening pause is immediate for uncommitted work. |
+| Open a study day, Queue and Store | Server local day, one UTC cutoff and the exact schedule/availability versions at capture. Bind the due cohort to obligations that were due at cutoff. Snapshot the two Settings targets and opening order. Each target defaults to 20 and accepts a non-negative whole number in the exact browser integer range. | Restart uses the same cutoff. A later schedule can satisfy or invalidate its old obligation. It joins on a later study day. Ordinary catalog arrivals enter the next day’s candidate pool. Again remains independent committed work. A target or order edit starts on the following day. Each saved pause immediately suppresses uncommitted regular introductions of its own kind. Due reviews and issued work continue. Resuming uses the same frozen target and existing charges. |
 | Establish prerequisites, Openings/Chess and Learning | Compile current legal authored routes and exact repertoire/reply identities. An authored move may match any accepted move of that version. Each valid route requires its distinct prior authored learner cards. One satisfied route suffices. Standalone tactics explicitly have no prerequisites. The first accepted Good or Again establishes introduction. | An issued, reserved or practiced card has no new introduction fact. A replaced reply uses its own identity. No title, display route, source label, off-route similarity or pack order determines eligibility. Unresolved prerequisite facts hold that candidate. |
 | Estimate opening encounter, independent daily worker | Root at a standard game. Weight colors equally and active repertoires equally within each color. Multiply Maia opponent probabilities on distinct authored histories under saved learner play. An unambiguous authored context prefix can continue the forecast. Sum first encounters, including transposed routes, without renormalizing omitted play. Return typed unscored facts for unsupported roots, ambiguity or a horizon cutoff. | Model and authored basis are versioned. The forecast consumes the full active authored reply set. The server addresses the worker to its captured day and the worker declares its model profile. No Learning, Games, reports or browser state may influence the request. Use Maia-3 5M at 1500/1500 and pinned weights, one shared physical Maia slot, two CPU threads, 200 plies, 300 seconds including admission and reaping, and separate 32 MiB input/output limits. |
 | Materialize daily work, Queue and Store | Build a complete fallback opening order from the latest compatible complete ranking, with stable Standard tail and Standard bootstrap. Standard uses its existing stable order. Queue selects up to the allowance in each kind, using a valid dependency route and charging planned ancestors against the same opening cap. | Due, immediate tactic, tactic introduction and opening introduction projections feed one published order. Queue uses the compatible ready portion of each lane. Stage bounded rows, then fence and flip the head. A matching fresh daily result may reorder only uncommitted opening slots once. Persist the producer’s model profile with each complete order. A crash, timeout, or stale result leaves the last compatible order available on this and later days. Coverage Apply can reorder outstanding frozen due work through its separate existing owner. |
@@ -186,6 +186,18 @@ changes its publication basis. Optional grouping uses at most 32 additional
 route probes and 250 ms within the same preparation budget. If grouping cannot
 finish, prepared single-target work can publish.
 
+Ordinary tactic preparation and tactic Add New share one indexed capture path.
+For a multi-page build, the worker stages each bounded page into an inactive
+generation and retains the acknowledged cursor between turns. Each ordinary
+tactic page has the 15-second read and 60-second operation deadlines, and its
+generation may span several turns. An Add New request keeps its original
+absolute 60-second expiry. The worker checks the current day, tactic version,
+pause, commitments and head
+before publishing an exact staged count. A valid page renews the inactive
+stage's 120-second expiry. Expired or incompatible stages are reclaimed in the
+background. Due work can use compatible prepared order while this lane is
+incomplete.
+
 Use one writer, at most 128 affected rows per background write turn, and the
 existing admission and fairness rules. Test previous-release delivery loss and
 interrupted Next separately. Kill the daily worker across rollover on retained
@@ -245,11 +257,19 @@ published prefix while reconstructing from durable goals. Structural exhaustion
 blocks that goal. Time exhaustion keeps unfinished work available for another
 turn. Publication stays within 128 affected rows per writer turn.
 
+The required worker reads a compatible retained prefix under the 32 MiB capture
+budget, keeps its count, and releases the captured proof before reading authored
+inputs. Both reads use the same Queue basis. The computed priority window allows
+up to 16 MiB for serialized and decoded proof data. It keeps the earliest
+eligible prerequisites, with later goals retained across rebuilds. Accepted
+introductions change the basis and allow the window to advance. The regular
+opening lane still uses the day's frozen allowance.
+
 ### Add new cards for today
 
 The Study form submits a positive quantity for opening moves or tactics. Queue
 uses the current dataset and server study day, existing cutoff, saved order,
-opening pause, priority goals, prerequisites, candidate availability and
+the requested kind's live pause, priority goals, prerequisites, candidate availability and
 already charged work. It uses the ordinary lane planner with room for the
 requested additional cards. Only slots above the existing allowance count as
 added. An unfilled part of the request expires on completion. Card titles,
@@ -260,7 +280,7 @@ Queue records the intake decision when Store opens the study day. A day
 opened on the schema-20 migration marker suppresses both regular allowances
 and holds additions for that day. An already-open day keeps its saved
 decision, including when the marker changes or both saved Settings
-allowances are zero. The live opening intake pause continues to apply.
+allowances are zero. The requested kind's live intake pause continues to apply through receipt commit.
 
 Schema 29 preserves the predecessor decision for an already-open legacy day
 with two zero regular allowances and a matching migration marker. Those rows
@@ -282,6 +302,13 @@ A bounded preparation slice runs for up to 15 seconds, and a request has a
 receipt through a passive GET while visible and retains the original request in
 its tab for retry. A pending request cannot grant anything after midnight.
 Accepted receipts can be read after midnight.
+
+Opening Add New preserves the compatible published priority prefix and covered
+goals. It records an added count of zero and keeps the existing lane and
+allowance when the bounded extension would replace the proof with a shorter or
+incomplete one, or when ordinary preparation has yet to refresh a compatible
+proof after a commitment change. The receipt transaction rechecks the current
+projection first.
 
 Store stages larger introduction plans in batches of up to 64 slots, with one
 aggregate update per slot. It publishes the new lane head, today's actual
