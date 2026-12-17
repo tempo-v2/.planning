@@ -169,6 +169,12 @@ clients use the same point query through a separate read slot. Queue counts are 
 | Read the disclosed tactical title, Study, Catalog and Store | The desktop and private `GET /api/study/tactic-title` query takes dataset and attempt. In one read-only snapshot Study verifies the current, accepted single-answer tactic before Catalog supplies that addressed title. | Return the existing dataset conflict for a mismatched dataset, null for an absent, stale, blind, full-line, invalid or oversized title, and `view_unavailable` for resource or projection failure. The title is at most 4 KiB of valid UTF-8, checked in SQL before projecting text and decoded defensively. Whitespace-only text yields null. Other valid titles retain their surrounding whitespace. Use one dedicated physical slot, immediate admission, zero SQLite lock wait, a 250 ms total deadline, two million SQL VM steps, and `Cache-Control: no-store`. No jobs or writes. |
 | Show the tactical feedback heading, Study browser | The visible, accepted single-answer decision keyed by dataset and attempt. Prefer a saved title already in the accepted receipt. Otherwise show the generic heading immediately and request the optional title on entry and visible return. | Deliver at most one request at a time, with no polling. Cancel on hide, overlay, unmount, or decision change and ignore obsolete replies. A title failure changes only the heading. Acceptance, auto-advance, Next, Retry and journal cleanup do not wait for the lookup. |
 
+Activity records fixed operation names for Next, Study decisions, Add More
+admission and Add More receipt delivery. Preparing is an expected outcome and
+writer Busy is tracked separately from other failures. Existing writer timings
+still own queue wait, execution and SQLite commit. The observer carries no
+dataset, command body, receipt contents or scheduling authority.
+
 ## Retired Study authoring and analysis
 
 Schema 37 removes in-Study repertoire editing, engine review, optional Games

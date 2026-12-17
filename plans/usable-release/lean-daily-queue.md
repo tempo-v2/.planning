@@ -306,7 +306,7 @@ receipt GET; a missing receipt reconciles through the original POST. Backoff is
 300/750/1500/3000/5000 ms, capped at five seconds, one delivery at a time, with
 the existing five-second command and one-second read deadlines. A confirmed
 terminal result never creates a fresh request; profile mismatch parks the
-original request until its dataset is reconfirmed. A pending request cannot grant anything after midnight.
+original request until its dataset is reconfirmed. If the tab hides during that context read, wait until it is visible before sending the saved command. A pending request cannot grant anything after midnight.
 Accepted receipts can be read after midnight.
 
 Opening Add New preserves the compatible published priority prefix and covered
