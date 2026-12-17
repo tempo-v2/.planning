@@ -280,6 +280,33 @@ does not create a saved result.
 | --- | --- | --- |
 | Evaluate a position, Stockfish analysis | Accept one complete standard FEN and typed depth and coverage. All legal moves are the default. The caller may ask for the top 1–10 or a distinct legal candidate set. A successful reply carries the engine version, engine-ranked lines at one completed depth, and White-relative centipawns or mate winner and distance. Zero legal roots yield a terminal result without a process. | One physical slot per shared instance, immediate admission, five-second startup and search deadline, one Stockfish thread and 16 MiB hash. CLI input is capped at 16 KiB and engine output at 4 MiB. Cancellation and failures retain the slot until the child is reaped, including when the caller runtime shuts down. Results are transient. Callers own thresholds and product effects. |
 
+### Shared opening Move analysis
+
+The shared Move analysis panel requests optional Stockfish evidence for its
+visible board. Openings passes one complete standard FEN to
+`POST /api/openings/engine-moves` with `move_analysis: true`. Stockfish owns
+the search. The application accepts one complete set of distinct legal root
+scores at exact depth 20. Scores are White-relative centipawns or a typed mate.
+Terminal, busy, unavailable and invalid results supply no root scores. This
+mode belongs to the shared panel. Draft scored moves and saved-reply
+comparisons keep depth 8 and their five-second server budgets.
+
+The endpoint admits one body receive at a time with no queue, a 2 KiB body
+cap and a one-second receive limit. Receive capacity is released after
+extraction. The 90-second application deadline includes receiving the body,
+validation and the companion exchange. The owner-checked socket bounds its
+request to 1 KiB and response to 64 KiB. The companion admits one optional
+search immediately or returns busy. It uses one engine thread, 16 MiB hash
+and a 4 MiB output cap. Closing the stream cancels the search, with the
+physical slot held until the child is reaped. Any cache reuse is for the
+exact search. The browser fences obsolete positions and bounds Stockfish
+delivery to 91 seconds.
+
+Maia, repertoire distance, and explorer results are independent reads.
+Each source may arrive, be empty or fail independently. Scoring has no
+Study, Learning, Games acceptance or authoring effects. Legal move entry
+and manual authoring remain available during search or source failure.
+
 ### Opposing threat on a disclosed analysis board
 
 Chess receives one complete standard FEN. For a playable position outside
@@ -308,6 +335,9 @@ Disclosed analysis boards and explicit review viewers for completed puzzles
 coalesce position changes for 110 ms and drop obsolete deliveries by session,
 position and request generation. When automatic Stockfish evidence is already
 loading for that board, the threat waits for its bounded delivery to settle.
+For the shared opening Move analysis panel, this can include its 90-second
+server search budget within the 91-second browser delivery. The threat's
+own five-second server deadline starts when its request arrives.
 Unavailability leaves the board and its existing actions available. Flipping
 the board reuses the result. Arrow width scales from 8 to 20 for an opponent
 gain of 0–300 centipawns. A favorable change into or out of a forced mate
@@ -726,7 +756,7 @@ Core 0.2.2. It reconciles redundant authored lines in one managed cutover.
 
 | Operation and owner | Allowed inputs and observable behavior | Bounds, lifetime and independence |
 | --- | --- | --- |
-| Gap review and picker, Coverage and Openings | A report and gap address selects optional analysis. A valid reply can stage a legal move. Malformed or unavailable evidence leaves the existing draft and manual authoring available. A repertoire choice is its saved ID and practice color. | Browse admits one 50-row keyset page at a time. Later pages require an explicit action, and an off-page choice or report label uses an addressed point read. Page and point results are disposable and cannot settle Save or Apply. The Stockfish budget is five seconds within a 5.75-second review deadline. |
+| Gap review and picker, Coverage and Openings | A report and gap address selects optional analysis. A valid reply can stage a legal move. Malformed or unavailable evidence leaves the existing draft and manual authoring available. A repertoire choice is its saved ID and practice color. | Browse admits one 50-row keyset page at a time. Later pages require an explicit action, and an off-page choice or report label uses an addressed point read. Page and point results are disposable and cannot settle Save or Apply. The addressed gap review's Stockfish budget is five seconds within a 5.75-second review deadline. The shared Move analysis panel has its own operation budget. |
 | PGN intake, Games and authored Tactics | Give each route one receive permit. Exhaustion returns a typed receive-capacity error on that route before writer admission. | Keep two aggregate durable receive permits. Games keeps its 64 MiB PGN content limit and ten-second receive deadline. Authored Tactics publication uses the quick-input limits in its import contract. Its optional preview owns a separate receive-to-parse slot. Schema 18 reserved each released file against the predecessor four-file and 256 MiB budget. The current SQLite bounds are in Registered game-tactic detectors. Cleanup checks leases and the indexed job reference before unlinking. Startup accounts for crash orphans in batches of at most 32 entries. Quota pressure uses the existing rotation with unchanged checkpoint. |
 | Full-line activity and browser delivery, Study and Tactics | Every nonempty Study Current and Next projection carries the issued activity mode. Invalid or contradictory mode or payload displays recovery and emits no alternative command. Every full-line Move, Reveal and Tactics Start journals its exact immutable intent before delivery. Matching valid replies and typed terminal decisions settle only their own intents. Move replies add the addressed issued position before the submitted step. The browser verifies that the reported transition yields the returned board before accepting it. Full-line live projections carry the complete legal input for the current solver board. Terminal projections carry an empty input list and display the issued solution at the reported step. | Existing request shapes and saved receipts remain readable. The server reconstructs the before-position from the immutable issued route on exact replay. The new journal carries pending intents across tab close, and imports a surviving predecessor tab's exact journal before removing its session entry. A tab already closed before upgrade has no session envelope to import. Acceptance and subsequent reads or Next retry separately. Display titles and optional data do not determine commands. |
 | Opening line identity, Chess and catalog | Chess supplies full canonical starting FEN and ordered canonical moves. Existing-line identity uses repertoire, practice color, canonical route and start ply. Equivalent submissions reuse one representative independently of display name. Explicit New creation retries with the same creation name and canonical route reuse the root. Distinct names on New retain deliberate separate repertoire creation. | Keep the root when present, otherwise the earliest saved row. A group with an active member retains one active line even when its representative was archived. Preserve the prior archive flag when transferring that state. Historical alias rows keep their IDs, names and routes and cannot independently authorize writes. Reconciliation does not change the accepted reply set, Learning, queued work, or semantic revisions. A distinct authored route or retirement still changes freshness. Stop managed cutover if inventory requires a cross-repertoire or Learning merge. |
