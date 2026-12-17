@@ -188,10 +188,14 @@ finish, prepared single-target work can publish.
 
 Ordinary tactic preparation and tactic Add New share one indexed capture path.
 The worker stages each bounded page into an inactive generation and retains the
-acknowledged cursor between turns. It checks the current day, tactic version,
-pause, commitments and head before publishing an exact staged count. Expired or
-incompatible stages are reclaimed in the background. Due work can use the
-existing prepared order while this lane is incomplete.
+acknowledged cursor between turns. Each ordinary tactic page has the 15-second
+read and 60-second operation deadlines, and its generation may span several
+turns. An Add New request keeps its original absolute 60-second expiry. The
+worker checks the current day, tactic version, pause, commitments and head
+before publishing an exact staged count. A valid page renews the inactive
+stage's 120-second expiry. Expired or incompatible stages are reclaimed in the
+background. Due work can use the existing prepared order while this lane is
+incomplete.
 
 Use one writer, at most 128 affected rows per background write turn, and the
 existing admission and fairness rules. Test previous-release delivery loss and
