@@ -309,41 +309,58 @@ and manual authoring remain available during search or source failure.
 
 ### Opposing threat on a disclosed analysis board
 
-Chess receives one complete standard FEN. For a playable position outside
-check, it swaps the side to move, clears en passant rights, and keeps the
-pieces, castling rights and clocks. Check or a terminal position yields an
-explicit outcome before engine admission. The analysis adapter supplies both
-positions to the companion. One Stockfish process searches each at depth 10
-with one principal variation and freshly cleared search state. The reply
-contains the legal opposing move in UCI and SAN and both White-relative
-evaluations with typed mate scores. The optional read has zero SQLite access,
-provider calls or durable effects.
+Chess receives the disclosed board's complete standard FEN. For each
+playable position outside check, Chess swaps the side to move, clears en
+passant rights and keeps the pieces, castling rights and clocks. Check or a
+terminal position at the start yields an explicit outcome without engine
+admission. The analysis operation sends the actual-turn and passed positions
+to the companion each time. A pair compares both positions at depth 10 with
+one principal variation and freshly cleared search state. Chess checks both
+returned moves, applies the waiting side's move to the hypothetical board
+and uses the resulting position for the next pair. The disclosed board and
+saved drawings stay as they were.
 
-The browser sends at most 2 KiB to the shared desktop and private router.
-One optional request can be admitted immediately. The companion uses its
-existing bounded connection and optional engine admission, a 1 KiB request
-frame, a 64 KiB reply bound, and a 4 MiB UCI output bound. The server's
-five-second deadline covers receive, IPC, startup and search. Cancellation
-closes the stream and the physical slot remains held through child reaping.
-The companion's verification and optional physical slots each use one
-Stockfish thread and 16 MiB of hash. The optional socket cannot dispatch
-paired verification.
+One response contains up to five legal opposing moves in UCI and SAN, both
+White-relative evaluations for each move with typed mate scores, and a stop
+reason. The sequence stops when the passed evaluation reaches a 300-centipawn
+advantage or a mate for the threatening side, when the resulting board is
+terminal or in check, or after five moves. If a later comparison is busy or
+unavailable, the response retains the completed prefix and its stop reason.
+Each score assumes legal defense after the position being evaluated. The
+sequence illustrates the effect of successive hypothetical passes.
+
+The shared desktop and private router accept at most 2 KiB and admit one
+threat request immediately or return busy. The five-second deadline for the
+whole sequence covers receive, IPC, startup and search. Each pair uses the
+remaining time and obtains its own immediate admission through the existing
+optional companion. The companion uses a 1 KiB request frame, a 64 KiB reply
+bound, and a 4 MiB UCI output bound. Closing the stream cancels the search,
+and the physical slot remains held through child reaping. The companion's
+verification and optional physical slots each use one Stockfish thread and
+16 MiB of hash. The optional socket cannot dispatch paired verification.
+The threat operation reads no application SQLite or provider state and
+creates no durable product effects. The companion may reuse its existing
+addressed analysis cache.
 
 The opt-in overlay starts off for each board session. The common board
 shortcut dispatcher handles X for its focused board or move navigation.
 Disclosed analysis boards and explicit review viewers for completed puzzles
-coalesce position changes for 110 ms and drop obsolete deliveries by session,
-position and request generation. When automatic Stockfish evidence is already
-loading for that board, the threat waits for its bounded delivery to settle.
-For the shared opening Move analysis panel, this can include its 90-second
-server search budget within the 91-second browser delivery. The threat's
-own five-second server deadline starts when its request arrives.
-Unavailability leaves the board and its existing actions available. Flipping
-the board reuses the result. Arrow width scales from 8 to 20 for an opponent
-gain of 0–300 centipawns. A favorable change into or out of a forced mate
-uses maximum width. A favorable change in mate distance with the same
-winner counts as 100 centipawns per move. Threat results never participate in move entry,
-authoring, Study, Learning, Queue or Games acceptance.
+coalesce position changes for 110 ms. A visible, enabled threat read uses the
+displayed FEN and board scope even while ordinary Stockfish or another
+optional source is pending or unavailable. Shared engine contention returns
+a typed busy result through server admission. Busy or unavailable results
+offer an explicit retry. The browser holds at most one threat delivery per
+board, fences obsolete replies by session, position and request generation,
+and cancels on position or scope change, hiding or disabling threats.
+
+Numbered arrows follow board orientation, and flips reuse the result. Arrow
+width scales from 8 to 20 for a gain of 0–300 centipawns for the threatening
+side. A favorable change into or out of a forced mate uses maximum width.
+A favorable change in mate distance with the same winner counts as 100
+centipawns per move. The list shows both evaluations and the centipawn
+difference when both scores are centipawns. Threat results and failures
+leave move entry, authoring, Study, Learning, Queue and Games acceptance
+independent.
 
 ## Schema-3 handoff for Tempo #104
 
