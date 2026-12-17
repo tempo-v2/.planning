@@ -2,6 +2,16 @@
 
 ## Current recorded installation
 
+Tempo runs as `df079a21f5ee08bfc66a0d72ca3578e4697656f0` on schema 104 with Core 0.2.11. Independent review covered tree `ea5527299692020c397ce82f71d2bbeef5d9719d`. [Tempo #326](https://github.com/tempo-v2/tempo/pull/326) · [Planning contract #497](https://github.com/tempo-v2/.planning/pull/497) · [Planning #500](https://github.com/tempo-v2/.planning/pull/500)
+
+The Threat toggle shows numbered hypothetical opposing moves and their White-relative evaluations. It has its own visible request, with bounded pair admission and a typed partial sequence when later analysis is busy or unavailable.
+
+Managed cutover verified 35 sealed artifacts and preserved 3,397,980 rows across 200 predecessor tables. The stopped backup retained Study attempt 6205. The stopped backup is `20261217T193312.343347Z-before-managed-cutover/tempo.sqlite3`.
+
+Independent live checks verified the dataset, ready health, both workers, the served browser bundle and the actual numbered threat endpoint. The starting position returned 5 depth-10 steps. The mating position returned Qh4# and stopped.
+
+## Previous release (Tempo #329)
+
 Tempo runs as `77e2eaf536b04d9229bee300dc6d580452489cea` on schema 104 with Core 0.2.11. Independent review and qualification covered tree `32a71ec1b6b0fec2d2dfe15c6b7bd125ad2af0fe`. [Tempo #329](https://github.com/tempo-v2/tempo/pull/329) · [Planning #495](https://github.com/tempo-v2/.planning/pull/495)
 
 Move analysis shows compact inline scores and game counts beside outcome bars. A live mobile browser showed the layout and received complete depth-20 scores for all 20 legal starting moves.
