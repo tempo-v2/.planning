@@ -187,11 +187,12 @@ route probes and 250 ms within the same preparation budget. If grouping cannot
 finish, prepared single-target work can publish.
 
 Ordinary tactic preparation and tactic Add New share one indexed capture path.
-The worker stages each bounded page into an inactive generation and retains the
-acknowledged cursor between turns. Each ordinary tactic page has the 15-second
-read and 60-second operation deadlines, and its generation may span several
-turns. An Add New request keeps its original absolute 60-second expiry. The
-worker checks the current day, tactic version, pause, commitments and head
+For a multi-page build, the worker stages each bounded page into an inactive
+generation and retains the acknowledged cursor between turns. Each ordinary
+tactic page has the 15-second read and 60-second operation deadlines, and its
+generation may span several turns. An Add New request keeps its original
+absolute 60-second expiry. The worker checks the current day, tactic version,
+pause, commitments and head
 before publishing an exact staged count. A valid page renews the inactive
 stage's 120-second expiry. Expired or incompatible stages are reclaimed in the
 background. Due work can use compatible prepared order while this lane is
