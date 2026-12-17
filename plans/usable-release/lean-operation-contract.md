@@ -169,6 +169,12 @@ clients use the same point query through a separate read slot. Queue counts are 
 | Read the disclosed tactical title, Study, Catalog and Store | The desktop and private `GET /api/study/tactic-title` query takes dataset and attempt. In one read-only snapshot Study verifies the current, accepted single-answer tactic before Catalog supplies that addressed title. | Return the existing dataset conflict for a mismatched dataset, null for an absent, stale, blind, full-line, invalid or oversized title, and `view_unavailable` for resource or projection failure. The title is at most 4 KiB of valid UTF-8, checked in SQL before projecting text and decoded defensively. Whitespace-only text yields null. Other valid titles retain their surrounding whitespace. Use one dedicated physical slot, immediate admission, zero SQLite lock wait, a 250 ms total deadline, two million SQL VM steps, and `Cache-Control: no-store`. No jobs or writes. |
 | Show the tactical feedback heading, Study browser | The visible, accepted single-answer decision keyed by dataset and attempt. Prefer a saved title already in the accepted receipt. Otherwise show the generic heading immediately and request the optional title on entry and visible return. | Deliver at most one request at a time, with no polling. Cancel on hide, overlay, unmount, or decision change and ignore obsolete replies. A title failure changes only the heading. Acceptance, auto-advance, Next, Retry and journal cleanup do not wait for the lookup. |
 
+Activity records fixed operation names for Next, Study decisions, Add More
+admission and Add More receipt delivery. Preparing is an expected outcome and
+writer Busy is tracked separately from other failures. Existing writer timings
+still own queue wait, execution and SQLite commit. The observer carries no
+dataset, command body, receipt contents or scheduling authority.
+
 ## Retired Study authoring and analysis
 
 Schema 37 removes in-Study repertoire editing, engine review, optional Games
@@ -194,11 +200,12 @@ analysis do not participate.
 
 Each visible exercise has at most one 800 ms completion timer and one
 continuation in flight. Capture and hidden tabs suspend
-timers. Navigation cancels them. While Next returns Preparing, Study retries
-the same addressed Next at 300, 900 and 1800 ms, then every two seconds within
-60 seconds of the first Preparing response. It keeps at most one Next in flight,
-pauses automatic retries while hidden or covered and cancels them on navigation
-or dataset change. Manual retry remains available. Study retains the accepted
+timers. Navigation cancels them. While Next is temporarily unavailable (preparation, writer or delivery failure),
+Study retries the same addressed Next at 100, 250, 750, 1500, 3000 and then 5000 ms
+between attempts. Each delivery has its own three-second deadline. It keeps at
+most one Next in flight, pauses while hidden, covered or an action menu is open,
+and retires the old retry on navigation, dataset or Focus change. Nontransient
+failures and changed scope retain explicit recovery. Study retains the accepted
 result or opening Leave identity through Next. Packs use the
 existing indexed Start journal and save the accepted play before resolving
 the matching command. After Start is accepted, read the exact play by dataset
@@ -280,6 +287,14 @@ does not create a saved result.
 | --- | --- | --- |
 | Evaluate a position, Stockfish analysis | Accept one complete standard FEN and typed depth and coverage. All legal moves are the default. The caller may ask for the top 1–10 or a distinct legal candidate set. A successful reply carries the engine version, engine-ranked lines at one completed depth, and White-relative centipawns or mate winner and distance. Zero legal roots yield a terminal result without a process. | One physical slot per shared instance, immediate admission, five-second startup and search deadline, one Stockfish thread and 16 MiB hash. CLI input is capped at 16 KiB and engine output at 4 MiB. Cancellation and failures retain the slot until the child is reaped, including when the caller runtime shuts down. Results are transient. Callers own thresholds and product effects. |
 
+Completed exact results may be reused across physical Stockfish lanes.
+Only requests within the same physical lane can wait on an unfinished exact
+search. An unavailable cache lookup is a miss and a failed cache write leaves
+the computed result available. The client retains its existing 30 ms lookup
+and write limits. Activity observes client waits, cache-side open, lookup and
+write phases, and supervised restart delay. Those observations have no role
+in engine admission or Study.
+
 ### Shared opening Move analysis
 
 The shared Move analysis panel requests optional Stockfish evidence for its
@@ -301,13 +316,19 @@ The endpoint admits one body receive at a time with no queue, a 2 KiB body
 cap and a one-second receive limit. Receive capacity is released after
 extraction. The 90-second application deadline includes receiving the body,
 validation and the companion exchange. The owner-checked socket bounds its
-request to 1 KiB and each of at most seven response frames to 64 KiB. The companion admits one optional
-search immediately or returns busy. It uses one engine thread, 16 MiB hash
-and a 4 MiB output cap. Closing the stream cancels the search, with the
-physical slot held until the child is reaped. The application uses an independently
-timed bounded producer so an unread browser response cannot retain the slot.
-Any cache reuse is for the
-exact search. The browser fences obsolete positions and bounds Stockfish
+request to 1 KiB and each of at most seven response frames to 64 KiB. The companion uses one optional
+physical slot, one engine thread, 16 MiB hash and a 4 MiB output cap.
+An explicit threat, scored-move, move suggestion or saved-reply comparison
+reserves the next optional turn within its original deadline. A competing
+explicit request receives Busy. The reservation spans every pair in one
+threat sequence. If automatic Move analysis is running, the application
+half-closes its request and waits for companion acknowledgement after
+physical cleanup. The bounded producer keeps the already delivered depths.
+It may resume the same search once while the original stream is subscribed
+and still within its deadline, delivering only greater depths. Closing the
+response cancels outstanding analysis. An unread response cannot retain
+the slot past the deadline.
+Any cache reuse is for the exact search. The browser fences obsolete positions and bounds Stockfish
 delivery to 91 seconds.
 
 Maia, repertoire distance, and explorer results are independent reads.
@@ -331,7 +352,7 @@ playable position outside check, Chess swaps the side to move, clears en
 passant rights and keeps the pieces, castling rights and clocks. Check or a
 terminal position at the start yields an explicit outcome without engine
 admission. The analysis operation sends the actual-turn and passed positions
-to the companion each time. A pair compares both positions at depth 10 with
+to the companion each time. Under one explicit reservation, a pair compares both positions at depth 10 with
 one principal variation and freshly cleared search state. Chess checks both
 returned moves, applies the waiting side's move to the hypothetical board
 and uses the resulting position for the next pair. The disclosed board and
@@ -348,8 +369,7 @@ sequence illustrates the effect of successive hypothetical passes.
 
 The shared desktop and private router accept at most 2 KiB and admit one
 threat request immediately or return busy. The five-second deadline for the
-whole sequence covers receive, IPC, startup and search. Each pair uses the
-remaining time and obtains its own immediate admission through the existing
+whole sequence covers receive, IPC, startup and search. Each pair uses the remaining time through the existing
 optional companion. The companion uses a 1 KiB request frame, a 64 KiB reply
 bound, and a 4 MiB UCI output bound. Closing the stream cancels the search,
 and the physical slot remains held through child reaping. The companion's
@@ -364,8 +384,8 @@ shortcut dispatcher handles X for its focused board or move navigation.
 Disclosed analysis boards and explicit review viewers for completed puzzles
 coalesce position changes for 110 ms. A visible, enabled threat read uses the
 displayed FEN and board scope even while ordinary Stockfish or another
-optional source is pending or unavailable. Shared engine contention returns
-a typed busy result through server admission. Busy or unavailable results
+optional source is pending or unavailable. A competing explicit reservation
+returns a typed busy result through server admission. Busy or unavailable results
 offer an explicit retry. The browser holds at most one threat delivery per
 board, fences obsolete replies by session, position and request generation,
 and cancels on position or scope change, hiding or disabling threats.
@@ -1186,7 +1206,7 @@ sets the visual direction. Keep the existing accepted operations and receipts.
 | Operation and owner | Allowed inputs and presentation | Bounds and recovery |
 | --- | --- | --- |
 | Opening instruction, correction and handoff, Study presentation | Use the issued role, repertoire, practice color, guide, accepted rating and delivered run identity. Teach uses the board with its shown move. Blind Reveal is explicit and describes the Again consequence. A displayed correction uses the issued guide and existing Play command. A next-opening cue requires a delivered different opening run. Present a Current read as the settled issued position. Fresh issuance retains its authored arrival. | Presentation has no new read or durable effect. Old Teach Reveal intents remain addressable and replayable. Failed Next never repeats a known accepted command. Optional Game Cue and counts cannot select a presentation role, delay a command, or expose a blind answer. |
-| Study availability, Study shell and Queue order | Use the explicit Next outcome. The summary response carries a separate nullable `order_has_work` fact from published order metadata. True indicates a remaining published offer, including a Game-only offer. False indicates a complete exhausted order. Null indicates unconfirmed availability. A fresh true for the same dataset and day or a newer Study day retires the empty message and keeps Check again available. | The shell uses the existing coalesced Next. An incomplete prepared order can trigger at most three retries of the same Next identity within the original three-second selection budget while the dataset and scope are current and visible. Preserve the accepted result during continuation. A Next response confirming exhaustion produces an empty session. If Next remains unavailable, offer an explicit retry of Next. Failed transport recovery and immutable accepted-command reconciliation keep their separate paths. |
+| Study availability, Study shell and Queue order | Use the explicit Next outcome. The summary response carries a separate nullable `order_has_work` fact from published order metadata. True indicates a remaining published offer, including a Game-only offer. False indicates a complete exhausted order. Null indicates unconfirmed availability. A fresh true for the same dataset and day or a newer Study day retires the empty message and keeps Check again available. | The shell uses the existing coalesced Next. Temporarily unavailable Next (preparation, writer or delivery failure) retries the same identity while dataset and Focus are current and Study is visible and uncovered, one delivery at a time, with 100/250/750/1500/3000/5000 ms capped backoff and a three-second deadline per delivery. Preserve the accepted result during continuation. A Next response confirming exhaustion produces an empty session. Nontransient failures or scope changes can require explicit recovery. Never replay an accepted Answer or Leave to recover Next. |
 | Browser Study recovery, Study client and its journals | Use the active dataset, each immutable saved command identity and the exact IndexedDB presence of commands with a failed delivery. Park a failed command or local handoff acknowledgement until explicit retry. A peer acknowledgement clears the corresponding local pending notice. | Each visible pass examines at most eight entries per command family across scanning, explicit retry and addressed reconciliation. Continue capped scans or reconciliation in later bounded passes while the same dataset is visible and foreground input is free. A deliberate retry retains parked entries beyond its budget for another explicit retry. Revalidate scope and visibility before delivering. Foreground practice and unrelated receipts continue. No server policy or Learning effects change. |
 | Authored puzzle start preview, Tactics and Chess | An optional request flag extends the existing import-options reply with one or two mechanical start candidates for the submitted PGN. The candidates supply solver side, initial FEN and the setup SAN where applicable. Format and setup selection do not imply verified evidence. | Retain the 1 MiB input limit, one independent preview slot, zero wait and a ten-second receive-to-reply deadline. Admit before reading the request and retain the permit until physical parsing finishes. Bound parsing to the existing authored-puzzle ply and variation work limits. Zero engine calls, catalog reads or publication writes. Stale drafts discard their preview. |
 | Confirm a captured puzzle, Capture and app navigation | An exact accepted receipt supplies the saved puzzle and destination. The UI may open that puzzle in Puzzle library. An inconclusive rejection keeps an editable draft. An unresolved delivery keeps the original immutable command. | No additional write or broad search from the success link. The receipt address and dataset keep their original meaning. Verification limits and the exact replay behavior above still apply. |
