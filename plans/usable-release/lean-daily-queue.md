@@ -302,6 +302,11 @@ receipt through a passive GET while visible and retains the original request in
 its tab for retry. A pending request cannot grant anything after midnight.
 Accepted receipts can be read after midnight.
 
+Opening Add New preserves the compatible published priority prefix and covered
+goals. If a bounded extension would replace that proof with a shorter or
+incomplete one, it records an added count of zero and keeps the existing lane
+and allowance. The receipt transaction rechecks the current projection first.
+
 Store stages larger introduction plans in batches of up to 64 slots, with one
 aggregate update per slot. It publishes the new lane head, today's actual
 allowance increase and the receipt in one transaction. When carryover
