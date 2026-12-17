@@ -2,6 +2,16 @@
 
 ## Current recorded installation
 
+Tempo runs as `1fb4b6691668b03ecc687770106c5b072768101f` on schema 104 with Core 0.2.11. Independent review covered tree `497ba17fd779f1c318b4494e6e89a577279674ac`. [Tempo #325](https://github.com/tempo-v2/tempo/pull/325) · [Tempo #328](https://github.com/tempo-v2/tempo/pull/328) · [Planning #490](https://github.com/tempo-v2/.planning/pull/490)
+
+Settings accepts whole-number opening and tactics targets and a pause switch for each kind. Queue prepares large targets in bounded stages and preserves the existing priority proof when opening Add New cannot safely extend it. This managed selection also includes the opening analysis and editor update from [Tempo #327](https://github.com/tempo-v2/tempo/pull/327).
+
+Qualification preserved 3,397,171 rows across 200 predecessor tables. Managed cutover verified 35 sealed artifacts and preserved 3,397,200 rows across 200 predecessor tables. The stopped backup retained opening run 2638 at revision 7 in the correction phase. The stopped backup is `20261217T141231.375793Z-before-managed-cutover/tempo.sqlite3`.
+
+Read-only live checks verified ready health, the retained dataset and Study, both Queue pause fields, the registered server and workers, and the served browser bundle.
+
+## Previous release (Tempo #322)
+
 Tempo runs as `99296bfba9bbbb84b3bfde8a9ff6d213c559706e` on schema 103 with Core 0.2.11. Independent review covered tree `0dfa62e584eaebcda9533e431085e94721b44906`. The Planning selection pins the sealed release. [Tempo #322](https://github.com/tempo-v2/tempo/pull/322) · [Planning #487](https://github.com/tempo-v2/.planning/pull/487)
 
 Opening Study shows the authored correction and waits for the learner to play it before advancing. Each new miss saves a random wait of 3–15 distinct other completed Study cards before blind recall. Existing misses keep their three-card interval.
