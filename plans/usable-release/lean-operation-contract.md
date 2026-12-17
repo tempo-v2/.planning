@@ -285,9 +285,12 @@ does not create a saved result.
 The shared Move analysis panel requests optional Stockfish evidence for its
 visible board. Openings passes one complete standard FEN to
 `POST /api/openings/engine-moves` with `move_analysis: true`. Stockfish owns
-the search. The application accepts one complete set of distinct legal root
-scores at exact depth 20. Scores are White-relative centipawns or a typed mate.
-Terminal, busy, unavailable and invalid results supply no root scores. This
+the search. The application streams complete sets of distinct legal root
+scores at even milestones from depth 8 through 20 within a single search;
+an exact cached depth-20 result may arrive directly. Scores are White-relative
+centipawns or a typed mate. Terminal, busy, unavailable and invalid results
+supply no new root scores. The browser replaces the entire score set at each
+new depth and retains the latest completed set if analysis stops early. This
 mode belongs to the shared panel. Draft scored moves and saved-reply
 comparisons keep depth 8 and their five-second server budgets.
 
@@ -295,15 +298,21 @@ The endpoint admits one body receive at a time with no queue, a 2 KiB body
 cap and a one-second receive limit. Receive capacity is released after
 extraction. The 90-second application deadline includes receiving the body,
 validation and the companion exchange. The owner-checked socket bounds its
-request to 1 KiB and response to 64 KiB. The companion admits one optional
+request to 1 KiB and each of at most seven response frames to 64 KiB. The companion admits one optional
 search immediately or returns busy. It uses one engine thread, 16 MiB hash
 and a 4 MiB output cap. Closing the stream cancels the search, with the
-physical slot held until the child is reaped. Any cache reuse is for the
+physical slot held until the child is reaped. The application uses an independently
+timed bounded producer so an unread browser response cannot retain the slot.
+Any cache reuse is for the
 exact search. The browser fences obsolete positions and bounds Stockfish
 delivery to 91 seconds.
 
 Maia, repertoire distance, and explorer results are independent reads.
-Each source may arrive, be empty or fail independently. Scoring has no
+Each source may arrive, be empty or fail independently. On the selected
+repertoire’s turn the move list uses Stockfish rank, updating as scores arrive;
+on the opponent’s turn it uses descending Maia move probability. Unknown primary
+values follow known ones, with the other source providing preliminary ranking.
+Scoring has no
 Study, Learning, Games acceptance or authoring effects. Legal move entry
 and manual authoring remain available during search or source failure.
 
