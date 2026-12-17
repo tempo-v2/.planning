@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `422f19451166e314baedfe6fd7da1654737b8709` on schema 104 with Core 0.2.11. Fresh Astra reviewed the integrated tree `89bfb1fa4dbe9e73b01e799b2c23d6b909a40405`. [Tempo #333](https://github.com/tempo-v2/tempo/pull/333) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/502)
+
+Opening Add More retains preparation across worker slices while preserving the original 60-second request lease. On a disposable retained database, the exact candidate granted 30, 30, and 20 opening moves. Read-only verification of the running release confirmed a retained opening addition receipt, dataset identity, health, and the registered server and both workers.
+
+Managed cutover verified 35 sealed artifacts and preserved 3,397,906 rows across 200 predecessor tables. The stopped backup is `20261217T205748.061106Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (Tempo #326)
+
 Tempo runs as `df079a21f5ee08bfc66a0d72ca3578e4697656f0` on schema 104 with Core 0.2.11. Independent review covered tree `ea5527299692020c397ce82f71d2bbeef5d9719d`. [Tempo #326](https://github.com/tempo-v2/tempo/pull/326) · [Planning contract #497](https://github.com/tempo-v2/.planning/pull/497) · [Planning #500](https://github.com/tempo-v2/.planning/pull/500)
 
 The Threat toggle shows numbered hypothetical opposing moves and their White-relative evaluations. It has its own visible request, with bounded pair admission and a typed partial sequence when later analysis is busy or unavailable.

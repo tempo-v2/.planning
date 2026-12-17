@@ -3,14 +3,14 @@
   "repository": "tempo-v2/tempo",
   "core_version": "0.2.11",
   "installed": {
-    "commit": "df079a21f5ee08bfc66a0d72ca3578e4697656f0",
-    "binary_sha256": "94bc65bd4b455bd753d547dadc5906385a1f21470649be5c5fdb56c5663a40fa",
-    "ui_sha256": "f099ceb923205fb494627dccdcb247988274c928cf95d78145585c472b15e68b",
+    "commit": "422f19451166e314baedfe6fd7da1654737b8709",
+    "binary_sha256": "746e049065e037819515a7a8732f440205c90c7e931da61f0fd55d78cfcc2783",
+    "ui_sha256": "f72545574fb6cd5139e5553353c36521da64d49f054f9425a75fa5da118b0a30",
     "service": "com.tempo-v2.lean",
     "database": "/Users/andy/Library/Application Support/Tempo Lean/tempo.sqlite3",
-    "verified_pid": 30889,
-    "previous_commit": "77e2eaf536b04d9229bee300dc6d580452489cea",
-    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261217T193312.343347Z-before-managed-cutover/tempo.sqlite3",
+    "verified_pid": 44763,
+    "previous_commit": "df079a21f5ee08bfc66a0d72ca3578e4697656f0",
+    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261217T205748.061106Z-before-managed-cutover/tempo.sqlite3",
     "opening_order": {
       "count": 7082,
       "source_model": "Maia-2 Rapid",
@@ -41,26 +41,26 @@
     },
     "tactic_worker": {
       "label": "com.tempo-v2.lean.tactics",
-      "binary_sha256": "b3373a68e0cdd3a056450145efecc437f352c700db12f28343eb2498805ae73c",
+      "binary_sha256": "24667d64419c0170ff2ed9e8c86eaf700330a5090eddef6f37a6fb166287eaea",
       "engine": "Stockfish 19 by the Stockfish developers (see AUTHORS file)",
-      "verified_pid": 30891,
-      "release": "df079a21f5ee08bfc66a0d72ca3578e4697656f0"
+      "verified_pid": 44765,
+      "release": "422f19451166e314baedfe6fd7da1654737b8709"
     },
     "assets": {
-      "index.html": "e918a01d5e1ff5fb424936223b2da371ab88a7665ba51575ffc117c8c935956f",
-      "assets/app.js": "f099ceb923205fb494627dccdcb247988274c928cf95d78145585c472b15e68b",
+      "index.html": "41a995c397407f6bf56fcf79bf0cdd96d91e440604e54081fcc28be0e950748b",
+      "assets/app.js": "f72545574fb6cd5139e5553353c36521da64d49f054f9425a75fa5da118b0a30",
       "assets/app.css": "8a7d162a767adf569dc1f617b00f8941c3834e2d33c143b74e8e6d3e1bfe51c9"
     },
     "ui_assets": {
-      "index.html": "e918a01d5e1ff5fb424936223b2da371ab88a7665ba51575ffc117c8c935956f",
-      "assets/app.js": "f099ceb923205fb494627dccdcb247988274c928cf95d78145585c472b15e68b",
+      "index.html": "41a995c397407f6bf56fcf79bf0cdd96d91e440604e54081fcc28be0e950748b",
+      "assets/app.js": "f72545574fb6cd5139e5553353c36521da64d49f054f9425a75fa5da118b0a30",
       "assets/app.css": "8a7d162a767adf569dc1f617b00f8941c3834e2d33c143b74e8e6d3e1bfe51c9"
     },
     "daily_queue_worker": {
       "label": "com.tempo-v2.lean.daily-queue",
-      "release": "df079a21f5ee08bfc66a0d72ca3578e4697656f0",
-      "verified_pid": 30893,
-      "binary_sha256": "94bc65bd4b455bd753d547dadc5906385a1f21470649be5c5fdb56c5663a40fa"
+      "release": "422f19451166e314baedfe6fd7da1654737b8709",
+      "verified_pid": 44767,
+      "binary_sha256": "746e049065e037819515a7a8732f440205c90c7e931da61f0fd55d78cfcc2783"
     },
     "board_audio_assets": {
       "move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
@@ -74,71 +74,9 @@
     "private_web": {
       "origin": "https://andrews-macbook-air.tail925a84.ts.net:10000",
       "listener": "127.0.0.1:41824",
-      "html_sha256": "a7599bc76c6e693e9f6ad63334cee392e4c165f98e0e0ab0f46052a2c67873bd"
+      "html_sha256": "52d9a1b6d7776dde851c4a3f8f6be5783e02b0c9c93012f345cb3d7856dd97e1"
     },
     "artifact_hashes": {
-      "bin/tempo": "94bc65bd4b455bd753d547dadc5906385a1f21470649be5c5fdb56c5663a40fa",
-      "bin/tempo-tactic-worker": "b3373a68e0cdd3a056450145efecc437f352c700db12f28343eb2498805ae73c",
-      "ui/dist/assets/app.css": "8a7d162a767adf569dc1f617b00f8941c3834e2d33c143b74e8e6d3e1bfe51c9",
-      "ui/dist/assets/app.js": "f099ceb923205fb494627dccdcb247988274c928cf95d78145585c472b15e68b",
-      "ui/dist/assets/bB-GT5SSGJP.svg": "a5d2ee9100f3b0b74beb3c95f88e3b43a46a790a00d41aa1db8ca9a0905568f1",
-      "ui/dist/assets/bK-675NAWJZ.svg": "d74cd8e5e49ca921e765c6c0c3a87ce7f5f437ca95bca44948b92771f7bdd65c",
-      "ui/dist/assets/bN-JOUYBUTG.svg": "f1f4e2a1eed37dd366b61b38f857ea8fd0b890b8f02215ceb99f0e710a7950fa",
-      "ui/dist/assets/bP-3PVWADTM.svg": "d0e48e03ec340c39e9fde73d0ae0c8b251d42a32c13381ad0664edce77ce7eb3",
-      "ui/dist/assets/bQ-PBUQEJQM.svg": "8ad433fa5876894ca03b9412e9e39b8d770e90bf1c59428ee8e06bf6bc472098",
-      "ui/dist/assets/bR-CBGYAKGK.svg": "32c8ae60d594e037839cb2f0815ee1739b58d1aea09b5df8b96fec62a6868884",
-      "ui/dist/assets/capture.mp3": "7158a77f3eb9a763fe723e9c9291819de8748444a1192d10383159fd8175709b",
-      "ui/dist/assets/castle.mp3": "da05719e6b3f0d04a2ac1a551e643ab14f4e840ae3b9410c0ea15ba4bcac5010",
-      "ui/dist/assets/check.mp3": "ef4764a74d19d0db1659e413e8afadc25f1e8cfba83a4a76e6e64f28f3077d52",
-      "ui/dist/assets/glyph-black-better.svg": "e1020e902f42a743fe8c868f47f60e95b305e0615865c43466807c676fe9b6bf",
-      "ui/dist/assets/glyph-black-slight.svg": "525eb830b9f4a5e9c9461473cf916bf364089d658645892a77a6e3631d5f04a4",
-      "ui/dist/assets/glyph-black-winning.svg": "dd4a64d5c2e7584ef5d9b8687fc265b0f5902625aa2228e001accfe3633ddd04",
-      "ui/dist/assets/glyph-blunder.svg": "a190f75457196da9788d8f62d96a025e8f3348861dcc7edcb72ac1a590ad91ac",
-      "ui/dist/assets/glyph-checkmate.svg": "c2f1e9bcf039265c414c1710d585a034a82881cbc404a9436c513e1a89690cd1",
-      "ui/dist/assets/glyph-only-move.svg": "4edec4972882f51123187508be286d5a5129fc33553e779a8f307966260c6362",
-      "ui/dist/assets/glyph-sacrifice.svg": "674fa417967abb35ad0470aa762b90d1eb8113ee485c13f2ee9ecb519edeb03d",
-      "ui/dist/assets/glyph-white-better.svg": "111bf3cb057b4172ea5b4fec3fdc765e5ca9266370309e36389a9cc75d55279f",
-      "ui/dist/assets/glyph-white-slight.svg": "da9093c864d8d1032f4e6844c2aa3bf1e4afaffba08ed4b49ed328a8285017b5",
-      "ui/dist/assets/glyph-white-winning.svg": "d87266fc84cdf80d0391a665811a5ffa7c6b3174e89383edb11e6cb4928b2f9c",
-      "ui/dist/assets/illegal.mp3": "3224eb7a6d93e52229ddcb49c62e584764d1474c123d25c91ecb2c74aa6291f9",
-      "ui/dist/assets/move-opponent.mp3": "0931855637e50e4edbc7916ec7a66cca2f0eee763e1c791ff774a9945517ea61",
-      "ui/dist/assets/move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
-      "ui/dist/assets/promote.mp3": "69219212aa2dce6031d6a641f8813779809bdff33562a8418d8e003eea465815",
-      "ui/dist/assets/wB-YLMC6FHU.svg": "b9db43162732aae75cd51b6f071185b000c514cd1b8a93a134bd8c6676351f9d",
-      "ui/dist/assets/wK-AUE64UFO.svg": "e1dc9b6358585210119b92c389551fc70fa6566316089b3eba017142153fd3f4",
-      "ui/dist/assets/wN-CSRTRN5I.svg": "25c6f4d7446b9f99d6b62239bf0cd0abcf2ebb902e96aa93a73b7816d8431b7d",
-      "ui/dist/assets/wP-63DUNQX4.svg": "0c77297b4870b95653edaf7514d3b8f36816d1a7f05c718f4c0f7f0dff016d50",
-      "ui/dist/assets/wQ-6YL7MNW5.svg": "b05f4b8902f333d4e7eeb5475af4c6015a91fb7fdd3266bdd0adc84ad1f7076c",
-      "ui/dist/assets/wR-IQNXS3HT.svg": "494fff9b13a24122b4fa6df1fd1070b0470a7cf8d603ac14f4290d00a149bec3",
-      "ui/dist/index.html": "e918a01d5e1ff5fb424936223b2da371ab88a7665ba51575ffc117c8c935956f",
-      "ui/dist/private.html": "a7599bc76c6e693e9f6ad63334cee392e4c165f98e0e0ab0f46052a2c67873bd"
-    },
-    "study_readback": {
-      "retained_attempt": 6205,
-      "observed_active_attempt": 6205
-    },
-    "preservation": {
-      "predecessor_tables": 200,
-      "predecessor_rows": 3397980,
-      "retained_study_attempt": 6205
-    },
-    "sqlite_schema": 104,
-    "reviewed_tree": "ea5527299692020c397ce82f71d2bbeef5d9719d",
-    "inputs": {
-      "Cargo.lock": "f3230a54f7c7b4360cd997b44dca1fe6109e9029873e9793d295baeb22d4e560",
-      "ui/package-lock.json": "03909f9d4e69b34c368b2ca78ca64658d947dadf69fbdd187b2c69d8e16e0be9",
-      "ui/vendor/tempo-v2-core-components-0.2.11.tgz": "37cb25b4e247ff0bc81f09d08732e6cea99ef2ca3fff792b0cc0c2cbbddfbddf"
-    },
-    "private_browser_surface": "shared-browser",
-    "reviewed_head": "1832ade4ad630cfbc21d6f5e1073af1c6b4f81eb",
-    "pull_request": "https://github.com/tempo-v2/tempo/pull/326"
-  },
-  "candidate": {
-    "commit": "422f19451166e314baedfe6fd7da1654737b8709",
-    "reviewed_tree": "89bfb1fa4dbe9e73b01e799b2c23d6b909a40405",
-    "sqlite_schema": 104,
-    "predecessor": "df079a21f5ee08bfc66a0d72ca3578e4697656f0",
-    "artifacts": {
       "bin/tempo": "746e049065e037819515a7a8732f440205c90c7e931da61f0fd55d78cfcc2783",
       "bin/tempo-tactic-worker": "24667d64419c0170ff2ed9e8c86eaf700330a5090eddef6f37a6fb166287eaea",
       "ui/dist/assets/app.css": "8a7d162a767adf569dc1f617b00f8941c3834e2d33c143b74e8e6d3e1bfe51c9",
@@ -175,83 +113,27 @@
       "ui/dist/index.html": "41a995c397407f6bf56fcf79bf0cdd96d91e440604e54081fcc28be0e950748b",
       "ui/dist/private.html": "52d9a1b6d7776dde851c4a3f8f6be5783e02b0c9c93012f345cb3d7856dd97e1"
     },
+    "study_readback": {
+      "retained_attempt": 6304,
+      "observed_active_attempt": 6304
+    },
+    "preservation": {
+      "predecessor_tables": 200,
+      "predecessor_rows": 3397906,
+      "retained_study_attempt": 6304
+    },
     "inputs": {
       "Cargo.lock": "fb0e2a6b0671d7e33d1378e822e987b28e77c004f28346d71e31db8e48dda8af",
       "ui/package-lock.json": "03909f9d4e69b34c368b2ca78ca64658d947dadf69fbdd187b2c69d8e16e0be9",
       "ui/vendor/tempo-v2-core-components-0.2.11.tgz": "37cb25b4e247ff0bc81f09d08732e6cea99ef2ca3fff792b0cc0c2cbbddfbddf"
     },
+    "sqlite_schema": 104,
     "private_browser_surface": "shared-browser",
-    "planning_scripts": {
-      "check_lean_release.py": "f6984d946f149f6ac396e4689c632b599ca5d696a41a4ffcf3f8275358b4c7e4",
-      "lean_installation.py": "f4e16e13adee391b9604f61697dd45bbd298a1cdc15813f620da5dcda48d6243",
-      "manage_lean.py": "622492d39918bcf573341335043f654a60493fed0d61d827161e5735cc6e4b18"
-    },
-    "core_version": "0.2.11",
-    "qualification": {
-      "identity": {
-        "commit": "422f19451166e314baedfe6fd7da1654737b8709",
-        "reviewed_tree": "89bfb1fa4dbe9e73b01e799b2c23d6b909a40405",
-        "sqlite_schema": 104,
-        "predecessor": "df079a21f5ee08bfc66a0d72ca3578e4697656f0",
-        "artifacts": {
-          "bin/tempo": "746e049065e037819515a7a8732f440205c90c7e931da61f0fd55d78cfcc2783",
-          "bin/tempo-tactic-worker": "24667d64419c0170ff2ed9e8c86eaf700330a5090eddef6f37a6fb166287eaea",
-          "ui/dist/assets/app.css": "8a7d162a767adf569dc1f617b00f8941c3834e2d33c143b74e8e6d3e1bfe51c9",
-          "ui/dist/assets/app.js": "f72545574fb6cd5139e5553353c36521da64d49f054f9425a75fa5da118b0a30",
-          "ui/dist/assets/bB-GT5SSGJP.svg": "a5d2ee9100f3b0b74beb3c95f88e3b43a46a790a00d41aa1db8ca9a0905568f1",
-          "ui/dist/assets/bK-675NAWJZ.svg": "d74cd8e5e49ca921e765c6c0c3a87ce7f5f437ca95bca44948b92771f7bdd65c",
-          "ui/dist/assets/bN-JOUYBUTG.svg": "f1f4e2a1eed37dd366b61b38f857ea8fd0b890b8f02215ceb99f0e710a7950fa",
-          "ui/dist/assets/bP-3PVWADTM.svg": "d0e48e03ec340c39e9fde73d0ae0c8b251d42a32c13381ad0664edce77ce7eb3",
-          "ui/dist/assets/bQ-PBUQEJQM.svg": "8ad433fa5876894ca03b9412e9e39b8d770e90bf1c59428ee8e06bf6bc472098",
-          "ui/dist/assets/bR-CBGYAKGK.svg": "32c8ae60d594e037839cb2f0815ee1739b58d1aea09b5df8b96fec62a6868884",
-          "ui/dist/assets/capture.mp3": "7158a77f3eb9a763fe723e9c9291819de8748444a1192d10383159fd8175709b",
-          "ui/dist/assets/castle.mp3": "da05719e6b3f0d04a2ac1a551e643ab14f4e840ae3b9410c0ea15ba4bcac5010",
-          "ui/dist/assets/check.mp3": "ef4764a74d19d0db1659e413e8afadc25f1e8cfba83a4a76e6e64f28f3077d52",
-          "ui/dist/assets/glyph-black-better.svg": "e1020e902f42a743fe8c868f47f60e95b305e0615865c43466807c676fe9b6bf",
-          "ui/dist/assets/glyph-black-slight.svg": "525eb830b9f4a5e9c9461473cf916bf364089d658645892a77a6e3631d5f04a4",
-          "ui/dist/assets/glyph-black-winning.svg": "dd4a64d5c2e7584ef5d9b8687fc265b0f5902625aa2228e001accfe3633ddd04",
-          "ui/dist/assets/glyph-blunder.svg": "a190f75457196da9788d8f62d96a025e8f3348861dcc7edcb72ac1a590ad91ac",
-          "ui/dist/assets/glyph-checkmate.svg": "c2f1e9bcf039265c414c1710d585a034a82881cbc404a9436c513e1a89690cd1",
-          "ui/dist/assets/glyph-only-move.svg": "4edec4972882f51123187508be286d5a5129fc33553e779a8f307966260c6362",
-          "ui/dist/assets/glyph-sacrifice.svg": "674fa417967abb35ad0470aa762b90d1eb8113ee485c13f2ee9ecb519edeb03d",
-          "ui/dist/assets/glyph-white-better.svg": "111bf3cb057b4172ea5b4fec3fdc765e5ca9266370309e36389a9cc75d55279f",
-          "ui/dist/assets/glyph-white-slight.svg": "da9093c864d8d1032f4e6844c2aa3bf1e4afaffba08ed4b49ed328a8285017b5",
-          "ui/dist/assets/glyph-white-winning.svg": "d87266fc84cdf80d0391a665811a5ffa7c6b3174e89383edb11e6cb4928b2f9c",
-          "ui/dist/assets/illegal.mp3": "3224eb7a6d93e52229ddcb49c62e584764d1474c123d25c91ecb2c74aa6291f9",
-          "ui/dist/assets/move-opponent.mp3": "0931855637e50e4edbc7916ec7a66cca2f0eee763e1c791ff774a9945517ea61",
-          "ui/dist/assets/move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
-          "ui/dist/assets/promote.mp3": "69219212aa2dce6031d6a641f8813779809bdff33562a8418d8e003eea465815",
-          "ui/dist/assets/wB-YLMC6FHU.svg": "b9db43162732aae75cd51b6f071185b000c514cd1b8a93a134bd8c6676351f9d",
-          "ui/dist/assets/wK-AUE64UFO.svg": "e1dc9b6358585210119b92c389551fc70fa6566316089b3eba017142153fd3f4",
-          "ui/dist/assets/wN-CSRTRN5I.svg": "25c6f4d7446b9f99d6b62239bf0cd0abcf2ebb902e96aa93a73b7816d8431b7d",
-          "ui/dist/assets/wP-63DUNQX4.svg": "0c77297b4870b95653edaf7514d3b8f36816d1a7f05c718f4c0f7f0dff016d50",
-          "ui/dist/assets/wQ-6YL7MNW5.svg": "b05f4b8902f333d4e7eeb5475af4c6015a91fb7fdd3266bdd0adc84ad1f7076c",
-          "ui/dist/assets/wR-IQNXS3HT.svg": "494fff9b13a24122b4fa6df1fd1070b0470a7cf8d603ac14f4290d00a149bec3",
-          "ui/dist/index.html": "41a995c397407f6bf56fcf79bf0cdd96d91e440604e54081fcc28be0e950748b",
-          "ui/dist/private.html": "52d9a1b6d7776dde851c4a3f8f6be5783e02b0c9c93012f345cb3d7856dd97e1"
-        },
-        "inputs": {
-          "Cargo.lock": "fb0e2a6b0671d7e33d1378e822e987b28e77c004f28346d71e31db8e48dda8af",
-          "ui/package-lock.json": "03909f9d4e69b34c368b2ca78ca64658d947dadf69fbdd187b2c69d8e16e0be9",
-          "ui/vendor/tempo-v2-core-components-0.2.11.tgz": "37cb25b4e247ff0bc81f09d08732e6cea99ef2ca3fff792b0cc0c2cbbddfbddf"
-        },
-        "private_browser_surface": "shared-browser",
-        "planning_scripts": {
-          "check_lean_release.py": "f6984d946f149f6ac396e4689c632b599ca5d696a41a4ffcf3f8275358b4c7e4",
-          "lean_installation.py": "f4e16e13adee391b9604f61697dd45bbd298a1cdc15813f620da5dcda48d6243",
-          "manage_lean.py": "622492d39918bcf573341335043f654a60493fed0d61d827161e5735cc6e4b18"
-        }
-      },
-      "verification": "local",
-      "log_sha256": "8dd35fd8890cfcaab9b8c3e16ca76de423a66c0fce4bbdc8dfb631754ec893f5",
-      "scope": "installed-predecessor-rehearsal",
-      "preservation": {
-        "predecessor_tables": 200,
-        "predecessor_rows": 3397706,
-        "retained_study_attempt": 6283
-      }
-    }
+    "reviewed_head": "a3a9e4783674579aff64925306191e55a2df7c5c",
+    "reviewed_tree": "89bfb1fa4dbe9e73b01e799b2c23d6b909a40405",
+    "pull_request": "https://github.com/tempo-v2/tempo/pull/333"
   },
+  "candidate": null,
   "predecessor_assembly": {
     "role": "One source manifest for the current review assembly and the separate running baseline",
     "components": {
