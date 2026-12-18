@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `990d9715c128f75b3a8f2c4e30c9d90d8a71f9ed` on schema 104 with Core 0.2.11. Fresh Astra reviewed the integrated tree `288f0a9c062008c1b5b85f871839a42cb3f96a61`. [Tempo #335](https://github.com/tempo-v2/tempo/pull/335) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/507)
+
+The compact Priority gap review toolbar, larger board and aligned move candidates are installed. Two independently reviewed pointer intent corrections preserve selection through streamed reorder. Read-only verification matched served UI hashes, dataset identity, health, server and both worker identities, and Priority coverage read status.
+
+Managed cutover verified 35 sealed artifacts and preserved 3,411,651 rows across 200 predecessor tables. The stopped backup is `20261218T113859.581323Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (Tempo #334)
+
 Tempo runs as `fead96bbd8728bab90ecaa453cfb7109b2152845` on schema 104 with Core 0.2.11. Fresh Astra reviewed the integrated tree `943d062162a1dec818316faf27e4e818fc1c8a57`. [Tempo #334](https://github.com/tempo-v2/tempo/pull/334) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/505)
 
 Study retries the exact visible Next and Add More delivery. Explicit Stockfish requests take priority over automatic deepening through a single physical optional lane. Read-only verification confirmed the retained opening addition receipt, dataset identity, health, server and both worker identities, and the Stockfish probe.
