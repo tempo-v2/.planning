@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `2602576d40a4c76134d901da0f47769926b3efe3` on schema 105 with Core 0.2.11. Fresh Astra reviewed the integrated tree `fbf2436c6d39731943a3f8d73eee4873d2d493f0`. [Tempo #337](https://github.com/tempo-v2/tempo/pull/337) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/512)
+
+Spar provides independent named-line games from the initial position, scripted and sampled Maia replies, saved timing, recovery, finish and replay, and bounded repertoire/mate-in-one review. The installed binary passed a disposable game restart, exact receipt retry, checkmate and native Maia response. Read-only live verification matched served UI, dataset identity, health, Spar endpoint, retained Study and all registered workers.
+
+Managed cutover verified 35 sealed artifacts and preserved 3,416,702 rows across 200 predecessor tables. The stopped backup is `20261218T223645.152903Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (102ee643)
+
 Tempo runs as `102ee6436b3394f3ccf7c18dabee9e022c1c1c17` on schema 104 with Core 0.2.11. Fresh Astra reviewed the integrated tree `fc13f75cc194af92abcb3ebf0987fa46c915f994`. [Tempo #336](https://github.com/tempo-v2/tempo/pull/336) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/510)
 
 The common interactive analysis workspace, complete continuation authoring, one-step gap confirmation and Lichess PGN handoff are installed. Read-only verification matched served UI hashes, dataset identity, health, server and both worker identities, and Priority coverage read status.
