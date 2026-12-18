@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `102ee6436b3394f3ccf7c18dabee9e022c1c1c17` on schema 104 with Core 0.2.11. Fresh Astra reviewed the integrated tree `fc13f75cc194af92abcb3ebf0987fa46c915f994`. [Tempo #336](https://github.com/tempo-v2/tempo/pull/336) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/510)
+
+The common interactive analysis workspace, complete continuation authoring, one-step gap confirmation and Lichess PGN handoff are installed. Read-only verification matched served UI hashes, dataset identity, health, server and both worker identities, and Priority coverage read status.
+
+Managed cutover verified 35 sealed artifacts and preserved 3,413,552 rows across 200 predecessor tables. The stopped backup is `20261218T154910.785419Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (990d9715)
+
 Tempo runs as `990d9715c128f75b3a8f2c4e30c9d90d8a71f9ed` on schema 104 with Core 0.2.11. Fresh Astra reviewed the integrated tree `288f0a9c062008c1b5b85f871839a42cb3f96a61`. [Tempo #335](https://github.com/tempo-v2/tempo/pull/335) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/507)
 
 The compact Priority gap review toolbar, larger board and aligned move candidates are installed. Two independently reviewed pointer intent corrections preserve selection through streamed reorder. Read-only verification matched served UI hashes, dataset identity, health, server and both worker identities, and Priority coverage read status.
