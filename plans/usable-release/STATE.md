@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `1a501f7d168e75a06ddfb8d54655f4230063a4e4` on schema 105 with Core 0.2.11. Fresh Astra reviewed the integrated tree `3e47fc9efcfd99888e2c504ec62e71a3aab6d6ab`. [Tempo #338](https://github.com/tempo-v2/tempo/pull/338) · [Planning contract #514](https://github.com/tempo-v2/.planning/pull/514) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/515)
+
+Priority gaps advances immediately from the prepared authorized order after verifying Save. Optional rank preparation runs independently. Addressed inspection skips resolved positions, the active draft stays intact during rank publication, and Skip and Previous use the new order at navigation. The mounted regressions passed with rank preparation held, stale and replaced pages, receipt recovery and both directions of navigation. Read-only live verification matched the served package, current dataset, Priority Gaps page and registered workers; save scenarios used disposable test data.
+
+Managed cutover verified 35 sealed artifacts and preserved 3,435,175 rows across 205 predecessor tables. The stopped backup is `20261219T201538.430764Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (2602576d)
+
 Tempo runs as `2602576d40a4c76134d901da0f47769926b3efe3` on schema 105 with Core 0.2.11. Fresh Astra reviewed the integrated tree `fbf2436c6d39731943a3f8d73eee4873d2d493f0`. [Tempo #337](https://github.com/tempo-v2/tempo/pull/337) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/512)
 
 Spar provides independent named-line games from the initial position, scripted and sampled Maia replies, saved timing, recovery, finish and replay, and bounded repertoire/mate-in-one review. The installed binary passed a disposable game restart, exact receipt retry, checkmate and native Maia response. Read-only live verification matched served UI, dataset identity, health, Spar endpoint, retained Study and all registered workers.
