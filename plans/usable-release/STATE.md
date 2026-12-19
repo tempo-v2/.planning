@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `226cfdbae68806b9af02a8724f75e80aa71b1adb` on schema 106 with Core 0.2.11. Fresh Astra reviewed the integrated tree `95e502cd49bee12b79d05384e82d9446a0dcafd4`. [Tempo #341](https://github.com/tempo-v2/tempo/pull/341) · [Planning contract #519](https://github.com/tempo-v2/.planning/pull/519) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/524)
+
+Scan a repertoire advances immediately after verified Save using the prior authorized list within the selected base or linked repertoire, starting line and horizon. Current addressed inspection skips resolved positions while a scan refreshes independently. Prepared results take effect at navigation when the active rank is known. The current draft and independent nested editor remain recoverable across stale candidates and same-address peer receipts. Native routed and mounted controlled regressions verify current authority, exact receipt/checkpoint settlement, independent optional work, draft retention and directional navigation. Read-only live verification matched the retained dataset, served UI and addressed scoped-gap inspection.
+
+Managed cutover verified 35 sealed artifacts and preserved 3,435,797 rows across 207 predecessor tables. The stopped backup is `20261219T234729.458033Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (207660f3)
+
 Tempo runs as `207660f305131d6ef1c05625e541f589174782fd` on schema 106 with Core 0.2.11. Independent source and release review covered tree `51971e3f1eebf11221cc7d7d46a52aeafc43d04c`. [Tempo #342](https://github.com/tempo-v2/tempo/pull/342) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/522)
 
 Spar uses the saved repertoire metadata catalog for names during line creation, including when a blind Study exercise is active. Manually authored legal moves can be saved independently. Saved-prefix browsing and confirmation still use current disclosure authorization. Mounted tests exercised the Ruy Lopez save and the old selector failed the controlled regression. Native SQLite verification denied unrelated metadata reads and preserved the blind Study attempt during manual save and receipt replay.
