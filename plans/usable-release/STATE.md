@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `207660f305131d6ef1c05625e541f589174782fd` on schema 106 with Core 0.2.11. Independent source and release review covered tree `51971e3f1eebf11221cc7d7d46a52aeafc43d04c`. [Tempo #342](https://github.com/tempo-v2/tempo/pull/342) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/522)
+
+Spar uses the saved repertoire metadata catalog for names during line creation, including when a blind Study exercise is active. Manually authored legal moves can be saved independently. Saved-prefix browsing and confirmation still use current disclosure authorization. Mounted tests exercised the Ruy Lopez save and the old selector failed the controlled regression. Native SQLite verification denied unrelated metadata reads and preserved the blind Study attempt during manual save and receipt replay.
+
+Managed cutover verified 35 sealed artifacts and preserved 3,435,599 rows across 207 predecessor tables. Read-only observation confirmed six distinct White repertoire names and the same Study run 3292, revision 8, phase prompt. The stopped backup is `20261219T224348.503746Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (62244c36)
+
 Tempo runs as `62244c366589b932d86352d21702b546f05662af` on schema 106 with Core 0.2.11. Fresh Astra reviewed the integrated tree `03f33d652b44a0295cc2cdfa7727104deb896eda`. [Tempo #340](https://github.com/tempo-v2/tempo/pull/340) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/520)
 
 Spar retains repertoire-prefix named lines and adds asynchronous, bounded, resumable postgame review with comparable Stockfish root frames, grouped turning points, exact short mates and qualified ordinary material motifs. Report coverage and retry expose incomplete checks. Native disposable retained-game and interrupted-worker checks verified the qualified missed queen, persisted checkpoints and preserved unrelated effects. Read-only live verification matched the retained dataset, Study, Spar, the retained ended-early game's unstarted review status and the served UI. No live game analysis was started during observation.
