@@ -3,14 +3,14 @@
   "repository": "tempo-v2/tempo",
   "core_version": "0.2.11",
   "installed": {
-    "commit": "d5b600753a8b83b3b37151bdeaba882d3a0ab2c9",
-    "binary_sha256": "0896cb91ccd7f1ad63f9201603be3455424b12dd1cd2f276c2a73b926aee795a",
-    "ui_sha256": "7e533bfffc050b4e14246b4f1b72485b1e67f573ee5a1184efcb67ec5af2c12c",
+    "commit": "62244c366589b932d86352d21702b546f05662af",
+    "binary_sha256": "387548d7153a393eada9b1c301f828077ec030171471a147867cc6b8ba553f68",
+    "ui_sha256": "8409b2bd0f9fc6c17836f63bb59bf71fa1d746ec6008bda7c8b623431ec207e9",
     "service": "com.tempo-v2.lean",
     "database": "/Users/andy/Library/Application Support/Tempo Lean/tempo.sqlite3",
-    "verified_pid": 17456,
-    "previous_commit": "1a501f7d168e75a06ddfb8d54655f4230063a4e4",
-    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261219T205619.637663Z-before-managed-cutover/tempo.sqlite3",
+    "verified_pid": 26541,
+    "previous_commit": "d5b600753a8b83b3b37151bdeaba882d3a0ab2c9",
+    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261219T213519.091973Z-before-managed-cutover/tempo.sqlite3",
     "opening_order": {
       "count": 7082,
       "source_model": "Maia-2 Rapid",
@@ -23,7 +23,7 @@
       "rank_file": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261124-135304-after-gustafsson-part2-maia-order.json",
       "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261124-135304-before-gustafsson-part2.sqlite3"
     },
-    "schema": 105,
+    "schema": 106,
     "lichess_catalog": {
       "artifact_sha256": "eb116a0a08076e314a8edb820c9e77973094bcde6d3846b1864029e3921bec6c",
       "revision": "8b16d5f9f9cbff2189afd8fe7cd193179220f58a4ec46b6f04b5b19390107bbc",
@@ -41,26 +41,26 @@
     },
     "tactic_worker": {
       "label": "com.tempo-v2.lean.tactics",
-      "binary_sha256": "f2ce31eff3fb045a361d681322ee629dd3afd71652dc487c5ab5d3be5d5f7110",
+      "binary_sha256": "6faa534c3c92bf23b2e32f3d856543c17902c7232f68826c140723da9f08610c",
       "engine": "Stockfish 19 by the Stockfish developers (see AUTHORS file)",
-      "verified_pid": 17458,
-      "release": "d5b600753a8b83b3b37151bdeaba882d3a0ab2c9"
+      "verified_pid": 26543,
+      "release": "62244c366589b932d86352d21702b546f05662af"
     },
     "assets": {
-      "index.html": "1daff61ca65a38d0d118c6feea90ab92df18fc225139864471ef9626ac6dcea2",
-      "assets/app.js": "7e533bfffc050b4e14246b4f1b72485b1e67f573ee5a1184efcb67ec5af2c12c",
+      "index.html": "5b4f607053d3f019977b3cb496025721e96be445a1ffdde81ddc46db76215fc8",
+      "assets/app.js": "8409b2bd0f9fc6c17836f63bb59bf71fa1d746ec6008bda7c8b623431ec207e9",
       "assets/app.css": "294a988e2c26da4ed737c95bee6863cb25bcc5a2bb25a0aec31bf81636b57cbe"
     },
     "ui_assets": {
-      "index.html": "1daff61ca65a38d0d118c6feea90ab92df18fc225139864471ef9626ac6dcea2",
-      "assets/app.js": "7e533bfffc050b4e14246b4f1b72485b1e67f573ee5a1184efcb67ec5af2c12c",
+      "index.html": "5b4f607053d3f019977b3cb496025721e96be445a1ffdde81ddc46db76215fc8",
+      "assets/app.js": "8409b2bd0f9fc6c17836f63bb59bf71fa1d746ec6008bda7c8b623431ec207e9",
       "assets/app.css": "294a988e2c26da4ed737c95bee6863cb25bcc5a2bb25a0aec31bf81636b57cbe"
     },
     "daily_queue_worker": {
       "label": "com.tempo-v2.lean.daily-queue",
-      "release": "d5b600753a8b83b3b37151bdeaba882d3a0ab2c9",
-      "verified_pid": 17460,
-      "binary_sha256": "0896cb91ccd7f1ad63f9201603be3455424b12dd1cd2f276c2a73b926aee795a"
+      "release": "62244c366589b932d86352d21702b546f05662af",
+      "verified_pid": 26545,
+      "binary_sha256": "387548d7153a393eada9b1c301f828077ec030171471a147867cc6b8ba553f68"
     },
     "board_audio_assets": {
       "move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
@@ -74,13 +74,13 @@
     "private_web": {
       "origin": "https://andrews-macbook-air.tail925a84.ts.net:10000",
       "listener": "127.0.0.1:41824",
-      "html_sha256": "5dffc2f1f9db65934da49209b6362a18d805527afe8d06cb66997ebc7909a054"
+      "html_sha256": "37cc680d7c3dbb0ba6487af2e8ef5a65ce7fe427e33e241c2dd662b64aa75747"
     },
     "artifact_hashes": {
-      "bin/tempo": "0896cb91ccd7f1ad63f9201603be3455424b12dd1cd2f276c2a73b926aee795a",
-      "bin/tempo-tactic-worker": "f2ce31eff3fb045a361d681322ee629dd3afd71652dc487c5ab5d3be5d5f7110",
+      "bin/tempo": "387548d7153a393eada9b1c301f828077ec030171471a147867cc6b8ba553f68",
+      "bin/tempo-tactic-worker": "6faa534c3c92bf23b2e32f3d856543c17902c7232f68826c140723da9f08610c",
       "ui/dist/assets/app.css": "294a988e2c26da4ed737c95bee6863cb25bcc5a2bb25a0aec31bf81636b57cbe",
-      "ui/dist/assets/app.js": "7e533bfffc050b4e14246b4f1b72485b1e67f573ee5a1184efcb67ec5af2c12c",
+      "ui/dist/assets/app.js": "8409b2bd0f9fc6c17836f63bb59bf71fa1d746ec6008bda7c8b623431ec207e9",
       "ui/dist/assets/bB-GT5SSGJP.svg": "a5d2ee9100f3b0b74beb3c95f88e3b43a46a790a00d41aa1db8ca9a0905568f1",
       "ui/dist/assets/bK-675NAWJZ.svg": "d74cd8e5e49ca921e765c6c0c3a87ce7f5f437ca95bca44948b92771f7bdd65c",
       "ui/dist/assets/bN-JOUYBUTG.svg": "f1f4e2a1eed37dd366b61b38f857ea8fd0b890b8f02215ceb99f0e710a7950fa",
@@ -110,8 +110,8 @@
       "ui/dist/assets/wP-63DUNQX4.svg": "0c77297b4870b95653edaf7514d3b8f36816d1a7f05c718f4c0f7f0dff016d50",
       "ui/dist/assets/wQ-6YL7MNW5.svg": "b05f4b8902f333d4e7eeb5475af4c6015a91fb7fdd3266bdd0adc84ad1f7076c",
       "ui/dist/assets/wR-IQNXS3HT.svg": "494fff9b13a24122b4fa6df1fd1070b0470a7cf8d603ac14f4290d00a149bec3",
-      "ui/dist/index.html": "1daff61ca65a38d0d118c6feea90ab92df18fc225139864471ef9626ac6dcea2",
-      "ui/dist/private.html": "5dffc2f1f9db65934da49209b6362a18d805527afe8d06cb66997ebc7909a054"
+      "ui/dist/index.html": "5b4f607053d3f019977b3cb496025721e96be445a1ffdde81ddc46db76215fc8",
+      "ui/dist/private.html": "37cc680d7c3dbb0ba6487af2e8ef5a65ce7fe427e33e241c2dd662b64aa75747"
     },
     "study_readback": {
       "retained_attempt": null,
@@ -129,14 +129,24 @@
     },
     "preservation": {
       "predecessor_tables": 205,
-      "predecessor_rows": 3435303,
+      "predecessor_rows": 3435408,
       "retained_study_attempt": null,
       "retained_opening_line": {
         "run": 3290,
         "revision": 4,
         "phase": "prompt"
       }
-    }
+    },
+    "private_browser_surface": "shared-browser",
+    "sqlite_schema": 106,
+    "reviewed_tree": "03f33d652b44a0295cc2cdfa7727104deb896eda",
+    "inputs": {
+      "Cargo.lock": "fb0e2a6b0671d7e33d1378e822e987b28e77c004f28346d71e31db8e48dda8af",
+      "ui/package-lock.json": "03909f9d4e69b34c368b2ca78ca64658d947dadf69fbdd187b2c69d8e16e0be9",
+      "ui/vendor/tempo-v2-core-components-0.2.11.tgz": "37cb25b4e247ff0bc81f09d08732e6cea99ef2ca3fff792b0cc0c2cbbddfbddf"
+    },
+    "pull_request": "https://github.com/tempo-v2/tempo/pull/340",
+    "reviewed_head": "8ca100deddd385ca04ef1aee4e7778652865496b"
   },
   "candidate": null,
   "predecessor_assembly": {

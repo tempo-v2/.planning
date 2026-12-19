@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `62244c366589b932d86352d21702b546f05662af` on schema 106 with Core 0.2.11. Fresh Astra reviewed the integrated tree `03f33d652b44a0295cc2cdfa7727104deb896eda`. [Tempo #340](https://github.com/tempo-v2/tempo/pull/340) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/520)
+
+Spar retains repertoire-prefix named lines and adds asynchronous, bounded, resumable postgame review with comparable Stockfish root frames, grouped turning points, exact short mates and qualified ordinary material motifs. Report coverage and retry expose incomplete checks. Native disposable retained-game and interrupted-worker checks verified the qualified missed queen, persisted checkpoints and preserved unrelated effects. Read-only live verification matched the retained dataset, Study, Spar, the retained ended-early game's unstarted review status and the served UI. No live game analysis was started during observation.
+
+Managed cutover verified 35 sealed artifacts and preserved 3,435,408 rows across 205 predecessor tables. The stopped backup is `20261219T213519.091973Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (d5b60075)
+
 Tempo runs as `d5b600753a8b83b3b37151bdeaba882d3a0ab2c9` on schema 105 with Core 0.2.11. Fresh Astra reviewed the integrated tree `bbe1b6348e7f3aef8f9a146935ce6ab4a3f01ff7`. [Tempo #339](https://github.com/tempo-v2/tempo/pull/339) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/517)
 
 Spar creates named lines from disclosed repertoire prefixes using board navigation and the same naming/save command from Browse. Current route and disclosure are rechecked in the save transaction; manual legal authoring and existing snapshots remain available. Disposable SQLite and mounted tests cover current-basis withheld extensions, stale retry and accepted receipts. Read-only live verification matched the served UI, retained dataset, Study, Spar and disclosed prefix projection. The richer game review is a separate candidate.
