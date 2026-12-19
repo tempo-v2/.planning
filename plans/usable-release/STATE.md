@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `d5b600753a8b83b3b37151bdeaba882d3a0ab2c9` on schema 105 with Core 0.2.11. Fresh Astra reviewed the integrated tree `bbe1b6348e7f3aef8f9a146935ce6ab4a3f01ff7`. [Tempo #339](https://github.com/tempo-v2/tempo/pull/339) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/517)
+
+Spar creates named lines from disclosed repertoire prefixes using board navigation and the same naming/save command from Browse. Current route and disclosure are rechecked in the save transaction; manual legal authoring and existing snapshots remain available. Disposable SQLite and mounted tests cover current-basis withheld extensions, stale retry and accepted receipts. Read-only live verification matched the served UI, retained dataset, Study, Spar and disclosed prefix projection. The richer game review is a separate candidate.
+
+Managed cutover verified 35 sealed artifacts and preserved 3,435,303 rows across 205 predecessor tables. The stopped backup is `20261219T205619.637663Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (1a501f7d)
+
 Tempo runs as `1a501f7d168e75a06ddfb8d54655f4230063a4e4` on schema 105 with Core 0.2.11. Fresh Astra reviewed the integrated tree `3e47fc9efcfd99888e2c504ec62e71a3aab6d6ab`. [Tempo #338](https://github.com/tempo-v2/tempo/pull/338) · [Planning contract #514](https://github.com/tempo-v2/.planning/pull/514) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/515)
 
 Priority gaps advances immediately from the prepared authorized order after verifying Save. Optional rank preparation runs independently. Addressed inspection skips resolved positions, the active draft stays intact during rank publication, and Skip and Previous use the new order at navigation. The mounted regressions passed with rank preparation held, stale and replaced pages, receipt recovery and both directions of navigation. Read-only live verification matched the served package, current dataset, Priority Gaps page and registered workers; save scenarios used disposable test data.
