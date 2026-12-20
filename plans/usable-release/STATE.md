@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `182dd363ea1eddb8f194817c96206c9ee1a5c785` on schema 106 with Core 0.2.11. Independent review covered tree `006068e65a92ff99171b2f8e06c37142657d1485`. [Tempo #345](https://github.com/tempo-v2/tempo/pull/345) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/528)
+
+Browse shows saved repertoire names and keeps known choices during disclosure refreshes within a confirmed dataset. Blind replies and continuations stay protected. The original server and selector both failed the new regressions. All 567 named boundary checks and 316 UI tests passed. Live verification after 1.d4 returned 12 distinct names and four matching repertoires. Each selected lookup agreed with the list.
+
+The installer verified 35 artifacts and preserved 3,442,110 rows across 207 tables including Study attempt 7336. The served UI, binary, service health and dataset matched the installation. The stopped backup is `20261220T125810.755859Z-before-managed-cutover/tempo.sqlite3`. Before this cutover the owner requested pruning older managed backups. Only the two most recent prior cutover folders were retained.
+
+## Previous release (c8643dfa)
+
 Tempo runs as `c8643dfa3b222573803eb2d3d87be9dac08538d0` on schema 106 with Core 0.2.11. Independent source and release review covered tree `85e1b47d316df3b1515a3ea59c3f509942470b12`. [Tempo #343](https://github.com/tempo-v2/tempo/pull/343) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/526)
 
 Spar automatically retries unavailable Maia turns in a visible game after 1, 2, 4, 8 and then 10 seconds. A continuous retry loop uses one addressed command identity, pauses while hidden, reconciles uncertain delivery, and stops on game advance, finish or departure. The manual Retry Maia button is removed. Mounted tests checked the exact cadence and cap, visibility, accepted interrupted response recovery and cancellation, and the original controller failed the controlled delivery-count regression. The full native and UI boundary suites passed.
