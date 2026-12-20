@@ -70,6 +70,8 @@ among new intents, retained answers, and the historical scan. A failed optional
 backfill operation cannot reject or duplicate an accepted command.
 An unbound retained full-line answer records its exact version and completion
 basis; it can start spacing only if no newer recall identity has appeared.
+Queue records distinct completions from the accepted answer onward, including
+the interval before the background worker creates its recall projection.
 Inactive targets are dormant until addressed reactivation. An empty Captured
 view reports preparing while eligible intake is incomplete, and an incomplete
 or unavailable intake-status fact leaves summary counts as lower bounds.
