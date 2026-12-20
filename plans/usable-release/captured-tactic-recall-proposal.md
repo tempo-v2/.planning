@@ -57,6 +57,17 @@ views prepare independently, so an unavailable optional source cannot block
 the other view or ordinary Study. A retained attempt issued before this change
 does not acquire scheduling authority from confirmation obtained later; normal
 captured reviews retain the exact confirmation identity captured at issuance.
+Opening-only Focus continues to offer openings; the separate Captured view can
+still offer a ready recall while Focus is active. A Catalog-verified addressed
+publication supplies Learning's exact puzzle and version. Learning validates
+its own retained addresses without making unrelated Catalog writes depend on
+Learning's private tables.
+
+When an accepted Capture, replacement, or predecessor answer needs later
+intake, its addressed Learning intent commits with the receipt. A bounded worker
+drains that intent independently of the optional backfill cursor and rotates
+among new intents, retained answers, and the historical scan. A failed optional
+backfill operation cannot reject or duplicate an accepted command.
 
 Spacing counts distinct other completed cards, not selections, context moves,
 partial moves or the card itself. Do not shorten the threshold at queue
