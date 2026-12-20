@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `243df0f5a617b66134f61fa4dcadae237361b6e0` on schema 107 with Core 0.2.11. Independent review covered tree `6c630c302b05807640033247df9b164086c45f7a`. [Tempo #347](https://github.com/tempo-v2/tempo/pull/347) · [Planning release selection #531](https://github.com/tempo-v2/.planning/pull/531)
+
+Captured puzzles require a successful fresh solve after three distinct other completed Study cards before normal scheduling. The installed database has 217 active captures, 211 pending recall confirmations and six unseen captures. The managed cutover verified 3,444,371 retained predecessor rows across 207 tables and preserved the retained opening prompt (run 3405, revision 8). Read-only verification confirmed ready health, retained dataset, exact single listener PID 10243, schema 107 and the pending confirmations. The stopped backup is `20261220T210247.883017Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (182dd363)
+
 Tempo runs as `182dd363ea1eddb8f194817c96206c9ee1a5c785` on schema 106 with Core 0.2.11. Independent review covered tree `006068e65a92ff99171b2f8e06c37142657d1485`. [Tempo #345](https://github.com/tempo-v2/tempo/pull/345) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/528)
 
 Browse shows saved repertoire names and keeps known choices during disclosure refreshes within a confirmed dataset. Blind replies and continuations stay protected. The original server and selector both failed the new regressions. All 567 named boundary checks and 316 UI tests passed. Live verification after 1.d4 returned 12 distinct names and four matching repertoires. Each selected lookup agreed with the list.
