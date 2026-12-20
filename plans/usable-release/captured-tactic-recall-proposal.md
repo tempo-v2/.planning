@@ -41,6 +41,14 @@ must not erase or incorrectly satisfy a newer obligation. Withdrawal or
 replacement fences the old version and retains its history; a current version
 is separately eligible. A held card remains pending until its hold ends.
 
+One Queue preparation operation supplies both ordinary Study and Captured
+practice. It publishes version-fenced, bounded prepared views of the same
+eligibility facts; source-scoped consumption has its own cursor so using one
+view does not hide or consume the other. Both consumers revalidate the exact
+obligation and use the same Study assessment path. Source selection is not a
+separate scheduling policy. A fresh capture retains its one-shot introduction
+priority and an active exercise is never displaced.
+
 Spacing counts distinct other completed cards, not selections, context moves,
 partial moves or the card itself. Do not shorten the threshold at queue
 exhaustion or rollover. When insufficient other cards are available, expose the
