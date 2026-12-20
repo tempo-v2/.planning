@@ -44,10 +44,19 @@ is separately eligible. A held card remains pending until its hold ends.
 One Queue preparation operation supplies both ordinary Study and Captured
 practice. It publishes version-fenced, bounded prepared views of the same
 eligibility facts; source-scoped consumption has its own cursor so using one
-view does not hide or consume the other. Both consumers revalidate the exact
+view does not hide or consume the other. A source-only refresh preserves an
+unrelated usable mixed Study head. Both consumers revalidate the exact
 obligation and use the same Study assessment path. Source selection is not a
 separate scheduling policy. A fresh capture retains its one-shot introduction
 priority and an active exercise is never displaced.
+
+When completed cards make a recall ready after the daily plan was built, the
+Queue worker publishes a bounded, version-fenced priority entry into that same
+plan without replacing its remaining ordinary work. Captured and Games source
+views prepare independently, so an unavailable optional source cannot block
+the other view or ordinary Study. A retained attempt issued before this change
+does not acquire scheduling authority from confirmation obtained later; normal
+captured reviews retain the exact confirmation identity captured at issuance.
 
 Spacing counts distinct other completed cards, not selections, context moves,
 partial moves or the card itself. Do not shorten the threshold at queue
