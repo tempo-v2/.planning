@@ -68,6 +68,11 @@ intake, its addressed Learning intent commits with the receipt. A bounded worker
 drains that intent independently of the optional backfill cursor and rotates
 among new intents, retained answers, and the historical scan. A failed optional
 backfill operation cannot reject or duplicate an accepted command.
+An unbound retained full-line answer records its exact version and completion
+basis; it can start spacing only if no newer recall identity has appeared.
+Inactive targets are dormant until addressed reactivation. An empty Captured
+view reports preparing while eligible intake is incomplete, and an incomplete
+or unavailable intake-status fact leaves summary counts as lower bounds.
 
 Spacing counts distinct other completed cards, not selections, context moves,
 partial moves or the card itself. Do not shorten the threshold at queue
@@ -78,11 +83,18 @@ charges, and reports preparing rather than falling back to a live selector.
 Normal scheduled work and durable accepted commands remain independent of a
 failed backfill or optional count projection.
 
-The implementation must declare precise per-command row, SQL and byte budgets,
-version and completion identities, backfill checkpoints and startup behavior
-before this proposal becomes a current contract. Backfill and per-completion
-updates must not scan or write the full captured corpus in an interactive
-transaction. Verify failed or interrupted batch work resumes without duplicates.
+For captured recall, the completion path keeps at most 16 distinct completion
+identities and updates one Queue readiness marker; it does not scan Learning
+obligations. A preparation page makes at most 13 indexed threshold-range
+reads of 16 candidates each, keeps at most 64 ready entries, and checks each
+candidate's addressed availability, schedule and publication generation. The
+source scan uses the existing 25 ms refill budget within the 15 s read deadline
+and 32 MiB captured-input limit. A backfill turn examines at most four addressed
+cards and its writer wait has a two-second deadline. Work resumes from the
+saved scan cursor or exact intake identity; staged queue generations publish
+only against their captured day and revision. Backfill and per-completion updates
+must not scan or write the full captured corpus in an interactive transaction.
+Verify failed or interrupted batch work resumes without duplicates.
 
 ## Required evidence
 
