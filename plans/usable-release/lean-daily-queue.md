@@ -58,6 +58,21 @@ issued leases, retries and Learning remain unchanged; normal preparation rebuild
 unissued work under the current policy.
 [Tempo #147](https://github.com/tempo-v2/tempo/pull/147)
 
+### Captured puzzle recall
+
+The first completed personal capture remains a pending confirmation without
+advancing its Learning schedule. After three distinct other cards have completed
+in Study, its fresh solve becomes eligible in the prepared daily order and the
+existing Captured practice selector. A failed or revealed confirmation restarts
+the spacing; a successful confirmation advances the normal review schedule.
+The user elected to retain the existing Captured selector for this change.
+Previously reviewed captures receive one ready confirmation at schema 107,
+including an ordinary reviewed tactic newly promoted to a capture. Their
+prior Learning and accepted history are preserved. Holds and current publication
+availability still govern issuance, and restored availability restores any
+outstanding recall reservation. The active exercise resumes first and receipt
+replay adds no work.
+
 ### Game puzzle played-date window
 
 The played-date window includes the current local Study day and the previous

@@ -1779,6 +1779,36 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
         return compare_database_rows(projected, after, schema, **options)
 
 
+def stage_capture_recall_upgrade(db):
+    # Derive the exact new marker and reservation sets from the stopped predecessor.
+    db.execute("""CREATE TEMP TABLE expected_capture_recall AS
+        SELECT c.id AS card_id, NULL AS after_completion
+        FROM predecessor.cards c JOIN predecessor.learning l ON l.card_id=c.id
+        WHERE c.kind='tactic' AND c.tactic_captured=1 AND c.retired=0""")
+    equal_rows(db, "SELECT * FROM temp.expected_capture_recall",
+               "SELECT card_id,after_completion FROM main.capture_recall", "captured recall confirmations")
+    db.execute("""CREATE TEMP TABLE expected_capture_pending AS
+        SELECT p.card_id,p.kind,p.availability_version AS availability,0 AS available_after,
+               0 AS accepted_at,NULL AS obligation,NULL AS opening_focus,0 AS immediate
+        FROM predecessor.prepared_queue p
+        JOIN temp.expected_capture_recall r ON r.card_id=p.card_id
+        WHERE p.active=1
+          AND NOT EXISTS(SELECT 1 FROM predecessor.queue_issued q WHERE q.card_id=p.card_id)
+          AND NOT EXISTS(SELECT 1 FROM predecessor.queue_pending q WHERE q.card_id=p.card_id)""")
+    pending, = db.execute("SELECT count(*) FROM temp.expected_capture_pending").fetchone()
+    revision, basis, captured = db.execute(
+        "SELECT revision,basis,captured_revision FROM predecessor.study_order_state WHERE singleton=1"
+    ).fetchone()
+    # Each reservation fences the order only when its exact revision is valid.
+    delta = 0
+    for _ in range(min(pending, 2)):
+        if revision + delta in (basis, captured):
+            delta += 1
+        else:
+            break
+    return delta
+
+
 def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payoffs=None,
                           game_reconciliation=None):
     predecessor = identity(before)
@@ -1911,6 +1941,8 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
         if 68 <= predecessor["schema"] < GAME_PUZZLE_RECENCY_SCHEMA <= schema:
             recency_projection = stage_game_puzzle_recency(db)
         recovery = capture_recovery_kind(predecessor["schema"], schema)
+        capture_recall_upgrade = predecessor["schema"] == 106 and schema == 107
+        recall_revision_delta = stage_capture_recall_upgrade(db) if capture_recall_upgrade else 0
         count = 0
         canonical_route_upgrade = predecessor["schema"] < CANONICAL_OPENING_ROUTE_SCHEMA <= schema
         unavailable_repertoires = "SELECT NULL AS repertoire_id WHERE 0"
@@ -2033,6 +2065,15 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
             if personal_tactic_upgrade:
                 retained = personal_tactic_order_projection(name, quoted, retained)
             changes = recency_projection.get(name, {})
+            if capture_recall_upgrade:
+                if name == "queue_pending":
+                    retained = f"{retained} UNION ALL SELECT {columns} FROM temp.expected_capture_pending"
+                elif name == "prepared_queue":
+                    changes = {**changes, "reserved": """CASE WHEN EXISTS(
+                        SELECT 1 FROM temp.expected_capture_pending q WHERE q.card_id=o.card_id
+                        ) THEN 1 ELSE o.reserved END"""}
+                elif name == "study_order_state":
+                    changes = {**changes, "revision": f"o.revision+{recall_revision_delta}"}
             # Older predecessors acquire authored_prefix_ready with a zero default.
             if (name == "study_order_state"
                     and 60 <= predecessor["schema"] < STUDY_ORDER_FENCE_SCHEMA <= schema):

@@ -12,6 +12,41 @@ from unittest.mock import patch
 import lean_installation as host
 
 
+class CaptureRecallPreservationTest(unittest.TestCase):
+    def test_exact_enrollment_and_pending_projection(self):
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.executescript("""
+                ATTACH ':memory:' AS predecessor;
+                CREATE TABLE predecessor.cards(id,kind,tactic_captured,retired);
+                CREATE TABLE predecessor.learning(card_id);
+                CREATE TABLE predecessor.prepared_queue(card_id,kind,availability_version,active);
+                CREATE TABLE predecessor.queue_issued(card_id);
+                CREATE TABLE predecessor.queue_pending(card_id);
+                CREATE TABLE predecessor.study_order_state(singleton,revision,basis,captured_revision);
+                CREATE TABLE capture_recall(card_id,after_completion);
+                INSERT INTO predecessor.cards VALUES
+                    ('a','tactic',1,0),('b','tactic',1,0),('c','tactic',0,0),
+                    ('d','tactic',1,0),('e','tactic',1,0);
+                INSERT INTO predecessor.learning VALUES ('a'),('b'),('c'),('e');
+                INSERT INTO predecessor.prepared_queue VALUES
+                    ('a','tactic',5,1),('b','tactic',6,1),('c','tactic',7,1),
+                    ('d','tactic',8,1),('e','tactic',9,0);
+                INSERT INTO predecessor.queue_issued VALUES ('b');
+                INSERT INTO predecessor.study_order_state VALUES (1,10,10,11);
+                INSERT INTO capture_recall VALUES ('a',NULL),('b',NULL),('e',NULL);
+            """)
+            self.assertEqual(host.stage_capture_recall_upgrade(db), 1)
+            self.assertEqual(db.execute("SELECT * FROM temp.expected_capture_pending").fetchall(),
+                             [('a','tactic',5,0,0,None,None,0)])
+            db.executescript("""
+                DROP TABLE temp.expected_capture_recall;
+                DROP TABLE temp.expected_capture_pending;
+                DELETE FROM capture_recall WHERE card_id='a';
+            """)
+            with self.assertRaisesRegex(ValueError, "captured recall confirmations"):
+                host.stage_capture_recall_upgrade(db)
+
+
 class RehearsalShutdownTest(unittest.TestCase):
     def setUp(self):
         directory = TemporaryDirectory()
