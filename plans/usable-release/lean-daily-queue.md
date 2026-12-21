@@ -85,12 +85,12 @@ from predecessor facts and managed qualification independently verifies it.
 Migration restores a missing pending reservation for an active unheld
 waiting confirmation with no pending or issued work. It uses the current
 availability identity and the previous confirmation backfill ordering
-values, without accepting a new grade. Every existing pending or issued
-reservation must independently match the current availability identity.
-A conflicting reservation or unreserved flag on existing work rejects
-the migration. The finite
-restoration preserves an owed confirmation left by a predecessor hold or
-recapture. The existing confirmation and its reservation must survive
+values, without accepting a new grade. For each such active, unheld waiting
+confirmation, every existing pending or issued reservation must
+independently match the current availability identity. A conflicting
+reservation or unreserved flag on its existing work rejects the migration.
+The finite restoration preserves an owed confirmation left by a predecessor
+hold or recapture. The existing confirmation and its reservation must survive
 holding and later restored availability. Withdrawn or held confirmations
 cannot cause unbounded selection work.
 

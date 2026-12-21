@@ -71,9 +71,10 @@ Qualification independently derives missing pending reservations for active
 unheld waiting confirmations with no prior pending or issued row. It verifies
 their exact current availability identity, backfill ordering values, reserved
 flag and any order fence, then checks the new candidate projection against
-the repaired pending set. Each existing pending and issued reservation
-must independently match the current availability identity. Any conflicting
-reservation or unreserved flag on existing work blocks migration. Repeated migration must have no new
+the repaired pending set. For each such active, unheld waiting confirmation,
+each existing pending and issued reservation must independently match the
+current availability identity. A conflicting reservation or unreserved flag
+on its existing work blocks migration. Repeated migration must have no new
 effects. Qualification excludes neither Learning nor Queue wholesale from
 retained-row comparison. The schema-108 preservation comparator qualifies the
 selected direct upgrade from the installed schema 107; an older predecessor
