@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `62c3f72090bce1efb1331795787f4eed5276e4cd` on schema 108 with Core 0.2.14 (`ed7ab39fdecf2f0568b4787b847659c34bb1f360`). Independent review covered tree `5d084f7b26bd2a4177cbbcb835b9dfbf616e9412`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/350) · [Core PR](https://github.com/tempo-v2/tempo-core-components/pull/18) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/540).
+
+The unchanged-native presentation release combines the outlined arrowhead repair and right-click gesture cancellation. Core browser regressions exercised actual painted arrows and board interaction, and the mounted Tempo checks qualified the integrated package.
+
+Managed presentation activation verified 35 artifacts, the registered services, ready health, unchanged registered database file identity and public dataset context. The source proof records native SHA-256 `1ac0fec504eca768187695e43cb63dbe6e37643cc1598a377a8b5cec80bae0bb`. The activation used no database rehearsal, backup, migration or row comparison.
+
+## Previous release (9c7b6af9)
+
 Tempo runs as `9c7b6af93f2e8d7baf92eb1a1f8e8cdac24be46d` on schema 108 with Core 0.2.12 (`182d967d9ccc938eb3531fce9c9b90cbf6503a09`). Independent review covered tree `7866afa674aab6c4f8908070b3f756f15eb67f69`. [Tempo #344](https://github.com/tempo-v2/tempo/pull/344) · [Core #16](https://github.com/tempo-v2/tempo-core-components/pull/16) · [Planning release selection #537](https://github.com/tempo-v2/.planning/pull/537)
 
 Board owns arrow outlines and inset coordinates, analysis isolates the hovered move and Settings owns the browser-local arrow count. Game Puzzles fresh selections and exact retained Start recovery remain independent across Back, remount and older v1 browser journals. Study and Pack recover immutable commands with addressed lifecycle fencing. Full integrated UI 397/397 and build passed. Native domain and service sources were identical to the verified #348 baseline (582 native boundary test lines). Packed Core browser and native Chromium journal compatibility checks passed, including controlled negative probes.
