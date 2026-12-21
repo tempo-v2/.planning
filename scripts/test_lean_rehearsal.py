@@ -1,4 +1,6 @@
 import os
+import plistlib
+from types import SimpleNamespace
 from contextlib import ExitStack, closing
 from hashlib import sha256
 from pathlib import Path
@@ -10,6 +12,48 @@ import unittest
 from unittest.mock import patch
 
 import lean_installation as host
+
+
+class PresentationRegistrationTest(unittest.TestCase):
+    def test_mixed_release_processes_verify_aggregate_listeners_before_stopping(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            installation = host.Installation(root / "state", root / "agents")
+            pids = {label: 100 + index for index, label in enumerate(host.EXECUTABLES)}
+            entries, states, executables = {}, {}, {}
+            for label, (_, executable) in host.EXECUTABLES.items():
+                release = root / ("new" if label == host.SERVER else "old")
+                program = str(release / executable)
+                args = [program, "fixture"]
+                entries[label] = (plistlib.dumps({"ProgramArguments": args}), release)
+                states[label] = ("\targuments = {\n\t\t" + "\n\t\t".join(args) + "\n\t}\n"
+                                 f"\tpath = {installation.registration(label)}\n"
+                                 f"\tworking directory = {release}\n"
+                                 "\tproperties = keepalive | runatload\n"
+                                 f"\tpid = {pids[label]}\n")
+                executables[str(pids[label])] = f"n{program}\n"
+
+            def command(*args, **kwargs):
+                return SimpleNamespace(stdout=executables[args[args.index("-p") + 1]])
+
+            with patch.object(host, "launch_state", side_effect=states.get), \
+                 patch.object(host, "command", side_effect=command), \
+                 patch.object(host, "listener_pids", return_value={pids[host.SERVER]}) as listeners, \
+                 patch.object(host, "verify_runtime_locks") as locks, \
+                 patch.object(host, "stop_verified_processes") as stop:
+                host.stop_mixed(installation, entries)
+                locks.assert_called_once_with(installation.database, pids)
+                stop.assert_called_once_with(pids)
+                stop.reset_mock()
+                listeners.return_value = {999}
+                with self.assertRaisesRegex(ValueError, "conflicting listener"):
+                    host.stop_mixed(installation, entries)
+                stop.assert_not_called()
+                listeners.return_value = {pids[host.SERVER]}
+                states[host.QUEUE] = states[host.QUEUE].replace(str(root / "old"), str(root / "unexpected"))
+                with self.assertRaisesRegex(ValueError, "Loaded Lean registration differs"):
+                    host.stop_mixed(installation, entries)
+                stop.assert_not_called()
 
 
 class CaptureRecallPreservationTest(unittest.TestCase):

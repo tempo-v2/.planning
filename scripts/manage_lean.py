@@ -1,6 +1,7 @@
 """Stage, activate, recover, restart or maintain the qualified Tempo Lean release."""
 
 import argparse
+import base64
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import fcntl
@@ -20,7 +21,8 @@ from time import monotonic
 
 from check_lean_release import (MANIFEST, artifact_inventory, regular_file, require, verify_artifact_bytes,
                                 verify_artifacts)
-from check_lean_release import (QUALIFICATION_MARKER, QUALIFICATION_SCOPE, QUALIFICATION_SCRIPTS, qualification_identity,
+from check_lean_release import (PRESENTATION_MARKER, PRESENTATION_SCOPE, QUALIFICATION_MARKER, QUALIFICATION_SCOPE,
+                                QUALIFICATION_SCRIPTS, qualification_identity,
                                 verify_candidate, verify_installed_identity, verify_qualification)
 from check_lean_release import (SHARED_PRIVATE_BROWSER_SURFACE, candidate_private_browser_surface,
                                 private_browser_surface)
@@ -407,6 +409,68 @@ def qualify_staged(installation, source, commit, tree, schema):
     return proof
 
 
+def native_source_digest(source, predecessor, commit):
+    """Require the complete tracked non-UI tree, including modes, to be identical."""
+    def entries(revision):
+        require(re.fullmatch(r"[0-9a-f]{40}", revision), "Expected an exact native comparison commit")
+        raw = subprocess.check_output(
+            ["git", "--no-replace-objects", "-C", source, "ls-tree", "-r", "-z", "--full-tree", revision],
+            timeout=30)
+        return b"".join(record + b"\0" for record in raw.split(b"\0") if record
+                        and not record.split(b"\t", 1)[1].startswith(b"ui/"))
+
+    old, new = entries(predecessor), entries(commit)
+    require(old and old == new, "Presentation qualification requires identical non-UI source")
+    return hashlib.sha256(new).hexdigest()
+
+
+def qualify_presentation(installation, source, commit, tree, schema):
+    """Qualify a staged UI-only update using source and package identities alone."""
+    installed_bytes = read_installed_receipt(installation)
+    installed = json.loads(installed_bytes)
+    publication = published_planning()
+    manifest = json.loads(publication[1])
+    previous = Release.installed(manifest)
+    verify_installed_identity(manifest["installed"], installed)
+    previous.verify_receipt(installed)
+    previous.verify(installation)
+    require(type(schema) is int and schema == previous.schema
+            and previous.private_browser_surface == SHARED_PRIVATE_BROWSER_SURFACE,
+            "Presentation qualification requires unchanged schema and private browser surface")
+    seal = read_stage_seal(installation, commit, tree)
+    source = source.resolve(strict=True)
+    path = installation.release(commit)
+    require(host.command("git", "--no-replace-objects", "-C", source, "rev-parse", f"{commit}^{{tree}}").stdout.strip() == tree
+            and host.command("git", "--no-replace-objects", "-C", source, "rev-parse",
+                             f"{previous.commit}^{{tree}}").stdout.strip() == previous.tree,
+            "Presentation source differs from the reviewed trees")
+    core, inputs = reviewed_build_inputs(source, commit)
+    require(seal["core_version"] == core and seal["inputs"] == inputs
+            and inputs["Cargo.lock"] == previous.inputs["Cargo.lock"],
+            "Presentation build inputs differ from the reviewed source or retained Cargo lock")
+    verify_reviewed_source(source, commit, path, exact=False)
+    digest = native_source_digest(source, previous.commit, commit)
+    record = {**seal, "sqlite_schema": schema, "predecessor": previous.commit,
+              "private_browser_surface": SHARED_PRIVATE_BROWSER_SURFACE}
+    release = Release.candidate(record)
+    require(commit != previous.commit, "The requested release is already installed")
+    verify_published_candidate(release)
+    require(read_stage_seal(installation, commit, tree) == seal
+            and read_installed_receipt(installation) == installed_bytes
+            and published_planning() == publication,
+            "Installation or selection changed during presentation qualification")
+    result = {"commit": commit, "reviewed_tree": tree, "schema": schema,
+              "predecessor": previous.commit, "native_source_sha256": digest}
+    transcript = json.dumps(result, sort_keys=True).encode() + b"\n" + PRESENTATION_MARKER + b"\n"
+    proof = {"identity": qualification_identity(record), "verification": "local",
+             "log_sha256": hashlib.sha256(transcript).hexdigest(), "scope": PRESENTATION_SCOPE,
+             "native_source_sha256": digest}
+    host.atomic_write(path / "qualification.log", transcript)
+    host.write_json(path / "qualification.json", proof)
+    verify_qualification({**record, "qualification": proof}, path)
+    return proof
+
+
 def live_receipt(receipt, release, observed):
     pids, private, study = observed
     tactic_worker = dict(receipt["tactic_worker"], release=release.commit,
@@ -433,6 +497,236 @@ def verify_boot_registrations(installation, expected):
     actual = {label: regular_file(installation.agents, f"{label}.plist").read_bytes()
               for label in expected}
     require(actual == expected, "Lean registrations changed before boot")
+
+
+def presentation_readiness(installation, release, records, candidate, dataset):
+    """Verify the deployed presentation and addressed service through public HTTP."""
+    def ready():
+        running = host.registrations_match_live(installation, records, release)
+        if (running.keys() != host.EXECUTABLES.keys()
+                or any(host.listener_pids(port) != {running[host.SERVER]} for port in (host.PORT, host.PRIVATE_PORT))
+                or host.get_json("/api/health") != host.HEALTH):
+            return None
+        host.verify_runtime_locks(installation.database, running)
+        if not host.context_matches({"dataset": dataset}):
+            return None
+        return running
+
+    running = host.wait_for(ready, "Registered Lean processes and presentation health did not settle")
+    for path, digest in candidate.hashes.items():
+        if not path.startswith("ui/dist/") or path.endswith("/private.html"):
+            continue
+        route = "/" if path.endswith("/index.html") else "/" + path.removeprefix("ui/dist/")
+        status, body = host.get(route)
+        require(status == 200 and hashlib.sha256(body).hexdigest() == digest, f"Served asset differs: {route}")
+    private = host.verify_private(records, candidate.hashes, candidate.private_browser_surface)
+    require(host.registrations_match_live(installation, records, release) == running,
+            "Lean processes changed during presentation verification")
+    return running, private, None
+
+
+def presentation_cutover(installation, receipt, installed, candidate, old_specs, expected, context, source):
+    receipt_bytes, running, publication, database_file = context
+    record = json.loads(publication[1])["candidate"]
+    proof = record["qualification"]
+    require(candidate.schema == installed.schema and proof["scope"] == PRESENTATION_SCOPE
+            and candidate.private_browser_surface == installed.private_browser_surface,
+            "Presentation activation requires a qualified unchanged-schema release")
+    digest = native_source_digest(source, installed.commit, candidate.commit)
+    require(proof["native_source_sha256"] == digest, "Qualified native source differs")
+    require(published_planning() == publication and read_installed_receipt(installation) == receipt_bytes,
+            "Installation or selection changed before presentation activation")
+    host.verify_database_file(installation, database_file)
+    host.verify_runtime_locks(installation.database, running)
+    entry = {"phase": "presentation_switch", "predecessor": installed.commit, "candidate": candidate.commit,
+             "schema": candidate.schema, "dataset": expected["dataset"], "database_file": list(database_file),
+             "native_source_sha256": digest, "planning_revision": publication[0],
+             "manifest_sha256": hashlib.sha256(publication[1]).hexdigest(),
+             "manifest": json.loads(publication[1]),
+             "old_receipt": base64.b64encode(receipt_bytes).decode("ascii"),
+             "old_specs": {label: base64.b64encode(raw).decode("ascii") for label, raw in old_specs.items()}}
+    host.write_json(installation.journal, entry)
+    resume_presentation(installation, entry, source)
+
+
+def resume_presentation(installation, entry, source):
+    """Recover a verified presentation switch using only local release evidence."""
+    require(entry["phase"] in ("presentation_switch", "presentation_candidate_may_accept", "presentation_restoring"),
+            "No interrupted presentation switch")
+    manifest = entry["manifest"]
+    installed = Release.installed(manifest)
+    record = manifest["candidate"]
+    candidate = Release.candidate(record)
+    receipt_bytes = base64.b64decode(entry["old_receipt"], validate=True)
+    receipt = json.loads(receipt_bytes)
+    require(installed.commit == entry["predecessor"] and candidate.commit == entry["candidate"]
+            and installed.schema == candidate.schema == entry["schema"]
+            and installed.private_browser_surface == candidate.private_browser_surface
+            and receipt["service"] == host.SERVER and receipt["database"] == str(installation.database),
+            "Presentation journal differs from the selected installation")
+    old_path, new_path = installation.release(installed.commit), installation.release(candidate.commit)
+    verify_installed_identity(manifest["installed"], receipt)
+    installed.verify_receipt(receipt)
+    installed.verify(installation)
+
+    def local_candidate_valid():
+        try:
+            verify_candidate(manifest, receipt, new_path, candidate.commit, candidate.tree)
+            candidate.verify(installation)
+            require(stage_identity(record) == read_stage_seal(installation, candidate.commit, candidate.tree),
+                    "Published presentation candidate differs from its first-build seal")
+            proof = record["qualification"]
+            verify_qualification(record, new_path)
+            require(proof["scope"] == PRESENTATION_SCOPE
+                    and proof["native_source_sha256"] == entry["native_source_sha256"],
+                    "Qualified presentation native source differs")
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+            print(f"Retaining known native predecessor: {error}", file=sys.stderr)
+            return False
+        return True
+    current_bytes = read_installed_receipt(installation)
+    if current_bytes != receipt_bytes:
+        current = json.loads(current_bytes)
+        if entry["phase"] == "presentation_restoring" and current["commit"] == installed.commit:
+            installed.verify_receipt(current)
+            require(current["service"] == receipt["service"] and current["database"] == receipt["database"],
+                    "Current receipt differs from the interrupted predecessor restoration")
+        else:
+            candidate.verify_receipt(current)
+            require(entry["phase"] in ("presentation_candidate_may_accept", "presentation_restoring")
+                    and current["presentation_activation"] == {
+                        "predecessor": installed.commit, "native_source_sha256": entry["native_source_sha256"],
+                        "dataset": entry["dataset"]}, "Current receipt differs from the interrupted presentation")
+    old_specs = {label: base64.b64decode(raw, validate=True) for label, raw in entry["old_specs"].items()}
+    require(old_specs.keys() == host.EXECUTABLES.keys(), "Presentation journal registration inventory differs")
+    new_specs = host.replacement_registrations(old_specs, new_path)
+    actual = {label: regular_file(installation.agents, f"{label}.plist").read_bytes() for label in old_specs}
+    require(all(actual[label] in (old_specs[label], new_specs[label]) for label in actual),
+            "Registered presentation differs from the retained or selected release")
+    host.verify_registered_profile(old_specs, receipt)
+    database_file = tuple(entry["database_file"])
+    host.verify_database_file(installation, database_file)
+
+    def verify_journal():
+        require(read_installed_receipt(installation) == current_bytes
+                and json.loads(regular_file(installation.state, installation.journal.name).read_bytes()) == entry,
+                "Installation changed during presentation switch")
+
+    def selection_still_current():
+        try:
+            publication = published_planning()
+            require(publication[0] == entry["planning_revision"]
+                    and hashlib.sha256(publication[1]).hexdigest() == entry["manifest_sha256"]
+                    and json.loads(publication[1]) == manifest,
+                    "Published presentation selection changed during activation")
+            verify_published_candidate(candidate)
+            require(native_source_digest(source, installed.commit, candidate.commit) == entry["native_source_sha256"],
+                    "Qualified presentation native source differs")
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+            print(f"Presentation selection no longer verifies: {error}. Retaining predecessor.", file=sys.stderr)
+            return False
+        return True
+
+    # Only the first authorized activation needs fresh publication. Once the
+    # candidate may have served requests, recovery is of that same local release.
+    may_accept = entry["phase"] == "presentation_candidate_may_accept"
+    advance = (entry["phase"] != "presentation_restoring" and local_candidate_valid()
+               and (may_accept or selection_still_current()))
+    observed = None
+    if actual == old_specs:
+        require(host.registrations(installation, old_path) == old_specs,
+                "Predecessor registrations differ during presentation switch")
+        running = host.registrations_match_live(installation, old_specs, old_path)
+        host.verify_runtime_locks(installation.database, running)
+        if not advance and running.keys() == host.EXECUTABLES.keys():
+            try:
+                observed = presentation_readiness(installation, old_path, old_specs, installed, entry["dataset"])
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+                host.stop(installation, old_specs, old_path)
+        else:
+            host.stop(installation, old_specs, old_path)
+    elif actual == new_specs:
+        require(host.registrations(installation, new_path) == new_specs,
+                "Candidate registrations differ during presentation switch")
+        running = host.registrations_match_live(installation, new_specs, new_path)
+        host.verify_runtime_locks(installation.database, running)
+        if advance and may_accept and running.keys() == host.EXECUTABLES.keys():
+            try:
+                observed = presentation_readiness(installation, new_path, new_specs, candidate, entry["dataset"])
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+                host.stop(installation, new_specs, new_path)
+        else:
+            require(may_accept or entry["phase"] == "presentation_restoring" or not running,
+                    "Candidate ran before authorized presentation activation")
+            host.stop(installation, new_specs, new_path)
+    else:
+        require(entry["phase"] != "presentation_switch",
+                "Partial presentation registrations precede the activation marker")
+        host.stop_mixed(installation, {
+            label: (actual[label], old_path if actual[label] == old_specs[label] else new_path)
+            for label in actual
+        })
+
+    if observed is None:
+        host.verify_runtime_locks(installation.database, {})
+        host.verify_database_file(installation, database_file)
+        verify_journal()
+        # A loss of publication after the old processes stopped must never
+        # prevent restarting the still-authoritative predecessor.
+        if advance and not may_accept:
+            advance = selection_still_current() and local_candidate_valid()
+        selected, path, specs = ((candidate, new_path, new_specs) if advance else (installed, old_path, old_specs))
+        selected.verify(installation)
+        host.verify_database_file(installation, database_file)
+        phase = "presentation_candidate_may_accept" if advance else "presentation_restoring"
+        if entry["phase"] != phase:
+            entry = {**entry, "phase": phase}
+            host.write_json(installation.journal, entry)
+        # On reboot launchd can activate a persisted plist even before bootstrap;
+        # the marker must precede the first persistent candidate registration.
+        use_registrations(installation, specs)
+        verify_boot_registrations(installation, specs)
+        host.boot(installation)
+        observed = presentation_readiness(installation, path, specs, selected, entry["dataset"])
+    else:
+        selected, path, specs = ((candidate, new_path, new_specs) if advance else (installed, old_path, old_specs))
+        if not advance and entry["phase"] != "presentation_restoring":
+            verify_journal()
+            entry = {**entry, "phase": "presentation_restoring"}
+            host.write_json(installation.journal, entry)
+
+    verify_journal()
+    require(host.registrations(installation, path) == specs
+            and host.registrations_match_live(installation, specs, path) == observed[0],
+            "Installation changed during presentation verification")
+    host.verify_runtime_locks(installation.database, observed[0])
+    host.verify_database_file(installation, database_file)
+    if not advance:
+        # Preserve prior database evidence and update only the recovered service metadata.
+        updated = live_receipt(receipt, installed, observed)
+        if "study_readback" in receipt:
+            updated["study_readback"] = receipt["study_readback"]
+        else:
+            updated.pop("study_readback", None)
+        host.write_json(installation.receipt, updated)
+        host.write_json(installation.journal, {**entry, "phase": "restored"})
+        print(f"Retained Tempo Lean {installed.commit}; presentation selection must be requalified")
+        return
+
+    updated = live_receipt(receipt, candidate, observed)
+    # Old database evidence describes the previous backup, never a new preservation run.
+    backup = updated.get("previous_database_backup")
+    if backup is not None and "database_backup_predecessor" not in updated:
+        updated["database_backup_predecessor"] = receipt.get("previous_commit")
+    for key in ("preservation", "study_readback", "cutover_recovery"):
+        updated.pop(key, None)
+    updated.update(previous_commit=installed.commit,
+                   presentation_activation={"predecessor": installed.commit,
+                                            "native_source_sha256": entry["native_source_sha256"],
+                                            "dataset": entry["dataset"]})
+    host.write_json(installation.receipt, updated)
+    host.write_json(installation.journal, {**entry, "phase": "verified"})
+    print(f"Installed Tempo Lean presentation {candidate.commit} on unchanged schema {candidate.schema}")
 
 
 def cutover(installation, receipt, installed, candidate, old_specs, expected, context):
@@ -540,7 +834,8 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
         observed = host.readiness(installation, new_path, new_specs, candidate.hashes,
                                   activated_identity, private_browser_surface=candidate.private_browser_surface)
         updated = live_receipt(receipt, candidate, observed)
-        updated.pop("cutover_recovery", None)
+        for key in ("cutover_recovery", "presentation_activation", "database_backup_predecessor"):
+            updated.pop(key, None)
         updated.update(previous_commit=installed.commit, previous_database_backup=str(backup), preservation=preserved)
         host.verify_database_file(installation, database_file)
         host.write_json(installation.receipt, updated)
@@ -732,6 +1027,20 @@ def finalize_cutover(installation):
     journal_bytes = journal.read_bytes()
     entry = json.loads(journal_bytes)
     phase = entry["phase"]
+    if phase in ("presentation_switch", "presentation_candidate_may_accept", "presentation_restoring"):
+        resume_presentation(installation, entry, Path.cwd() / "tempo")
+        return
+    if phase == "verified" and "native_source_sha256" in entry:
+        candidate = Release.candidate(entry["manifest"]["candidate"])
+        receipt = json.loads(read_installed_receipt(installation))
+        candidate.verify_receipt(receipt)
+        candidate.verify(installation)
+        path = installation.release(candidate.commit)
+        records = host.registrations(installation, path)
+        host.verify_database_file(installation, tuple(entry["database_file"]))
+        presentation_readiness(installation, path, records, candidate, entry["dataset"])
+        print(f"Verified running Tempo Lean presentation {candidate.commit}")
+        return
     require(phase in ("candidate_may_accept_writes", "retained_after_possible_acceptance", "verified"),
             "The managed journal does not identify a verifiable candidate activation")
     publication = published_planning(recovery=True)
@@ -833,6 +1142,8 @@ def finalize_cutover(installation):
         if receipt["commit"] != candidate.commit:
             updated = live_receipt(predecessor, candidate, observed)
             updated.update(previous_commit=installed.commit, previous_database_backup=str(backup))
+            for key in ("presentation_activation", "database_backup_predecessor"):
+                updated.pop(key, None)
             # Older journals prove that the comparison passed by recording the activation phase.
             # Rehearsal row counts describe a different snapshot, and live workers can advance rows.
             updated.pop("preservation", None)
@@ -856,6 +1167,9 @@ def start(installation):
             "Use make start-dev for a checkout, database or port override")
     if installation.journal.exists():
         pending = json.loads(regular_file(installation.state, installation.journal.name).read_bytes())
+        if pending["phase"] in ("presentation_switch", "presentation_candidate_may_accept", "presentation_restoring"):
+            resume_presentation(installation, pending, Path.cwd() / "tempo")
+            return
         if pending["phase"] in ("stopping", "backup_verified", "predecessor_may_accept_writes"):
             recover_pre_activation(installation, pending)
             return
@@ -873,6 +1187,15 @@ def start(installation):
     running = host.registrations_match_live(installation, old_specs, old_path)
     host.verify_runtime_locks(database, running)
     host.verify_registered_profile(old_specs, receipt)
+    record = json.loads(publication[1])["candidate"]
+    if candidate is not None and record["qualification"]["scope"] == PRESENTATION_SCOPE:
+        require(host.get_json("/api/health") == host.HEALTH, "Predecessor must be ready for presentation activation")
+        context = host.get_json("/api/context")
+        require(isinstance(context, dict) and isinstance(context.get("dataset"), str) and context["dataset"],
+                "Predecessor context did not identify its dataset")
+        presentation_cutover(installation, receipt, installed, candidate, old_specs, context,
+                             (receipt_bytes, running, publication, database_file), Path.cwd() / "tempo")
+        return
     expected = host.identity(database)
     require(expected["schema"] == installed.schema, "The retained database schema differs from its registered release")
     if candidate is not None:
@@ -942,11 +1265,12 @@ def main():
     rehearsal.add_argument("commit")
     rehearsal.add_argument("tree")
     rehearsal.add_argument("schema", type=int)
-    qualification = commands.add_parser("qualify")
-    qualification.add_argument("source", type=Path)
-    qualification.add_argument("commit")
-    qualification.add_argument("tree")
-    qualification.add_argument("schema", type=int)
+    for operation in ("qualify", "qualify-presentation"):
+        qualification = commands.add_parser(operation)
+        qualification.add_argument("source", type=Path)
+        qualification.add_argument("commit")
+        qualification.add_argument("tree")
+        qualification.add_argument("schema", type=int)
     options = parser.parse_args()
     workspace = Path.cwd().resolve()
     installation = host.Installation(Path.home() / "Library/Application Support/Tempo Lean",
@@ -968,6 +1292,9 @@ def main():
                 print(json.dumps(qualify_staged(installation, options.source, options.commit, options.tree,
                                                 options.schema),
                                  indent=2))
+            elif options.operation == "qualify-presentation":
+                print(json.dumps(qualify_presentation(installation, options.source, options.commit, options.tree,
+                                                      options.schema), indent=2))
             else:
                 stage(installation, options.source, options.commit, options.tree, workspace)
 
