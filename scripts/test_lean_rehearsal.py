@@ -80,12 +80,13 @@ class ReviewSchedulePreservationTest(unittest.TestCase):
                         ('capture-stale','tactic',NULL,NULL,0,25,1,1,'captured',NULL),
                         ('capture-wrong-source','tactic',NULL,NULL,0,26,1,1,'games',NULL),
                         ('capture-issued','tactic',NULL,NULL,0,27,1,1,'captured',NULL),
-                        ('capture-repair','tactic',NULL,NULL,0,28,1,0,'captured',NULL);
+                        ('capture-repair','tactic',NULL,NULL,0,28,1,0,'captured',NULL),
+                        ('capture-dual','tactic',NULL,NULL,0,29,1,1,'captured',NULL);
                     CREATE TABLE capture_recall(card_id,after_completion);
                     INSERT INTO capture_recall VALUES ('capture-null',NULL),('capture-wait',1000),
                         ('capture-held',10),('capture-inactive',20),('capture-no-pending',30),
                         ('capture-stale',40),('capture-wrong-source',50),('capture-issued',1000),
-                        ('capture-repair',60);
+                        ('capture-repair',60),('capture-dual',1000);
                     CREATE TABLE study_recent_completion(card,completed);
                     INSERT INTO study_recent_completion VALUES ('other-a',60),('other-b',70),
                         ('other-c',80),('capture-repair',90);
@@ -104,9 +105,10 @@ class ReviewSchedulePreservationTest(unittest.TestCase):
                     INSERT INTO queue_pending VALUES ('a','opening',1,0,10,NULL,NULL,0),
                         ('capture-null','tactic',20,0,10,NULL,NULL,0),('capture-wait','tactic',21,0,11,NULL,NULL,0),
                         ('capture-held','tactic',22,0,12,NULL,NULL,0),('capture-inactive','tactic',23,0,13,NULL,NULL,0),
-                        ('capture-stale','tactic',24,0,14,NULL,NULL,0),('capture-wrong-source','tactic',26,0,15,NULL,NULL,0);
+                        ('capture-stale','tactic',24,0,14,NULL,NULL,0),('capture-wrong-source','tactic',26,0,15,NULL,NULL,0),
+                        ('capture-dual','tactic',29,0,16,NULL,NULL,0);
                     CREATE TABLE queue_issued(card_id,availability,schedule);
-                    INSERT INTO queue_issued VALUES ('c',3,12),('capture-issued',27,0);
+                    INSERT INTO queue_issued VALUES ('c',3,12),('capture-issued',27,0),('capture-dual',29,0);
                     CREATE TABLE study_order_state(singleton,revision,basis,captured_revision,head,required_stage,forecast_stage);
                     INSERT INTO study_order_state VALUES (1,50,50,51,4,2,3);
                 """)
@@ -120,7 +122,7 @@ class ReviewSchedulePreservationTest(unittest.TestCase):
                     INSERT INTO review_schedule_rebase VALUES ('today',32);
                     CREATE TABLE capture_recall_candidates(card_id TEXT PRIMARY KEY,started_at_completion INTEGER);
                     INSERT INTO capture_recall_candidates VALUES ('capture-null',NULL),('capture-wait',1000),
-                        ('capture-repair',60);
+                        ('capture-repair',60),('capture-dual',1000);
                     INSERT INTO queue_pending VALUES ('capture-repair','tactic',28,0,0,NULL,NULL,0);
                     UPDATE prepared_queue SET reserved=1 WHERE card_id='capture-repair';
                     UPDATE learning SET due_at=172900 WHERE card_id='a';
@@ -225,7 +227,7 @@ class ReviewSchedulePreservationTest(unittest.TestCase):
                     INSERT INTO review_schedule_rebase VALUES ('today',30);
                     CREATE TABLE capture_recall_candidates(card_id TEXT PRIMARY KEY,started_at_completion INTEGER);
                     INSERT INTO capture_recall_candidates VALUES ('capture-null',NULL),('capture-wait',1000),
-                        ('capture-repair',60);
+                        ('capture-repair',60),('capture-dual',1000);
                     INSERT INTO queue_pending VALUES ('capture-repair','tactic',28,0,0,NULL,NULL,0);
                     UPDATE prepared_queue SET reserved=1 WHERE card_id='capture-repair';
                     UPDATE daily_clock SET coverage=9;
@@ -241,11 +243,14 @@ class ReviewSchedulePreservationTest(unittest.TestCase):
             # precondition. Each mutation leaves the staged candidate projection
             # exact under the membership join alone, which must not authorize it.
             malformed_predecessors = (
-                "UPDATE capture_recall SET after_completion=1000 WHERE card_id='capture-stale'",
-                "UPDATE prepared_queue SET reserved=0 WHERE card_id='capture-wait'",
-                "UPDATE queue_issued SET availability=26 WHERE card_id='capture-issued'",
+                ("UPDATE capture_recall SET after_completion=1000 WHERE card_id='capture-stale'", None),
+                ("UPDATE prepared_queue SET reserved=0 WHERE card_id='capture-wait'", None),
+                ("UPDATE queue_issued SET availability=26 WHERE card_id='capture-issued'", None),
+                ("UPDATE queue_pending SET availability=28 WHERE card_id='capture-dual'",
+                 "DELETE FROM capture_recall_candidates WHERE card_id='capture-dual'"),
+                ("UPDATE queue_issued SET availability=28 WHERE card_id='capture-dual'", None),
             )
-            for index, mutation in enumerate(malformed_predecessors):
+            for index, (mutation, staged_adjustment) in enumerate(malformed_predecessors):
                 with self.subTest(precondition=mutation):
                     invalid_before = Path(directory) / f"invalid-predecessor-{index}.sqlite3"
                     invalid_after = Path(directory) / f"invalid-staged-{index}.sqlite3"
@@ -254,6 +259,9 @@ class ReviewSchedulePreservationTest(unittest.TestCase):
                     for path in (invalid_before, invalid_after):
                         with closing(sqlite3.connect(path)) as db, db:
                             db.executescript(mutation)
+                    if staged_adjustment:
+                        with closing(sqlite3.connect(invalid_after)) as db, db:
+                            db.execute(staged_adjustment)
                     with self.assertRaisesRegex(ValueError, "Retained waiting capture confirmation lacks its reservation"):
                         host.compare_database(invalid_before, invalid_after, 108)
 

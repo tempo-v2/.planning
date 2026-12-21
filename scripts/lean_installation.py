@@ -1851,11 +1851,11 @@ def verify_capture_recall_candidates(db):
     require(db.execute("""
         SELECT 1 FROM temp.expected_waiting_capture w
         WHERE NOT EXISTS(SELECT 1 FROM temp.expected_restored_capture_pending e WHERE e.card_id=w.card_id)
-          AND (w.reserved=0 OR NOT (
+          AND (w.reserved=0 OR
               EXISTS(SELECT 1 FROM predecessor.queue_pending q
-                     WHERE q.card_id=w.card_id AND q.availability=w.availability_version)
+                     WHERE q.card_id=w.card_id AND q.availability IS NOT w.availability_version)
               OR EXISTS(SELECT 1 FROM predecessor.queue_issued q
-                        WHERE q.card_id=w.card_id AND q.availability=w.availability_version)))
+                        WHERE q.card_id=w.card_id AND q.availability IS NOT w.availability_version))
         LIMIT 1
     """).fetchone() is None, "Retained waiting capture confirmation lacks its reservation")
     # The indexed candidate relation uses the proven pending state after the
