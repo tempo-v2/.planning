@@ -60,7 +60,21 @@ The stopped schema 107 to 108 migration uses that same date calculation at
 qualification independently calculates each expected FSRS date from the
 predecessor, verifies the exact changed schedule versions, removed current
 due rows and counts, current due-head and order fence, and preservation of
-all other predecessor columns and rows. Repeated migration must have no new
+all other predecessor columns and rows. It also derives the complete new
+indexed capture confirmation candidate projection from the predecessor:
+the Learning confirmation identity and saved completion ordering fact,
+matched to active unheld Captured Queue work with the same pending
+availability identity. Waiting candidates remain in this index. Their
+readiness is Learning's authoritative result, independent of the candidate
+membership check. The staged data must contain exactly the derived rows.
+Qualification independently derives missing pending reservations for active
+unheld waiting confirmations with no prior pending or issued row. It verifies
+their exact current availability identity, backfill ordering values, reserved
+flag and any order fence, then checks the new candidate projection against
+the repaired pending set. For each such active, unheld waiting confirmation,
+each existing pending and issued reservation must independently match the
+current availability identity. A conflicting reservation or unreserved flag
+on its existing work blocks migration. Repeated migration must have no new
 effects. Qualification excludes neither Learning nor Queue wholesale from
 retained-row comparison. The schema-108 preservation comparator qualifies the
 selected direct upgrade from the installed schema 107; an older predecessor
