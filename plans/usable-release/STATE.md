@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `b78a9a643a209befde4c0c52a962a774da18cf2c` on schema 108 with Core 0.2.14. Independent review covered tree `4c29f4ef23b0a3e1e7c65445d977898027f648eb`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/351) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/542).
+
+Gameplay and replay boards now show the actual opponent's last move from origin to destination. Retained Opening Study views project the previously played move from issued content; neutral Browse has no learner-side opponent classification. Full UI 409/409, 26 opening adapter tests, required local boundary suite, controlled negative probes, production build and previous installed browser pending command recovery passed.
+
+Managed cutover verified 35 sealed artifacts and preserved 3,452,484 predecessor rows across 211 tables. The stopped backup is `tempo.sqlite3`. Running artifact, specifically served UI asset hashes, ready health, retained dataset and single listener PID 18573 were verified. Read-only Current retained opening run 3426 revision 4 in prompt phase and returned its played opponent move `b8c6`.
+
+## Previous release (62c3f720)
+
 Tempo runs as `62c3f72090bce1efb1331795787f4eed5276e4cd` on schema 108 with Core 0.2.14 (`ed7ab39fdecf2f0568b4787b847659c34bb1f360`). Independent review covered tree `5d084f7b26bd2a4177cbbcb835b9dfbf616e9412`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/350) · [Core PR](https://github.com/tempo-v2/tempo-core-components/pull/18) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/540).
 
 The unchanged-native presentation release combines the outlined arrowhead repair and right-click gesture cancellation. Core browser regressions exercised actual painted arrows and board interaction, and the mounted Tempo checks qualified the integrated package.
