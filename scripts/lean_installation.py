@@ -1820,6 +1820,26 @@ def stage_capture_recall_upgrade(db):
     return delta
 
 
+def verify_capture_recall_candidates(db):
+    """Independently reconstruct the indexed Queue candidate projection."""
+    require(db.execute(
+        "SELECT 1 FROM main.sqlite_schema WHERE type='table' AND name='capture_recall_candidates'"
+    ).fetchone() is not None, "Queue projection capture_recall_candidates is missing")
+    # A retained marker supplies the Learning order fact, while only an
+    # active, unheld capture with the matching pending availability identity
+    # belongs in the candidate index. Waiting confirmations also retain a
+    # candidate row: Learning readiness is checked separately at issuance.
+    expected = """SELECT r.card_id,r.after_completion
+        FROM predecessor.capture_recall r
+        JOIN predecessor.queue_pending q ON q.card_id=r.card_id
+        JOIN predecessor.prepared_queue p ON p.card_id=q.card_id
+        WHERE p.active=1 AND p.tactic_source='captured'
+          AND p.tactic_hold_until IS NULL AND q.availability=p.availability_version"""
+    equal_rows(db, expected,
+               "SELECT card_id,started_at_completion FROM main.capture_recall_candidates",
+               "capture_recall_candidates")
+
+
 # Schema 108 selects FSRS 6.6.2's default decay and fixed initial target.
 # Compute independently of the candidate binary, including f32 intermediates
 # and the scheduler's positive rounded-day floor.
@@ -2038,6 +2058,7 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
         review_schedule_upgrade = predecessor["schema"] == REVIEW_RETENTION_SCHEMA - 1 and schema == REVIEW_RETENTION_SCHEMA
         if review_schedule_upgrade:
             review_date_count, review_fence_delta = stage_review_schedule_upgrade(db)
+            verify_capture_recall_candidates(db)
         count = 0
         canonical_route_upgrade = predecessor["schema"] < CANONICAL_OPENING_ROUTE_SCHEMA <= schema
         unavailable_repertoires = "SELECT NULL AS repertoire_id WHERE 0"

@@ -73,6 +73,17 @@ availability still govern issuance, and restored availability restores any
 outstanding recall reservation. The active exercise resumes first and receipt
 replay adds no work.
 
+Schema 108 maintains an addressed indexed candidate projection for the
+explicit Captured selector. Candidate membership consists of an outstanding
+Learning confirmation matched to an active, unheld captured card and the
+current Queue pending availability identity. Its saved completion ordering
+fact comes from Learning. Candidate rows remain while the confirmation waits;
+Learning owns the published readiness decision. Store maintains the affected
+candidate row atomically with marker, prepared availability and pending
+reservation changes. The stopped migration derives the complete projection
+from predecessor facts and managed qualification independently verifies it.
+Withdrawn or held confirmations cannot cause unbounded selection work.
+
 ### Game puzzle played-date window
 
 The played-date window includes the current local Study day and the previous
