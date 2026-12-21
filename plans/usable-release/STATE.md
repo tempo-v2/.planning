@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `edb75dcddce13152e1845ef7891ca48ee21f88e3` on schema 108 with Core 0.2.15 (`ce6c28352b9d0c59e3b7f7673349171624f0677c`). Independent review covered tree `78554d5575c8a3c18c9bc47b9ae374d6b8067ced`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/352) · [Core PR](https://github.com/tempo-v2/tempo-core-components/pull/19) · [Planning selection](https://github.com/tempo-v2/.planning/pull/544).
+
+Core exports the seven board arrow colors and Tempo assigns their semantic roles. Lichess rated uses teal, Masters uses slate, and hovered arrows and their legend use blue. All 409 UI tests passed. Mounted analysis and simultaneous threat/opponent/correction/source arrows verified widths, flip, swatches and unchanged request counts. The controlled stale-legend probe failed and the restored test passed. Chromium visual inspection used the shared Tempo board in both appearances and orientations. The full Core packed-browser run reached an unrelated Safari tooltip failure also reproduced on unchanged Core 0.2.14. Board regressions ran before that failure.
+
+Managed unchanged-native presentation activation verified 35 sealed artifacts, a ready health endpoint, matching served UI SHA-256 and retained dataset context with single listener PID 29412. Native source proof `3ce824cd2183fb295286e055bb7598ba1e46b83e230a42778f94f152cda98092`. The existing database registration and schema were preserved through presentation activation.
+
+## Previous release (b78a9a64)
+
 Tempo runs as `b78a9a643a209befde4c0c52a962a774da18cf2c` on schema 108 with Core 0.2.14. Independent review covered tree `4c29f4ef23b0a3e1e7c65445d977898027f648eb`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/351) · [Planning release selection](https://github.com/tempo-v2/.planning/pull/542).
 
 Gameplay and replay boards now show the actual opponent's last move from origin to destination. Retained Opening Study views project the previously played move from issued content; neutral Browse has no learner-side opponent classification. Full UI 409/409, 26 opening adapter tests, required local boundary suite, controlled negative probes, production build and previous installed browser pending command recovery passed.
