@@ -67,7 +67,9 @@ matched to active unheld Captured Queue work with the same pending
 availability identity. Waiting candidates remain in this index. Their
 readiness is Learning's authoritative result, independent of the candidate
 membership check. The staged data must contain exactly the derived rows.
-Repeated migration must have no new
+Qualification independently rejects a predecessor active unheld waiting
+confirmation without its current pending or issued reservation or with its
+reserved flag cleared. Repeated migration must have no new
 effects. Qualification excludes neither Learning nor Queue wholesale from
 retained-row comparison. The schema-108 preservation comparator qualifies the
 selected direct upgrade from the installed schema 107; an older predecessor

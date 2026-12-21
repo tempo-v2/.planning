@@ -82,7 +82,12 @@ Learning owns the published readiness decision. Store maintains the affected
 candidate row atomically with marker, prepared availability and pending
 reservation changes. The stopped migration derives the complete projection
 from predecessor facts and managed qualification independently verifies it.
-Withdrawn or held confirmations cannot cause unbounded selection work.
+Migration rejects an active unheld waiting confirmation that lacks its
+current pending or issued reservation or is marked unreserved. Such work
+cannot safely use the ordinary backlog's indexed unreserved path. The
+existing confirmation and its reservation must survive holding and later
+restored availability. Withdrawn or held confirmations cannot cause
+unbounded selection work.
 
 ### Game puzzle played-date window
 

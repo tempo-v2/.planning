@@ -78,11 +78,15 @@ class ReviewSchedulePreservationTest(unittest.TestCase):
                         ('capture-inactive','tactic',NULL,NULL,0,23,0,1,'captured',NULL),
                         ('capture-no-pending','tactic',NULL,NULL,0,24,1,0,'captured',NULL),
                         ('capture-stale','tactic',NULL,NULL,0,25,1,1,'captured',NULL),
-                        ('capture-wrong-source','tactic',NULL,NULL,0,26,1,1,'games',NULL);
+                        ('capture-wrong-source','tactic',NULL,NULL,0,26,1,1,'games',NULL),
+                        ('capture-issued','tactic',NULL,NULL,0,27,1,1,'captured',NULL);
                     CREATE TABLE capture_recall(card_id,after_completion);
                     INSERT INTO capture_recall VALUES ('capture-null',NULL),('capture-wait',1000),
                         ('capture-held',10),('capture-inactive',20),('capture-no-pending',30),
-                        ('capture-stale',40),('capture-wrong-source',50);
+                        ('capture-stale',40),('capture-wrong-source',50),('capture-issued',1000);
+                    CREATE TABLE study_recent_completion(card,completed);
+                    INSERT INTO study_recent_completion VALUES ('other-a',60),('other-b',70),
+                        ('other-c',80),('other-d',90);
                     CREATE TABLE daily_clock(singleton,current_day,sequence,coverage,due_generation);
                     INSERT INTO daily_clock VALUES (1,'today',30,8,9);
                     CREATE TABLE daily_day(day,due_head,due_coverage,high_water,opening_new_head,tactic_new_head);
@@ -96,7 +100,8 @@ class ReviewSchedulePreservationTest(unittest.TestCase):
                     CREATE TABLE queue_pending(card_id,availability);
                     INSERT INTO queue_pending VALUES ('a',1),('capture-null',20),('capture-wait',21),
                         ('capture-held',22),('capture-inactive',23),('capture-stale',24),('capture-wrong-source',26);
-                    CREATE TABLE queue_issued(card_id,availability,schedule); INSERT INTO queue_issued VALUES ('c',3,12);
+                    CREATE TABLE queue_issued(card_id,availability,schedule);
+                    INSERT INTO queue_issued VALUES ('c',3,12),('capture-issued',27,0);
                     CREATE TABLE study_order_state(singleton,revision,basis,captured_revision,head,required_stage,forecast_stage);
                     INSERT INTO study_order_state VALUES (1,50,50,51,4,2,3);
                 """)
@@ -163,6 +168,7 @@ class ReviewSchedulePreservationTest(unittest.TestCase):
                 "INSERT INTO capture_recall_candidates VALUES ('capture-no-pending',30)",
                 "INSERT INTO capture_recall_candidates VALUES ('capture-stale',40)",
                 "INSERT INTO capture_recall_candidates VALUES ('capture-wrong-source',50)",
+                "INSERT INTO capture_recall_candidates VALUES ('capture-issued',1000)",
                 "INSERT INTO capture_recall_candidates VALUES ('unknown',NULL)",
             )
             for index, mutation in enumerate(mutations):
@@ -179,6 +185,28 @@ class ReviewSchedulePreservationTest(unittest.TestCase):
                 db.execute("DROP TABLE capture_recall_candidates")
             with self.assertRaisesRegex(ValueError, "capture_recall_candidates is missing"):
                 host.compare_database(before, absent, 108)
+            # A consistent pair of snapshots can still violate the migration
+            # precondition. Each mutation leaves the staged candidate projection
+            # exact under the membership join alone, which must not authorize it.
+            malformed_predecessors = (
+                "UPDATE capture_recall SET after_completion=1000 WHERE card_id='capture-no-pending'",
+                "UPDATE capture_recall SET after_completion=1000 WHERE card_id='capture-stale'",
+                "UPDATE prepared_queue SET reserved=0 WHERE card_id='capture-wait'",
+                "UPDATE queue_issued SET availability=26 WHERE card_id='capture-issued'",
+                "UPDATE capture_recall SET after_completion=60 WHERE card_id='capture-no-pending';"
+                "UPDATE study_recent_completion SET card='capture-no-pending' WHERE card='other-d';",
+            )
+            for index, mutation in enumerate(malformed_predecessors):
+                with self.subTest(precondition=mutation):
+                    invalid_before = Path(directory) / f"invalid-predecessor-{index}.sqlite3"
+                    invalid_after = Path(directory) / f"invalid-staged-{index}.sqlite3"
+                    host.sqlite_backup(before, invalid_before)
+                    host.sqlite_backup(after, invalid_after)
+                    for path in (invalid_before, invalid_after):
+                        with closing(sqlite3.connect(path)) as db, db:
+                            db.executescript(mutation)
+                    with self.assertRaisesRegex(ValueError, "Retained waiting capture confirmation lacks its reservation"):
+                        host.compare_database(invalid_before, invalid_after, 108)
 
 
 class RehearsalShutdownTest(unittest.TestCase):

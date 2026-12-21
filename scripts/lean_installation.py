@@ -1825,6 +1825,24 @@ def verify_capture_recall_candidates(db):
     require(db.execute(
         "SELECT 1 FROM main.sqlite_schema WHERE type='table' AND name='capture_recall_candidates'"
     ).fetchone() is not None, "Queue projection capture_recall_candidates is missing")
+    # An unreserved waiting confirmation would make the ordinary source
+    # backlog scan over unavailable items. Verify the predecessor invariant
+    # independently of the candidate's new view and version stamp.
+    require(db.execute("""
+        SELECT 1 FROM predecessor.capture_recall r
+        JOIN predecessor.prepared_queue p ON p.card_id=r.card_id
+        WHERE r.after_completion IS NOT NULL
+          AND (SELECT count(*) FROM predecessor.study_recent_completion c
+               WHERE c.card<>r.card_id AND c.completed>r.after_completion)<3
+          AND p.active=1 AND p.tactic_source='captured'
+          AND p.tactic_hold_until IS NULL
+          AND (p.reserved=0 OR NOT (
+              EXISTS(SELECT 1 FROM predecessor.queue_pending q
+                     WHERE q.card_id=p.card_id AND q.availability=p.availability_version)
+              OR EXISTS(SELECT 1 FROM predecessor.queue_issued q
+                        WHERE q.card_id=p.card_id AND q.availability=p.availability_version)))
+        LIMIT 1
+    """).fetchone() is None, "Retained waiting capture confirmation lacks its reservation")
     # A retained marker supplies the Learning order fact, while only an
     # active, unheld capture with the matching pending availability identity
     # belongs in the candidate index. Waiting confirmations also retain a
