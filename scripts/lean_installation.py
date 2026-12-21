@@ -1840,6 +1840,7 @@ def stage_review_schedule_upgrade(db):
     db.execute("""CREATE TEMP TABLE expected_review_dates AS
         SELECT card_id,retention_97_due(stability,last_at) AS due_at
         FROM predecessor.learning""")
+    db.execute("CREATE UNIQUE INDEX temp.expected_review_card ON expected_review_dates(card_id)")
     db.execute("""CREATE TEMP TABLE changed_review_dates AS
         SELECT e.card_id,e.due_at,
                (SELECT sequence FROM predecessor.daily_clock) +

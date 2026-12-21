@@ -62,7 +62,9 @@ predecessor, verifies the exact changed schedule versions, removed current
 due rows and counts, current due-head and order fence, and preservation of
 all other predecessor columns and rows. Repeated migration must have no new
 effects. Qualification excludes neither Learning nor Queue wholesale from
-retained-row comparison.
+retained-row comparison. The schema-108 preservation comparator qualifies the
+selected direct upgrade from the installed schema 107; an older predecessor
+requires separately qualified migration steps.
 
 
 The runtime has one write connection and eight ordinary waiting proposals. Two places are reserved for Next, Answer, opening progression and Study puzzle moves, one for required Study preparation, and five for other interactive and background operations. An admitted ordinary proposal has up to two seconds to enter execution. The writer serves admitted foreground proposals in enqueue order across their reserved and general places. Background work receives a turn after at most four foreground turns. Optional order publication and forecasts share a separate idle-only waiting proposal. A claimed proposal can finish after a disconnect. Parse, network, ranking, and scanning run outside write transactions. Offline writers acquire the same exclusive database lock as the service. Ordinary JSON uses the 16 KiB budget. Deliberate PGN inputs have a separate bounded path. Online applies count all affected rows, including projection changes.
