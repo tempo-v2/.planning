@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `96720ba5221b819375c6d733df833e32d0bc703e` on schema 108 with Core 0.2.15 (`ce6c28352b9d0c59e3b7f7673349171624f0677c`). Fresh independent Astra review covered tree `917081faffc4dc31d278c5a377e39018aeb85dcb`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/353) · [Planning selection](https://github.com/tempo-v2/.planning/pull/546).
+
+Opening Browse supports selecting a saved line and removing a chosen move and its remaining suffix with explicit retained/deleted preview. Exact shared replies and Learning remain preserved; receipt validation and addressed journal recovery withstand preview changes, overlapping retry, page remount, peer-window settlement and unavailable routes. All 590 native pass lines, 409 mounted boundary tests, 422 full UI tests, native trim and receipt replay checks, controlled negatives and restored checks passed. Fresh usability trial completed the intended edit on disposable data and SQLite verified the exact retained prefix and independent lines.
+
+Managed cutover verified 35 sealed artifacts and preserved 3,453,791 rows across 211 predecessor tables, including opening Study run 3475 revision 18 in prompt phase. Read-only live verification matched the new binary and served UI hashes, ready health, retained dataset, single listener PID 52900 for public and private ports, registered worker releases and the selected Browse page's edit revision and authored start fields. Stopped predecessor backup `20261221T234724.007664Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (edb75dcd)
+
 Tempo runs as `edb75dcddce13152e1845ef7891ca48ee21f88e3` on schema 108 with Core 0.2.15 (`ce6c28352b9d0c59e3b7f7673349171624f0677c`). Independent review covered tree `78554d5575c8a3c18c9bc47b9ae374d6b8067ced`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/352) · [Core PR](https://github.com/tempo-v2/tempo-core-components/pull/19) · [Planning selection](https://github.com/tempo-v2/.planning/pull/544).
 
 Core exports the seven board arrow colors and Tempo assigns their semantic roles. Lichess rated uses teal, Masters uses slate, and hovered arrows and their legend use blue. All 409 UI tests passed. Mounted analysis and simultaneous threat/opponent/correction/source arrows verified widths, flip, swatches and unchanged request counts. The controlled stale-legend probe failed and the restored test passed. Chromium visual inspection used the shared Tempo board in both appearances and orientations. The full Core packed-browser run reached an unrelated Safari tooltip failure also reproduced on unchanged Core 0.2.14. Board regressions ran before that failure.
