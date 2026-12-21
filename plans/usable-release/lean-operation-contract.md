@@ -32,6 +32,39 @@ returns a typed conflict and current values without changing the user's draft.
 Retrying an old ambiguous request cannot revert a later revision. Provider
 usernames and the opening move pause retain their installation scope.
 
+### Global review scheduling (schema 108)
+
+Learning owns one dataset-scoped FSRS target retention preference, a whole
+percentage from 70 through 99, initially 97. Settings reads and saves the
+single authoritative value with the observed dataset and revision. Replaying
+the same value in the same dataset is harmless. A different value whose
+revision is stale returns a typed conflict. Every scheduled grade, including
+a first reviewed pack puzzle, uses the same FSRS rating, prior stability,
+difficulty, last assessment time, acceptance time and saved target. Card
+kind, queue provenance and source are not scheduling inputs. Capture
+confirmation and addressed opening miss/Again remain separate obligations.
+
+Changing the target is an explicit administrative write. It reads Learning
+rows in indexed batches of at most 256 and computes new due dates using the
+unchanged stability and last assessment time. The target, revision, changed
+dates and Queue's affected projection and dirty basis commit atomically. The
+HTTP body is limited to 1 KiB, ordinary writer admission to two seconds and
+rescheduling execution to 750 ms before commit. Budget exhaustion rolls back
+all effects. No assessment, memory state, receipt, hold, issued attempt or
+new-card allowance is rewritten. The current-day due basis advances without
+advancing the frozen availability watermark. Due-only changes never advance
+an opening assessment revision. Queue rebuilds the due/order plan separately.
+
+The stopped schema 107 to 108 migration uses that same date calculation at
+97 percent, retaining the Learning memory and all accepted history. Managed
+qualification independently calculates each expected FSRS date from the
+predecessor, verifies the exact changed schedule versions, removed current
+due rows and counts, current due-head and order fence, and preservation of
+all other predecessor columns and rows. Repeated migration must have no new
+effects. Qualification excludes neither Learning nor Queue wholesale from
+retained-row comparison.
+
+
 The runtime has one write connection and eight ordinary waiting proposals. Two places are reserved for Next, Answer, opening progression and Study puzzle moves, one for required Study preparation, and five for other interactive and background operations. An admitted ordinary proposal has up to two seconds to enter execution. The writer serves admitted foreground proposals in enqueue order across their reserved and general places. Background work receives a turn after at most four foreground turns. Optional order publication and forecasts share a separate idle-only waiting proposal. A claimed proposal can finish after a disconnect. Parse, network, ranking, and scanning run outside write transactions. Offline writers acquire the same exclusive database lock as the service. Ordinary JSON uses the 16 KiB budget. Deliberate PGN inputs have a separate bounded path. Online applies count all affected rows, including projection changes.
 
 Display titles, provenance, optional game metadata and equivalent representation do not change acceptance or queue policy. A changed authoritative due time, card availability, saved rank or committed repeat position may change selection. Qualification uses the real HTTP and browser consumers, read-only SQL access checks and row budgets, writer contention, restarted imports, and original pending Answer envelopes from the preceding installed build on disposable data.

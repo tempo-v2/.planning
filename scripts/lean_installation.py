@@ -3,11 +3,13 @@
 from calendar import monthrange
 from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass
+from ctypes import CDLL, c_float
 from io import BytesIO
 import fcntl
 import hashlib
 import http.client
 import json
+import math
 import os
 from pathlib import Path
 import plistlib
@@ -1809,6 +1811,86 @@ def stage_capture_recall_upgrade(db):
     return delta
 
 
+# Schema 108 selects FSRS 6.6.2's default decay and fixed initial target.
+# Compute independently of the candidate binary, including f32 intermediates
+# and the scheduler's positive rounded-day floor.
+def retention_97_due(stability, last_at):
+    f32 = lambda value: c_float(value).value
+    libm = CDLL(None)
+    for name, arity in (("logf", 1), ("expf", 1), ("powf", 2)):
+        function = getattr(libm, name)
+        function.argtypes = [c_float] * arity
+        function.restype = c_float
+    stability = f32(stability)
+    require(math.isfinite(stability) and stability > 0, "Invalid predecessor Learning stability")
+    decay = f32(-0.1542)
+    factor = f32(libm.expf(f32(libm.logf(f32(0.9)) / decay)) - 1)
+    target = f32(97 / 100)
+    interval = f32(f32(stability / factor) * f32(libm.powf(target, f32(1 / decay)) - 1))
+    require(math.isfinite(interval), "Invalid predecessor Learning interval")
+    days = min(2**32 - 1, max(1, math.floor(interval + 0.5)))
+    due = last_at + days * 86400
+    require(-(2**63) <= due < 2**63, "Predecessor Learning due date overflow")
+    return due
+
+
+def stage_review_schedule_upgrade(db):
+    """Verify and derive the exact date-only reschedule and its queue projection."""
+    db.create_function("retention_97_due", 2, retention_97_due, deterministic=True)
+    db.execute("""CREATE TEMP TABLE expected_review_dates AS
+        SELECT card_id,retention_97_due(stability,last_at) AS due_at
+        FROM predecessor.learning""")
+    db.execute("""CREATE TEMP TABLE changed_review_dates AS
+        SELECT e.card_id,e.due_at,
+               (SELECT sequence FROM predecessor.daily_clock) +
+                  row_number() OVER (ORDER BY e.card_id) AS schedule_version
+        FROM temp.expected_review_dates e JOIN predecessor.learning l USING(card_id)
+        WHERE e.due_at<>l.due_at""")
+    db.execute("CREATE UNIQUE INDEX temp.changed_review_card ON changed_review_dates(card_id)")
+    db.execute("""CREATE TEMP TABLE removed_review_due AS
+        SELECT d.* FROM predecessor.daily_due d JOIN temp.changed_review_dates c USING(card_id)
+        JOIN predecessor.daily_clock k ON d.day=k.current_day
+        JOIN predecessor.daily_day y ON y.day=d.day
+        WHERE d.generation IN (k.due_generation,y.due_head)""")
+    db.execute("""CREATE TEMP TABLE removed_review_due_size AS
+        SELECT day,generation,count(*) AS removed FROM temp.removed_review_due GROUP BY day,generation""")
+    count, = db.execute("SELECT count(*) FROM temp.changed_review_dates").fetchone()
+    equal_rows(db, "SELECT 1,97,0", "SELECT singleton,retention_percent,revision FROM main.learning_settings",
+               "global review retention")
+    equal_rows(db, f"SELECT current_day,sequence+{count} FROM predecessor.daily_clock WHERE current_day IS NOT NULL",
+               "SELECT day,sequence FROM main.review_schedule_rebase", "review schedule rebase")
+    # Schedule updates, deletion of published due rows, and withdrawal of
+    # the current due head each fence a still-current prepared order. A
+    # fence increments revision only when one of its two prior tokens equals it.
+    events, = db.execute("""SELECT
+        (SELECT count(*) FROM temp.changed_review_dates c JOIN predecessor.prepared_queue p USING(card_id)
+         WHERE EXISTS(SELECT 1 FROM predecessor.queue_pending q WHERE q.card_id=c.card_id)) +
+        (SELECT count(*) FROM temp.changed_review_dates c JOIN predecessor.prepared_queue p USING(card_id)
+         WHERE p.due_at IS NULL AND EXISTS(SELECT 1 FROM predecessor.daily_day y
+             JOIN predecessor.daily_clock k ON k.current_day=y.day
+             JOIN predecessor.daily_new n ON n.day=y.day AND n.card_id=p.card_id
+                AND n.generation=CASE p.kind WHEN 'opening' THEN y.opening_new_head ELSE y.tactic_new_head END
+             WHERE n.kind=p.kind AND n.committed=0)) +
+        (SELECT count(*) FROM temp.changed_review_dates c JOIN predecessor.prepared_queue p USING(card_id)
+         WHERE p.due_at IS NULL AND p.kind='tactic' AND p.active=1 AND p.reserved=0
+         AND NOT EXISTS(SELECT 1 FROM predecessor.queue_issued q WHERE q.card_id=p.card_id
+                AND q.availability=p.availability_version AND q.schedule=p.schedule_version)) +
+        (SELECT count(*) FROM temp.removed_review_due r JOIN predecessor.daily_day y ON y.day=r.day
+         WHERE y.due_head=r.generation) +
+        (SELECT count(*) FROM predecessor.daily_day y JOIN predecessor.daily_clock k ON k.current_day=y.day
+         WHERE y.due_head IS NOT NULL)""").fetchone()
+    revision, basis, captured = db.execute(
+        "SELECT revision,basis,captured_revision FROM predecessor.study_order_state WHERE singleton=1"
+    ).fetchone()
+    delta = 0
+    for _ in range(min(events, 2)):
+        if revision + delta in (basis, captured):
+            delta += 1
+        else:
+            break
+    return count, delta
+
+
 def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payoffs=None,
                           game_reconciliation=None):
     predecessor = identity(before)
@@ -1943,6 +2025,9 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
         recovery = capture_recovery_kind(predecessor["schema"], schema)
         capture_recall_upgrade = predecessor["schema"] == 106 and schema == 107
         recall_revision_delta = stage_capture_recall_upgrade(db) if capture_recall_upgrade else 0
+        review_schedule_upgrade = predecessor["schema"] == 107 and schema == 108
+        if review_schedule_upgrade:
+            review_date_count, review_fence_delta = stage_review_schedule_upgrade(db)
         count = 0
         canonical_route_upgrade = predecessor["schema"] < CANONICAL_OPENING_ROUTE_SCHEMA <= schema
         unavailable_repertoires = "SELECT NULL AS repertoire_id WHERE 0"
@@ -2074,6 +2159,32 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
                         ) THEN 1 ELSE o.reserved END"""}
                 elif name == "study_order_state":
                     changes = {**changes, "revision": f"o.revision+{recall_revision_delta}"}
+            if review_schedule_upgrade:
+                if name == "learning":
+                    changes = {"due_at": "(SELECT e.due_at FROM temp.expected_review_dates e WHERE e.card_id=o.card_id)"}
+                elif name == "prepared_queue":
+                    changed = "EXISTS(SELECT 1 FROM temp.changed_review_dates c WHERE c.card_id=o.card_id)"
+                    due = "(SELECT c.due_at FROM temp.changed_review_dates c WHERE c.card_id=o.card_id)"
+                    changes = {
+                        "due_at": f"CASE WHEN {changed} THEN min({due},coalesce(o.opening_due_at,{due})) ELSE o.due_at END",
+                        "schedule_version": f"CASE WHEN {changed} THEN (SELECT c.schedule_version FROM temp.changed_review_dates c WHERE c.card_id=o.card_id) ELSE o.schedule_version END",
+                    }
+                elif name == "daily_clock":
+                    changes = {"sequence": f"o.sequence+{review_date_count}", "coverage": "o.coverage+1"}
+                elif name == "daily_day":
+                    fence = "o.day=(SELECT current_day FROM predecessor.daily_clock) AND o.due_head IS NOT NULL"
+                    changes = {column: f"CASE WHEN {fence} THEN NULL ELSE o.{column} END"
+                               for column in ("due_head", "due_coverage")}
+                elif name == "daily_due":
+                    retained = f"{old} EXCEPT SELECT {columns} FROM temp.removed_review_due"
+                elif name == "daily_due_size":
+                    remaining = "o.remaining-coalesce(r.removed,0)"
+                    retained = f"SELECT o.day,o.generation,{remaining} FROM ({old}) o LEFT JOIN temp.removed_review_due_size r USING(day,generation) WHERE {remaining}>0"
+                elif name == "study_order_state":
+                    fence = "o.head IS NOT NULL OR o.captured_revision IS NOT NULL OR o.required_stage IS NOT NULL OR o.forecast_stage IS NOT NULL"
+                    changes = {"revision": f"o.revision+{review_fence_delta}+CASE WHEN {fence} THEN 1 ELSE 0 END",
+                               **{column: f"CASE WHEN {fence} THEN NULL ELSE o.{column} END"
+                                  for column in ("basis", "captured_revision", "required_stage", "forecast_stage")}}
             # Older predecessors acquire authored_prefix_ready with a zero default.
             if (name == "study_order_state"
                     and 60 <= predecessor["schema"] < STUDY_ORDER_FENCE_SCHEMA <= schema):

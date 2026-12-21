@@ -47,6 +47,95 @@ class CaptureRecallPreservationTest(unittest.TestCase):
                 host.stage_capture_recall_upgrade(db)
 
 
+class ReviewSchedulePreservationTest(unittest.TestCase):
+    def test_date_only_migration_and_precise_queue_projection(self):
+        with TemporaryDirectory() as directory:
+            before = Path(directory) / "before.sqlite3"
+            after = Path(directory) / "after.sqlite3"
+            with closing(sqlite3.connect(before)) as db, db:
+                db.executescript("""
+                    PRAGMA application_id=0x544D5032;
+                    PRAGMA user_version=107;
+                    CREATE TABLE metadata(dataset); INSERT INTO metadata VALUES ('retained');
+                    CREATE TABLE study(active); INSERT INTO study VALUES (NULL);
+                    CREATE TABLE opening_session_current(singleton,run);
+                    CREATE TABLE opening_session_run(id,state);
+                    CREATE TABLE cards(id,kind,answer_version);
+                    INSERT INTO cards VALUES ('a','opening','v1'),('b','tactic','v1'),('c','tactic','v1');
+                    CREATE TABLE opening_learning_revision(card,revision);
+                    INSERT INTO opening_learning_revision VALUES ('a',6);
+                    CREATE TABLE opening_next_study_day(card,version,due_at);
+                    INSERT INTO opening_next_study_day VALUES ('a','v1',86450);
+                    CREATE TABLE learning(card_id TEXT PRIMARY KEY,stability REAL,difficulty REAL,last_at INTEGER,due_at INTEGER);
+                    INSERT INTO learning VALUES ('a',10,3,100,900000),('b',1,5,100,86500),('c',20,4,100,900000);
+                    CREATE TABLE prepared_queue(card_id,kind,due_at,opening_due_at,schedule_version,availability_version,active,reserved);
+                    INSERT INTO prepared_queue VALUES ('a','opening',86450,86450,10,1,1,1),
+                        ('b','tactic',86500,NULL,11,2,1,0),('c','tactic',900000,NULL,12,3,1,0);
+                    CREATE TABLE daily_clock(singleton,current_day,sequence,coverage,due_generation);
+                    INSERT INTO daily_clock VALUES (1,'today',30,8,9);
+                    CREATE TABLE daily_day(day,due_head,due_coverage,high_water,opening_new_head,tactic_new_head);
+                    INSERT INTO daily_day VALUES ('today',8,8,20,4,5),('yesterday',2,7,19,3,4);
+                    CREATE TABLE daily_due(day,generation,card_id,ordinal,schedule_version);
+                    INSERT INTO daily_due VALUES ('today',8,'a',0,10),('today',8,'b',1,11),
+                      ('today',9,'c',0,12),('yesterday',2,'c',0,12);
+                    CREATE TABLE daily_due_size(day,generation,remaining);
+                    INSERT INTO daily_due_size VALUES ('today',8,2),('today',9,1),('yesterday',2,1);
+                    CREATE TABLE daily_new(day,card_id,generation,kind,committed);
+                    CREATE TABLE queue_pending(card_id); INSERT INTO queue_pending VALUES ('a');
+                    CREATE TABLE queue_issued(card_id,availability,schedule); INSERT INTO queue_issued VALUES ('c',3,12);
+                    CREATE TABLE study_order_state(singleton,revision,basis,captured_revision,head,required_stage,forecast_stage);
+                    INSERT INTO study_order_state VALUES (1,50,50,51,4,2,3);
+                """)
+            host.sqlite_backup(before, after)
+            with closing(sqlite3.connect(after)) as db, db:
+                db.executescript("""
+                    PRAGMA user_version=108;
+                    CREATE TABLE learning_settings(singleton,retention_percent,revision);
+                    INSERT INTO learning_settings VALUES (1,97,0);
+                    CREATE TABLE review_schedule_rebase(day,sequence);
+                    INSERT INTO review_schedule_rebase VALUES ('today',32);
+                    UPDATE learning SET due_at=172900 WHERE card_id='a';
+                    UPDATE learning SET due_at=345700 WHERE card_id='c';
+                    UPDATE prepared_queue SET schedule_version=31 WHERE card_id='a';
+                    UPDATE prepared_queue SET schedule_version=32,due_at=345700 WHERE card_id='c';
+                    UPDATE daily_clock SET sequence=32,coverage=9;
+                    UPDATE daily_day SET due_head=NULL,due_coverage=NULL WHERE day='today';
+                    DELETE FROM daily_due WHERE day='today' AND card_id IN ('a','c');
+                    DELETE FROM daily_due_size WHERE day='today' AND generation=9;
+                    UPDATE daily_due_size SET remaining=1 WHERE day='today' AND generation=8;
+                    UPDATE study_order_state SET revision=53,basis=NULL,captured_revision=NULL,
+                        required_stage=NULL,forecast_stage=NULL;
+                """)
+            self.assertGreater(host.compare_database(before, after, 108)["predecessor_rows"], 0)
+            mutations = (
+                "UPDATE learning SET due_at=due_at+86400 WHERE card_id='a'",
+                "UPDATE learning SET stability=11 WHERE card_id='a'",
+                "UPDATE learning SET difficulty=2 WHERE card_id='b'",
+                "UPDATE learning SET last_at=last_at+1 WHERE card_id='b'",
+                "UPDATE opening_learning_revision SET revision=7",
+                "UPDATE prepared_queue SET schedule_version=33 WHERE card_id='c'",
+                "UPDATE prepared_queue SET due_at=172900 WHERE card_id='a'",
+                "UPDATE prepared_queue SET availability_version=20 WHERE card_id='a'",
+                "UPDATE daily_clock SET coverage=10",
+                "UPDATE daily_day SET high_water=32 WHERE day='today'",
+                "DELETE FROM daily_due WHERE day='yesterday'",
+                "UPDATE daily_due_size SET remaining=2 WHERE day='today'",
+                "UPDATE study_order_state SET revision=54",
+                "DELETE FROM queue_issued",
+                "DELETE FROM queue_pending",
+                "UPDATE learning_settings SET retention_percent=98",
+                "UPDATE review_schedule_rebase SET sequence=31",
+            )
+            for index, mutation in enumerate(mutations):
+                with self.subTest(mutation=mutation):
+                    broken = Path(directory) / f"broken-{index}.sqlite3"
+                    host.sqlite_backup(after, broken)
+                    with closing(sqlite3.connect(broken)) as db, db:
+                        db.execute(mutation)
+                    with self.assertRaisesRegex(ValueError, "Retained rows differ"):
+                        host.compare_database(before, broken, 108)
+
+
 class RehearsalShutdownTest(unittest.TestCase):
     def setUp(self):
         directory = TemporaryDirectory()
