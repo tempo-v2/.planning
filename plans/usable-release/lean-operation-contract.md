@@ -1365,20 +1365,42 @@ the exact sealed package before use. A pending release with no seal requires
 a clean first stage through the release procedure. Existing installed packages
 continue to use their published installation record.
 
-Qualification uses the sealed package to migrate a consistent copy of the
-currently installed database and its staged uploads. It verifies retained
-rows, startup and clean stop. On success the manager writes
-`qualification.json` and `qualification.log` for the current rehearsal.
-Publish the proof with the exact package and record any focused Rust, Node
-or HTTP evidence with its PR. The ordinary `rehearse` command performs the
-preservation and clean-stop checks without issuing a qualification receipt.
+Qualification for native or schema changes uses the sealed package to migrate
+a consistent copy of the installed database and its staged uploads. It verifies
+retained rows, startup and clean stop. On success the manager writes
+`qualification.json` and `qualification.log` for the rehearsal.
+The ordinary `rehearse` command performs preservation and clean-stop
+checks without issuing a qualification receipt.
+
+A presentation-only release may instead use
+
+```sh
+python3 .planning/scripts/manage_lean.py qualify-presentation tempo "$commit" "$tree" "$schema"
+```
+
+The manager verifies that the installed predecessor and candidate have identical
+Git tree entries outside `ui/`, including native source, dependencies, tests,
+and build inputs. The schema and declared private browser surface must be equal.
+It binds this comparison to the exact sealed candidate, predecessor, and current
+Planning scripts. The affected UI and packaged browser checks belong to the
+reviewed PR evidence. A native or schema difference requires ordinary
+qualification.
 
 The active manager compares published Planning, the local proof and log,
 current Planning script digests, and the exact candidate artifact and input
 inventory. It requires the same installed predecessor and exact current
-Tempo main commit. It reruns disposable preservation and stop rehearsal
-before live cutover. This protects the installed tree and package even when
-the PR merge commit differs from GitHub's merged commit.
+Tempo main commit. For ordinary qualification it reruns disposable preservation
+and stop rehearsal before live cutover. For a presentation-only qualification
+it rechecks native source identity and switches the managed registrations,
+preserving the registered database file and application dataset. This path
+performs no database rehearsal, backup, migration, row comparison, cache
+seeding or restore. The manager verifies the running process and served
+assets through the existing health and context interfaces and records the
+presentation activation in its receipt. An interrupted presentation activation
+resumes the exact verified candidate or recovers the retained native-equivalent
+predecessor registrations if the release selection or package is unavailable.
+Neither recovery path replaces the database or replays a prior snapshot. Both paths protect the installed tree and sealed
+package even when the PR merge commit differs from GitHub's merged commit.
 
 ## Game tactic payoff and position notes
 

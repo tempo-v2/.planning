@@ -250,6 +250,345 @@ class ManagedLeanTest(unittest.TestCase):
         self.assertEqual(proof["scope"], manage.QUALIFICATION_SCOPE)
         self.assertEqual(proof["identity"]["private_browser_surface"], host.SHARED_PRIVATE_BROWSER_SURFACE)
 
+    def presentation_fixture(self):
+        source, old_commit, old_tree = self.reviewed_source()
+        source.rename(self.workspace / "tempo")
+        source = self.workspace / "tempo"
+
+        def build(source, target, *, release):
+            binaries = self.fixture_build(source, target, release=release)
+            (source / "ui/dist/assets/app.js").write_bytes((source / "ui/reviewed.js").read_bytes())
+            return binaries
+
+        with patch.object(manage, "remote_main", return_value=old_commit), \
+             patch.object(manage, "build", side_effect=build), redirect_stdout(io.StringIO()):
+            manage.stage(self.installation, source, old_commit, old_tree, self.workspace / "prior-build")
+        prior = manage.read_stage_seal(self.installation, old_commit, old_tree)
+        old = manage.Release.candidate({**prior, "sqlite_schema": 28,
+                                       "private_browser_surface": host.SHARED_PRIVATE_BROWSER_SURFACE})
+        receipt = {"commit": old_commit, "schema": old.schema, "service": host.SERVER,
+                   "database": str(self.installation.database), "verified_pid": 1,
+                   "binary_sha256": old.hashes["bin/tempo"], "assets": old.entries(),
+                   "artifact_hashes": old.hashes, "board_audio_assets": {},
+                   "private_web": {"listener": "127.0.0.1:41824", "origin": "https://example.invalid",
+                                   "html_sha256": old.hashes["ui/dist/private.html"]},
+                   "tactic_worker": {"release": old_commit, "binary_sha256": old.hashes["bin/tempo-tactic-worker"]},
+                   "daily_queue_worker": {"release": old_commit, "binary_sha256": old.hashes["bin/tempo"]}}
+        host.write_json(self.installation.receipt, receipt)
+        installed = {**receipt, "sqlite_schema": old.schema, "reviewed_tree": old_tree,
+                     "inputs": old.inputs, "private_browser_surface": old.private_browser_surface}
+        (source / "ui/reviewed.js").write_text("const source = 'new presentation';")
+
+        def git(*args):
+            return subprocess.check_output(["git", "-C", source, *args], text=True, timeout=10).strip()
+
+        git("add", ".")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+            "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Presentation only")
+        commit, tree = git("rev-parse", "HEAD"), git("rev-parse", "HEAD^{tree}")
+        with patch.object(manage, "remote_main", return_value=commit), \
+             patch.object(manage, "build", side_effect=build), redirect_stdout(io.StringIO()):
+            manage.stage(self.installation, source, commit, tree, self.workspace / "next-build")
+        seal = manage.read_stage_seal(self.installation, commit, tree)
+        candidate = {**seal, "sqlite_schema": old.schema, "predecessor": old_commit,
+                     "private_browser_surface": host.SHARED_PRIVATE_BROWSER_SURFACE}
+        manifest = {"profile": "lean", "core_version": old.core, "installed": installed, "candidate": candidate}
+        return source, manifest, receipt, git
+
+    def forbid_database_operations(self, stack):
+        stack.enter_context(patch.object(sqlite3, "connect", side_effect=AssertionError(
+            "Presentation operation opened SQLite")))
+        for name in ("identity", "read_db", "sqlite_backup", "rehearsal_backup", "migrate",
+                     "rehearse", "compare_database", "seed_stockfish_cache", "restore"):
+            stack.enter_context(patch.object(host, name, side_effect=AssertionError(
+                f"Presentation operation invoked {name}")))
+
+    def qualify_presentation_fixture(self, source, manifest):
+        record = manifest["candidate"]
+        publication = ("e" * 40, json.dumps({**manifest, "candidate": None}).encode())
+        with patch.object(manage, "published_planning", return_value=publication), \
+             patch.object(manage, "remote_main", return_value=record["commit"]):
+            proof = manage.qualify_presentation(self.installation, source, record["commit"],
+                                                 record["reviewed_tree"], record["sqlite_schema"])
+        record["qualification"] = proof
+        return proof
+
+    def test_presentation_qualification_uses_exact_git_native_source_without_database(self):
+        source, manifest, receipt, git = self.presentation_fixture()
+        record = manifest["candidate"]
+        with ExitStack() as stack:
+            self.forbid_database_operations(stack)
+            proof = self.qualify_presentation_fixture(source, manifest)
+            self.assertEqual(proof["scope"], manage.PRESENTATION_SCOPE)
+            self.assertEqual(proof["native_source_sha256"],
+                             manage.native_source_digest(source, receipt["commit"], record["commit"]))
+            self.assertNotIn("preservation", proof)
+            self.assertFalse(self.installation.database.exists())
+            publication = ("e" * 40, json.dumps(manifest).encode())
+            stack.enter_context(patch.object(manage, "published_planning", return_value=publication))
+            stack.enter_context(patch.object(manage, "remote_main", return_value=record["commit"]))
+            with self.assertRaisesRegex(ValueError, "unchanged schema"):
+                manage.qualify_presentation(self.installation, source, record["commit"],
+                                             record["reviewed_tree"], record["sqlite_schema"] + 1)
+            (source / "build.rs").write_text("fn main() {}")
+            git("add", ".")
+            git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Native change")
+            commit, tree = git("rev-parse", "HEAD"), git("rev-parse", "HEAD^{tree}")
+            manage.remote_main.return_value = commit
+            with patch.object(manage, "build", side_effect=self.fixture_build), redirect_stdout(io.StringIO()):
+                manage.stage(self.installation, source, commit, tree, self.workspace / "native-build")
+            with self.assertRaisesRegex(ValueError, "identical non-UI source"):
+                manage.qualify_presentation(self.installation, source, commit, tree, record["sqlite_schema"])
+            self.assertFalse((self.installation.release(commit) / "qualification.json").exists())
+
+    def presentation_runtime(self, stack, source, manifest):
+        self.forbid_database_operations(stack)
+        self.installation.database.write_bytes(b"retained database fixture")
+        record = manifest["candidate"]
+        old = self.installation.release(manifest["installed"]["commit"])
+        new = self.installation.release(record["commit"])
+        specs = {}
+        for label, (position, executable) in host.EXECUTABLES.items():
+            if label == host.SERVER:
+                args = [str(old / executable), "serve", str(self.installation.database), str(host.PORT)]
+            elif label == host.TACTICS:
+                args = ["/usr/bin/nice", "-n", "10", str(old / executable),
+                        "watch", str(self.installation.database), "/bin/false"]
+            else:
+                args = [str(old / executable), "daily-queue-worker",
+                        str(self.installation.database.with_suffix(".dq"))]
+            specs[label] = plistlib.dumps({
+                "Label": label, "ProgramArguments": args, "WorkingDirectory": str(old),
+                "RunAtLoad": True, "KeepAlive": True,
+                "EnvironmentVariables": {"TEMPO_LEAN_WEB_ORIGIN": "https://example.invalid",
+                                         "TEMPO_LEAN_WEB_TAILSCALE_LOGIN": "fixture-owner"},
+            })
+        new_specs = host.replacement_registrations(specs, new)
+        self.write_registration_files(self.installation, specs)
+        publication = ("f" * 40, json.dumps(manifest).encode())
+        stack.enter_context(patch.object(manage, "published_planning", return_value=publication))
+        stack.enter_context(patch.object(manage, "remote_main", return_value=record["commit"]))
+        stack.enter_context(patch.object(Path, "cwd", return_value=self.workspace))
+        stack.enter_context(patch.dict(os.environ, {}, clear=True))
+        stack.enter_context(patch.object(host, "wait_for", side_effect=lambda probe, _: probe()))
+        stack.enter_context(patch.object(manage, "use_registrations", self.write_registration_files))
+        state = {"running": old, "dataset": "retained", "boot_error": False, "asset_override": None}
+        routes = []
+
+        def actual_specs():
+            return {label: self.installation.registration(label).read_bytes() for label in specs}
+
+        def registrations(installation, release):
+            expected = specs if release == old else new_specs
+            self.assertEqual(actual_specs(), expected)
+            return expected
+
+        def running(installation, records, release):
+            if state["running"] is None:
+                return {}
+            self.assertEqual(state["running"], release)
+            self.assertEqual(records, specs if release == old else new_specs)
+            return self.running
+
+        def stop(installation, records, release):
+            running(installation, records, release)
+            state["running"] = None
+
+        def stop_mixed(installation, selections):
+            self.assertEqual({label: raw for label, (raw, _) in selections.items()}, actual_specs())
+            for label, (raw, path) in selections.items():
+                self.assertEqual(path, new if raw == new_specs[label] else old)
+            state["running"] = None
+
+        def boot(installation):
+            if actual_specs() == new_specs:
+                state["running"] = new
+            else:
+                self.assertEqual(actual_specs(), specs)
+                state["running"] = old
+            if state["boot_error"]:
+                # Simulate an accepted effect after the candidate can serve;
+                # resume must retain this database file and its new bytes.
+                with self.installation.database.open("ab") as data:
+                    data.write(b"; candidate accepted effect")
+                raise RuntimeError("interrupted candidate boot")
+
+        def get_json(route, port=host.PORT):
+            self.assertEqual(port, host.PORT)
+            if route == "/api/health":
+                return host.HEALTH
+            if route == "/api/context":
+                return {"dataset": state["dataset"]}
+            raise AssertionError(f"Unexpected HTTP route {route}")
+
+        def get(route):
+            routes.append(route)
+            path = state["running"] / "ui/dist" / ("index.html" if route == "/" else route[1:])
+            return 200, state["asset_override"] if state["asset_override"] is not None else path.read_bytes()
+
+        def verify_private(records, hashes, surface):
+            self.assertEqual(records, new_specs if state["running"] == new else specs)
+            self.assertEqual(hashes, record["artifacts"] if state["running"] == new
+                             else manifest["installed"]["artifact_hashes"])
+            self.assertEqual(surface, host.SHARED_PRIVATE_BROWSER_SURFACE)
+            return {"listener": "127.0.0.1:41824", "origin": "https://example.invalid",
+                    "html_sha256": hashes["ui/dist/private.html"]}
+
+        mocks = self.mocks(
+            stack, registrations={"side_effect": registrations}, registrations_match_live={"side_effect": running},
+            verify_runtime_locks={}, stop={"side_effect": stop}, stop_mixed={"side_effect": stop_mixed},
+            boot={"side_effect": boot}, launch_state={"side_effect": lambda _: None if state["running"] is None else "running"},
+            listener_pids={"side_effect": lambda _: {self.running[host.SERVER]} if state["running"] else set()},
+            get_json={"side_effect": get_json}, get={"side_effect": get}, verify_private={"side_effect": verify_private})
+        return state, routes, mocks, new_specs
+
+    def test_presentation_start_checks_served_release_and_retains_database_inode(self):
+        source, manifest, receipt, _ = self.presentation_fixture()
+        proof = self.qualify_presentation_fixture(source, manifest)
+        with ExitStack() as stack:
+            state, routes, mocks, _ = self.presentation_runtime(stack, source, manifest)
+            database_file = self.installation.database.stat()
+            manage.start(self.installation)
+            self.assertEqual(mocks["boot"].call_count, 1)
+            self.assertEqual(mocks["stop"].call_count, 1)
+            self.assertEqual(set(routes), {"/", "/assets/app.js", "/assets/app.css"})
+            mocks["verify_private"].assert_called_once()
+            self.assertTrue(os.path.samestat(database_file, self.installation.database.stat()))
+            self.assertEqual(self.installation.database.read_bytes(), b"retained database fixture")
+            installed = json.loads(self.installation.receipt.read_bytes())
+            self.assertEqual(installed["commit"], manifest["candidate"]["commit"])
+            self.assertEqual(installed["presentation_activation"]["native_source_sha256"],
+                             proof["native_source_sha256"])
+            self.assertNotIn("preservation", installed)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "verified")
+
+    def test_presentation_start_resumes_partial_registrations_and_candidate_effects(self):
+        source, manifest, receipt, _ = self.presentation_fixture()
+        self.qualify_presentation_fixture(source, manifest)
+        with ExitStack() as stack:
+            state, routes, mocks, new_specs = self.presentation_runtime(stack, source, manifest)
+            database_file = self.installation.database.stat()
+
+            def interrupted(installation, records):
+                label = next(iter(records))
+                installation.registration(label).write_bytes(records[label])
+                raise OSError("interrupted registration replacement")
+
+            with patch.object(manage, "use_registrations", side_effect=interrupted):
+                with self.assertRaisesRegex(OSError, "interrupted registration"):
+                    manage.start(self.installation)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "presentation_candidate_may_accept")
+            self.assertEqual(json.loads(self.installation.receipt.read_bytes()), receipt)
+            # Persisted launchd plists may start during an interrupted reboot.
+            # Mixed registration recovery validates each release before stopping.
+            state["running"] = "mixed"
+            state["boot_error"] = True
+            with self.assertRaisesRegex(RuntimeError, "interrupted candidate boot"):
+                manage.start(self.installation)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "presentation_candidate_may_accept")
+            self.assertIn(b"candidate accepted effect", self.installation.database.read_bytes())
+            mocks["stop_mixed"].assert_called_once()
+            state["boot_error"] = False
+            self.replace_registered_database()
+            with self.assertRaisesRegex(ValueError, "Registered database file"):
+                manage.start(self.installation)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "presentation_candidate_may_accept")
+            os.replace(self.installation.database.with_suffix(".original"), self.installation.database)
+            manage.remote_main.side_effect = AssertionError("Candidate recovery consulted publication")
+            manage.published_planning.side_effect = AssertionError("Candidate recovery consulted Planning")
+            previous_counts = (mocks["boot"].call_count, mocks["stop"].call_count)
+            manage.start(self.installation)
+            self.assertEqual(previous_counts, (mocks["boot"].call_count, mocks["stop"].call_count))
+            self.assertTrue(os.path.samestat(database_file, self.installation.database.stat()))
+            self.assertEqual(self.installation.database.read_bytes(),
+                             b"retained database fixture; candidate accepted effect")
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "verified")
+
+    def test_presentation_start_rejects_changed_served_assets_and_dataset(self):
+        source, manifest, receipt, _ = self.presentation_fixture()
+        self.qualify_presentation_fixture(source, manifest)
+        with ExitStack() as stack:
+            state, routes, mocks, _ = self.presentation_runtime(stack, source, manifest)
+            state["asset_override"] = b"wrong served asset"
+            with self.assertRaisesRegex(ValueError, "Served asset differs"):
+                manage.start(self.installation)
+            self.assertEqual(json.loads(self.installation.receipt.read_bytes()), receipt)
+            state["asset_override"] = None
+            state["dataset"] = "wrong dataset"
+            with self.assertRaisesRegex(ValueError, "different dataset"):
+                manage.start(self.installation)
+            self.assertEqual(json.loads(self.installation.receipt.read_bytes()), receipt)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "presentation_candidate_may_accept")
+            state["dataset"] = "retained"
+            manage.start(self.installation)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "verified")
+
+    def test_presentation_publication_loss_after_stop_restarts_predecessor(self):
+        source, manifest, receipt, _ = self.presentation_fixture()
+        self.qualify_presentation_fixture(source, manifest)
+        with ExitStack() as stack:
+            state, routes, mocks, _ = self.presentation_runtime(stack, source, manifest)
+            original_stop = mocks["stop"].side_effect
+
+            def stop(*args):
+                original_stop(*args)
+                manage.remote_main.side_effect = RuntimeError("Publication unavailable")
+
+            mocks["stop"].side_effect = stop
+            inode = self.installation.database.stat()
+            write_json = host.write_json
+
+            def interrupted(path, payload):
+                if path == self.installation.journal and payload.get("phase") == "restored":
+                    raise OSError("interrupted restoration receipt finalization")
+                write_json(path, payload)
+
+            with patch.object(host, "write_json", side_effect=interrupted):
+                with self.assertRaisesRegex(OSError, "interrupted restoration"):
+                    manage.start(self.installation)
+            self.assertEqual(json.loads(self.installation.receipt.read_bytes())["commit"], receipt["commit"])
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "presentation_restoring")
+            manage.remote_main.side_effect = AssertionError("Predecessor recovery consulted publication")
+            manage.published_planning.side_effect = AssertionError("Predecessor recovery consulted Planning")
+            previous_counts = (mocks["boot"].call_count, mocks["stop"].call_count)
+            manage.finalize_cutover(self.installation)
+            self.assertEqual(previous_counts, (mocks["boot"].call_count, mocks["stop"].call_count))
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "restored")
+            self.assertEqual(state["running"], self.installation.release(receipt["commit"]))
+            self.assertTrue(os.path.samestat(inode, self.installation.database.stat()))
+            self.assertEqual(self.installation.database.read_bytes(), b"retained database fixture")
+
+    def test_presentation_invalid_candidate_recovers_predecessor_with_effects(self):
+        source, manifest, receipt, _ = self.presentation_fixture()
+        self.qualify_presentation_fixture(source, manifest)
+        with ExitStack() as stack:
+            state, _, mocks, _ = self.presentation_runtime(stack, source, manifest)
+            inode = self.installation.database.stat()
+            state["boot_error"] = True
+            with self.assertRaisesRegex(RuntimeError, "interrupted candidate boot"):
+                manage.start(self.installation)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"],
+                             "presentation_candidate_may_accept")
+            release = self.installation.release(manifest["candidate"]["commit"])
+            (release / "ui/dist/assets/app.js").write_bytes(b"changed artifact")
+            state["boot_error"] = False
+            manage.remote_main.side_effect = AssertionError("Candidate recovery consulted publication")
+            manage.published_planning.side_effect = AssertionError("Candidate recovery consulted Planning")
+            with patch.object(manage, "use_registrations", side_effect=OSError("interrupted restoration")):
+                with self.assertRaisesRegex(OSError, "interrupted restoration"):
+                    manage.start(self.installation)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "presentation_restoring")
+            # The old registrations have not landed. Launchd can resume the
+            # already persisted candidate registrations before this retry.
+            state["running"] = release
+            manage.start(self.installation)
+            self.assertEqual(json.loads(self.installation.receipt.read_bytes())["commit"], receipt["commit"])
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "restored")
+            self.assertTrue(os.path.samestat(inode, self.installation.database.stat()))
+            self.assertEqual(self.installation.database.read_bytes(),
+                             b"retained database fixture; candidate accepted effect")
+
     def test_qualification_cli_rejects_retired_replay_before_locking_installation(self):
         args = ["manage_lean.py", "qualify", str(self.workspace), "a" * 40, "b" * 40, "51",
                 "--historical-review", str(self.workspace / "review.json")]
@@ -336,6 +675,10 @@ while True:
         )
 
     def start_mocks(self, stack, candidate=None):
+        if candidate is not None:
+            self.publication = (self.publication[0], json.dumps({
+                "candidate": {"qualification": {"scope": manage.QUALIFICATION_SCOPE}},
+            }).encode())
         self.write_registration_files(self.installation, self.old_specs)
         stack.enter_context(patch.object(manage.Release, "verify"))
         stack.enter_context(patch.object(manage, "published_planning", return_value=self.publication))

@@ -126,12 +126,24 @@ def verify_candidate(manifest, receipt, release, commit, tree):
             and type(candidate["sqlite_schema"]) is int
             and candidate["sqlite_schema"] >= receipt["schema"],
             "Candidate commit, reviewed tree, schema or installed predecessor differs")
+    proof = candidate.get("qualification")
+    if isinstance(proof, dict) and proof.get("scope") == PRESENTATION_SCOPE:
+        require(candidate["sqlite_schema"] == receipt["schema"],
+                "Presentation qualification requires the installed schema")
+        require(candidate_private_browser_surface(candidate) == private_browser_surface(manifest["installed"]),
+                "Presentation qualification requires the installed private browser surface")
+        installed_lock = manifest["installed"].get("inputs", {}).get("Cargo.lock")
+        require(isinstance(installed_lock, str) and re.fullmatch(r"[0-9a-f]{64}", installed_lock)
+                and installed_lock == candidate["inputs"].get("Cargo.lock"),
+                "Presentation qualification requires the installed Cargo.lock")
     verify_artifacts(release, commit, tree, candidate["artifacts"],
                      candidate["core_version"], candidate["inputs"])
     return candidate
 
 QUALIFICATION_SCOPE = "installed-predecessor-rehearsal"
 QUALIFICATION_MARKER = b"Managed Lean package rehearsal passed."
+PRESENTATION_SCOPE = "unchanged-native-presentation"
+PRESENTATION_MARKER = b"Managed Lean unchanged-native presentation qualification passed."
 
 QUALIFICATION_SCRIPTS = ("check_lean_release.py", "lean_installation.py", "manage_lean.py")
 
@@ -151,7 +163,15 @@ def qualification_identity(candidate):
 
 def validate_qualification_proof(proof):
     require(proof.get("verification") == "local", "Qualification requires a local run")
-    require(proof.get("scope") == QUALIFICATION_SCOPE, "Qualification requires the managed rehearsal scope")
+    scope = proof.get("scope")
+    if scope == PRESENTATION_SCOPE:
+        require(set(proof) == {"identity", "verification", "scope", "native_source_sha256", "log_sha256"},
+                "Presentation qualification requires its exact proof fields")
+        digest = proof["native_source_sha256"]
+        require(isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest),
+                "Presentation qualification requires the native source digest")
+        return
+    require(scope == QUALIFICATION_SCOPE, "Qualification requires the managed rehearsal or presentation scope")
     preservation = proof.get("preservation", {})
     require(all(type(preservation.get(key)) is int and preservation[key] >= 0
                 for key in ("predecessor_tables", "predecessor_rows")),
@@ -167,17 +187,23 @@ def verify_qualification(candidate, release):
     require(proof == local and proof["identity"] == qualification_identity(candidate),
             "Qualification evidence differs from the exact candidate or current gate")
     validate_qualification_proof(proof)
+    marker = QUALIFICATION_MARKER
+    expected = {"commit": candidate["commit"], "reviewed_tree": candidate["reviewed_tree"],
+                "schema": candidate["sqlite_schema"]}
+    if proof["scope"] == PRESENTATION_SCOPE:
+        marker = PRESENTATION_MARKER
+        expected.update(predecessor=candidate["predecessor"], native_source_sha256=proof["native_source_sha256"])
+    else:
+        expected["preservation"] = proof["preservation"]
     log = regular_file(release, "qualification.log")
     with log.open("rb") as output:
         require(hashlib.file_digest(output, "sha256").hexdigest() == proof["log_sha256"],
                 "Qualification log differs from its receipt")
-        require(output.tell() >= len(QUALIFICATION_MARKER) + 1, "Qualification output is missing")
+        require(output.tell() >= len(marker) + 1, "Qualification output is missing")
         output.seek(0)
-        rehearsal = json.loads(output.readline())
-        require(rehearsal == {"commit": candidate["commit"], "reviewed_tree": candidate["reviewed_tree"],
-                              "schema": candidate["sqlite_schema"], "preservation": proof["preservation"]},
-                "Qualification rehearsal log differs from its receipt")
-        require(output.read() == QUALIFICATION_MARKER + b"\n", "Qualification completion is missing")
+        record = json.loads(output.readline())
+        require(record == expected, "Qualification rehearsal log differs from its receipt")
+        require(output.read() == marker + b"\n", "Qualification completion is missing")
 
 
 def main():

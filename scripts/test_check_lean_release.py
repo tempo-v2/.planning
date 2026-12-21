@@ -10,7 +10,8 @@ from unittest.mock import patch
 import check_lean_release
 
 from check_lean_release import (BINARIES, ENTRY_ASSETS, MANIFEST, QUALIFICATION_MARKER,
-                                QUALIFICATION_SCOPE, PREDECESSOR_PRIVATE_BROWSER_SURFACE,
+                                QUALIFICATION_SCOPE, PRESENTATION_MARKER, PRESENTATION_SCOPE,
+                                PREDECESSOR_PRIVATE_BROWSER_SURFACE,
                                 SHARED_PRIVATE_BROWSER_SURFACE, qualification_identity, verify_candidate,
                                 verify_qualification)
 
@@ -120,6 +121,74 @@ class LeanReleaseTest(unittest.TestCase):
                 verify_qualification({**candidate, "qualification": extra_proof}, release)
             report.write_text(json.dumps(proof))
             log.write_bytes(b"Changed transcript\n")
+            with self.assertRaisesRegex(ValueError, "log differs"):
+                verify_qualification(candidate, release)
+
+    def test_presentation_qualification_requires_unchanged_native_release(self):
+        with staged_release() as args:
+            manifest, receipt, release, _, _ = args
+            installed = manifest["installed"]
+            candidate = manifest["candidate"]
+            candidate["sqlite_schema"] = receipt["schema"]
+            installed["private_browser_surface"] = candidate["private_browser_surface"]
+            installed["inputs"] = {"Cargo.lock": candidate["inputs"]["Cargo.lock"]}
+            digest = "f" * 64
+            record = {"commit": candidate["commit"], "reviewed_tree": candidate["reviewed_tree"],
+                      "schema": candidate["sqlite_schema"], "predecessor": candidate["predecessor"],
+                      "native_source_sha256": digest}
+            proof = {"identity": qualification_identity(candidate), "verification": "local",
+                     "scope": PRESENTATION_SCOPE, "native_source_sha256": digest}
+            log = release / "qualification.log"
+            report = release / "qualification.json"
+
+            def write_proof(changes=None, transcript=record, marker=PRESENTATION_MARKER):
+                output = json.dumps(transcript).encode() + b"\n" + marker + b"\n"
+                current = {**proof, "log_sha256": hashlib.sha256(output).hexdigest(), **(changes or {})}
+                log.write_bytes(output)
+                report.write_text(json.dumps(current))
+                candidate["qualification"] = current
+
+            write_proof()
+            self.assertEqual(verify_candidate(*args), candidate)
+            verify_qualification(candidate, release)
+
+            for field, changed, reason in (
+                ("sqlite_schema", receipt["schema"] + 1, "installed schema"),
+                ("inputs", {**candidate["inputs"], "Cargo.lock": "a" * 64}, "installed Cargo.lock"),
+            ):
+                with self.subTest(field=field):
+                    altered = copy.deepcopy(manifest)
+                    altered["candidate"][field] = changed
+                    with self.assertRaisesRegex(ValueError, reason):
+                        verify_candidate(altered, *args[1:])
+
+            installed["private_browser_surface"] = PREDECESSOR_PRIVATE_BROWSER_SURFACE
+            with self.assertRaisesRegex(ValueError, "installed private browser surface"):
+                verify_candidate(*args)
+            installed["private_browser_surface"] = candidate["private_browser_surface"]
+            installed.pop("inputs")
+            with self.assertRaisesRegex(ValueError, "installed Cargo.lock"):
+                verify_candidate(*args)
+            installed["inputs"] = {"Cargo.lock": candidate["inputs"]["Cargo.lock"]}
+
+            for changes, reason in (
+                ({"native_source_sha256": "invalid"}, "native source digest"),
+                ({"native_source_sha256": "b" * 64}, "log differs"),
+                ({"preservation": {"predecessor_tables": 1}}, "exact proof fields"),
+                ({"scope": "unrecognized"}, "requires the managed rehearsal or presentation scope"),
+            ):
+                with self.subTest(changes=changes):
+                    write_proof(changes)
+                    with self.assertRaisesRegex(ValueError, reason):
+                        verify_qualification(candidate, release)
+            write_proof(transcript={**record, "predecessor": "e" * 40})
+            with self.assertRaisesRegex(ValueError, "log differs"):
+                verify_qualification(candidate, release)
+            write_proof(marker=QUALIFICATION_MARKER)
+            with self.assertRaisesRegex(ValueError, "completion is missing"):
+                verify_qualification(candidate, release)
+            write_proof()
+            log.write_bytes(log.read_bytes() + b"unexpected")
             with self.assertRaisesRegex(ValueError, "log differs"):
                 verify_qualification(candidate, release)
 

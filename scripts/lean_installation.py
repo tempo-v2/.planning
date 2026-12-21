@@ -3003,8 +3003,12 @@ def listener_pids(port):
 
 
 def registrations_match_live(installation, records, release):
+    return registered_processes(installation, {label: (raw, release) for label, raw in records.items()})
+
+
+def registered_processes(installation, entries):
     running = {}
-    for label, raw in records.items():
+    for label, (raw, release) in entries.items():
         state = launch_state(label)
         if state is None:
             continue
@@ -3083,7 +3087,18 @@ def wait_for(probe, message, seconds=35):
 
 
 def stop(installation, records, release):
-    running = registrations_match_live(installation, records, release)
+    stop_verified_processes(registrations_match_live(installation, records, release))
+
+
+def stop_mixed(installation, entries):
+    """Stop a journaled mixed old/new set after verifying every registration."""
+    require(entries.keys() == EXECUTABLES.keys(), "Mixed Lean registration inventory differs")
+    running = registered_processes(installation, entries)
+    verify_runtime_locks(installation.database, running)
+    stop_verified_processes(running)
+
+
+def stop_verified_processes(running):
     for label in reversed(EXECUTABLES):
         if launch_state(label) is not None:
             command("/bin/launchctl", "bootout", f"{domain()}/{label}")
