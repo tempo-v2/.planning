@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `5b2b3dee49c858eb5bfc9fb8ffcfb05d8f98c3cf` on schema 108 with Core 0.2.11. Fresh independent Astra review covered tree `38471db17d08c355dd9b100075c33ef9b5c007e2`. [Tempo #348](https://github.com/tempo-v2/tempo/pull/348) · [Planning migration #533](https://github.com/tempo-v2/.planning/pull/533) · [Planning projection #534](https://github.com/tempo-v2/.planning/pull/534) · [Planning release selection #535](https://github.com/tempo-v2/.planning/pull/535)
+
+Learning uses a global card-agnostic FSRS retention preference, default 97%, editable in Settings. Migration recalculates due dates from retained memory and assessment time. Captured confirmation selection is bounded across held and withdrawn backlog growth; existing confirmation and correction obligations remain independent. Full normal boundary, workspace typecheck, development and UI build passed on the reviewed tree, including 582 native boundary pass lines, 317 mounted boundary tests and 331 full UI tests.
+
+The managed cutover verified 35 sealed artifacts and preserved 3,450,257 predecessor rows across 208 tables, including active Study attempt 7448. Live readback confirmed ready health, retained dataset, single listener PID 64350, matching binary and served UI hashes, schema 108, 97% saved retention and 162 candidate confirmations. The stopped backup is `20261221T140132.177184Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (243df0f5)
+
 Tempo runs as `243df0f5a617b66134f61fa4dcadae237361b6e0` on schema 107 with Core 0.2.11. Independent review covered tree `6c630c302b05807640033247df9b164086c45f7a`. [Tempo #347](https://github.com/tempo-v2/tempo/pull/347) · [Planning release selection #531](https://github.com/tempo-v2/.planning/pull/531)
 
 Captured puzzles require a successful fresh solve after three distinct other completed Study cards before normal scheduling. The installed database has 217 active captures, 211 pending recall confirmations and six unseen captures. The managed cutover verified 3,444,371 retained predecessor rows across 207 tables and preserved the retained opening prompt (run 3405, revision 8). Read-only verification confirmed ready health, retained dataset, exact single listener PID 10243, schema 107 and the pending confirmations. The stopped backup is `20261220T210247.883017Z-before-managed-cutover/tempo.sqlite3`.
