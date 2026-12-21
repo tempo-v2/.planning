@@ -107,6 +107,21 @@ class ReviewSchedulePreservationTest(unittest.TestCase):
                         required_stage=NULL,forecast_stage=NULL;
                 """)
             self.assertGreater(host.compare_database(before, after, 108)["predecessor_rows"], 0)
+            # A version stamp alone on an older predecessor cannot bypass
+            # the schema-108 projection and preference verification.
+            older = Path(directory) / "older.sqlite3"
+            stamped = Path(directory) / "stamped.sqlite3"
+            host.sqlite_backup(before, older)
+            with closing(sqlite3.connect(older)) as db, db:
+                db.execute("PRAGMA user_version=106")
+            host.sqlite_backup(older, stamped)
+            with closing(sqlite3.connect(stamped)) as db, db:
+                db.execute("PRAGMA user_version=108")
+            with self.assertRaisesRegex(ValueError, "requires a qualified schema 107 predecessor"):
+                host.compare_database(older, stamped, 108)
+            # Earlier targets and same-schema restart comparisons stay available.
+            self.assertEqual(host.migration_identity(older, 107)["schema"], 107)
+            self.assertGreater(host.compare_database(after, after, 108)["predecessor_rows"], 0)
             mutations = (
                 "UPDATE learning SET due_at=due_at+86400 WHERE card_id='a'",
                 "UPDATE learning SET stability=11 WHERE card_id='a'",

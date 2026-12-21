@@ -436,6 +436,7 @@ def verify_boot_registrations(installation, expected):
 
 
 def cutover(installation, receipt, installed, candidate, old_specs, expected, context):
+    host.require_migration_predecessor(installed.schema, candidate.schema)
     old_path = installation.release(installed.commit)
     new_path = installation.release(candidate.commit)
     binary = new_path / "bin/tempo"

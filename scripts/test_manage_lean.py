@@ -47,6 +47,16 @@ class ManagedLeanTest(unittest.TestCase):
         self.publication = ("b" * 40, b'{"candidate": null}')
         self.study_readback = {"retained_attempt": 12, "observed_active_attempt": 12}
 
+    def test_unqualified_retention_predecessor_rejected_before_cutover_rehearsal(self):
+        predecessor = replace(self.previous, schema=106)
+        candidate = replace(self.candidate, schema=108)
+        with patch.object(host, "rehearse") as rehearse, patch.object(host, "stop") as stop:
+            with self.assertRaisesRegex(ValueError, "requires a qualified schema 107 predecessor"):
+                manage.cutover(self.installation, self.receipt, predecessor, candidate,
+                               self.old_specs, self.identity, None)
+            rehearse.assert_not_called()
+            stop.assert_not_called()
+
     def reviewed_source(self):
         source = self.workspace / "source"
         (source / "ui/vendor").mkdir(parents=True)

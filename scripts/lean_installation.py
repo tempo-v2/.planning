@@ -53,6 +53,7 @@ STUDY_ORDER_ROUTE_DEFER_SCHEMA = 84
 PREPARED_OPENING_CONTENT_SCHEMA = 89
 STOCKFISH_DATASET_CACHE_SCHEMA = 101
 STOCKFISH_SEPARATE_CACHE_SCHEMA = 102
+REVIEW_RETENTION_SCHEMA = 108
 GAME_PAYLOAD_CHUNK = 262144
 STUDY_37_RETIRED = frozenset("""
     approved_opening_edit opening_line_receipt opening_line_assessment opening_review_claim
@@ -172,9 +173,16 @@ def identity(path):
     return result
 
 
+def require_migration_predecessor(predecessor, schema):
+    if predecessor < REVIEW_RETENTION_SCHEMA <= schema:
+        require(predecessor == REVIEW_RETENTION_SCHEMA - 1 and schema == REVIEW_RETENTION_SCHEMA,
+                "Schema 108 review retention requires a qualified schema 107 predecessor")
+
+
 def migration_identity(before, schema):
     """Expected identity for the one supported controller-retirement transition."""
     predecessor = identity(before)
+    require_migration_predecessor(predecessor["schema"], schema)
     expected = {**predecessor, "schema": schema}
     if predecessor["schema"] < OPENING_SESSION_SCHEMA <= schema:
         require(34 <= predecessor["schema"] <= 36 and schema == OPENING_SESSION_SCHEMA,
@@ -1740,6 +1748,7 @@ def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=N
                      material_withdrawals=None, reconciliation_binary=None):
     options = {"capture_fens": capture_fens, "fork_payoffs": fork_payoffs}
     prior_schema = identity(before)["schema"]
+    require_migration_predecessor(prior_schema, schema)
     if game_tactic_reconciliation_upgrade(prior_schema, schema):
         require(reconciliation_binary is not None, "Missing sealed game reconciliation executable")
         with TemporaryDirectory(prefix="tl-game-reconcile-", dir="/tmp") as directory:
@@ -2026,7 +2035,7 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
         recovery = capture_recovery_kind(predecessor["schema"], schema)
         capture_recall_upgrade = predecessor["schema"] == 106 and schema == 107
         recall_revision_delta = stage_capture_recall_upgrade(db) if capture_recall_upgrade else 0
-        review_schedule_upgrade = predecessor["schema"] == 107 and schema == 108
+        review_schedule_upgrade = predecessor["schema"] == REVIEW_RETENTION_SCHEMA - 1 and schema == REVIEW_RETENTION_SCHEMA
         if review_schedule_upgrade:
             review_date_count, review_fence_delta = stage_review_schedule_upgrade(db)
         count = 0
@@ -2640,6 +2649,7 @@ def rehearse(installation, binary, schema, directory, *, reconciliation_binary=N
     trial = directory / "trial.sqlite3"
     rehearsal_backup(installation.database, before, before.with_suffix(".uploads"))
     predecessor = identity(before)["schema"]
+    require_migration_predecessor(predecessor, schema)
     capture_fens = capture_expectation(binary, before, predecessor, schema)
     fork_payoffs = fork_payoff_expectation(binary, before, predecessor, schema)
     material_withdrawals = material_withdrawal_expectation(binary, before, predecessor, schema)
