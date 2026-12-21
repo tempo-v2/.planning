@@ -1821,38 +1821,56 @@ def stage_capture_recall_upgrade(db):
 
 
 def verify_capture_recall_candidates(db):
-    """Independently reconstruct the indexed Queue candidate projection."""
+    """Derive the finite missing reservation repair and indexed candidates."""
     require(db.execute(
         "SELECT 1 FROM main.sqlite_schema WHERE type='table' AND name='capture_recall_candidates'"
     ).fetchone() is not None, "Queue projection capture_recall_candidates is missing")
-    # An unreserved waiting confirmation would make the ordinary source
-    # backlog scan over unavailable items. Verify the predecessor invariant
-    # independently of the candidate's new view and version stamp.
-    require(db.execute("""
-        SELECT 1 FROM predecessor.capture_recall r
+    # Waiting eligibility derives only from the predecessor marker and distinct
+    # other accepted completions. A formerly held or recaptured marker may owe
+    # a reservation although neither pending nor issued work currently exists.
+    db.execute("""CREATE TEMP TABLE expected_waiting_capture AS
+        SELECT p.card_id,p.kind,p.availability_version,p.reserved
+        FROM predecessor.capture_recall r
         JOIN predecessor.prepared_queue p ON p.card_id=r.card_id
         WHERE r.after_completion IS NOT NULL
           AND (SELECT count(*) FROM predecessor.study_recent_completion c
                WHERE c.card<>r.card_id AND c.completed>r.after_completion)<3
           AND p.active=1 AND p.tactic_source='captured'
-          AND p.tactic_hold_until IS NULL
-          AND (p.reserved=0 OR NOT (
+          AND p.tactic_hold_until IS NULL""")
+    db.execute("CREATE UNIQUE INDEX temp.expected_waiting_card ON expected_waiting_capture(card_id)")
+    db.execute("""CREATE TEMP TABLE expected_restored_capture_pending AS
+        SELECT w.card_id,w.kind,w.availability_version AS availability,
+               0 AS available_after,0 AS accepted_at,NULL AS obligation,
+               NULL AS opening_focus,0 AS immediate
+        FROM temp.expected_waiting_capture w
+        WHERE NOT EXISTS(SELECT 1 FROM predecessor.queue_pending q WHERE q.card_id=w.card_id)
+          AND NOT EXISTS(SELECT 1 FROM predecessor.queue_issued q WHERE q.card_id=w.card_id)""")
+    db.execute("CREATE UNIQUE INDEX temp.expected_restored_capture_card ON expected_restored_capture_pending(card_id)")
+    # Existing work may be retained only when its addressed reservation is
+    # coherent. The finite repair never replaces an existing conflicting row.
+    require(db.execute("""
+        SELECT 1 FROM temp.expected_waiting_capture w
+        WHERE NOT EXISTS(SELECT 1 FROM temp.expected_restored_capture_pending e WHERE e.card_id=w.card_id)
+          AND (w.reserved=0 OR NOT (
               EXISTS(SELECT 1 FROM predecessor.queue_pending q
-                     WHERE q.card_id=p.card_id AND q.availability=p.availability_version)
+                     WHERE q.card_id=w.card_id AND q.availability=w.availability_version)
               OR EXISTS(SELECT 1 FROM predecessor.queue_issued q
-                        WHERE q.card_id=p.card_id AND q.availability=p.availability_version)))
+                        WHERE q.card_id=w.card_id AND q.availability=w.availability_version)))
         LIMIT 1
     """).fetchone() is None, "Retained waiting capture confirmation lacks its reservation")
-    # A retained marker supplies the Learning order fact, while only an
-    # active, unheld capture with the matching pending availability identity
-    # belongs in the candidate index. Waiting confirmations also retain a
-    # candidate row: Learning readiness is checked separately at issuance.
-    expected = """SELECT r.card_id,r.after_completion
-        FROM predecessor.capture_recall r
-        JOIN predecessor.queue_pending q ON q.card_id=r.card_id
-        JOIN predecessor.prepared_queue p ON p.card_id=q.card_id
-        WHERE p.active=1 AND p.tactic_source='captured'
-          AND p.tactic_hold_until IS NULL AND q.availability=p.availability_version"""
+    # The indexed candidate relation uses the proven pending state after the
+    # finite restoration. A waiting marker also retains a candidate row:
+    # Learning, independently, determines readiness at selection.
+    expected = """WITH pending AS (
+        SELECT card_id,availability FROM predecessor.queue_pending
+        UNION ALL SELECT card_id,availability FROM temp.expected_restored_capture_pending
+    )
+    SELECT r.card_id,r.after_completion
+    FROM predecessor.capture_recall r
+    JOIN pending q ON q.card_id=r.card_id
+    JOIN predecessor.prepared_queue p ON p.card_id=q.card_id
+    WHERE p.active=1 AND p.tactic_source='captured'
+      AND p.tactic_hold_until IS NULL AND q.availability=p.availability_version"""
     equal_rows(db, expected,
                "SELECT card_id,started_at_completion FROM main.capture_recall_candidates",
                "capture_recall_candidates")
@@ -1911,8 +1929,10 @@ def stage_review_schedule_upgrade(db):
     # the current due head each fence a still-current prepared order. A
     # fence increments revision only when one of its two prior tokens equals it.
     events, = db.execute("""SELECT
+        (SELECT count(*) FROM temp.expected_restored_capture_pending) +
         (SELECT count(*) FROM temp.changed_review_dates c JOIN predecessor.prepared_queue p USING(card_id)
-         WHERE EXISTS(SELECT 1 FROM predecessor.queue_pending q WHERE q.card_id=c.card_id)) +
+         WHERE EXISTS(SELECT 1 FROM predecessor.queue_pending q WHERE q.card_id=c.card_id)
+            OR EXISTS(SELECT 1 FROM temp.expected_restored_capture_pending q WHERE q.card_id=c.card_id)) +
         (SELECT count(*) FROM temp.changed_review_dates c JOIN predecessor.prepared_queue p USING(card_id)
          WHERE p.due_at IS NULL AND EXISTS(SELECT 1 FROM predecessor.daily_day y
              JOIN predecessor.daily_clock k ON k.current_day=y.day
@@ -1921,6 +1941,7 @@ def stage_review_schedule_upgrade(db):
              WHERE n.kind=p.kind AND n.committed=0)) +
         (SELECT count(*) FROM temp.changed_review_dates c JOIN predecessor.prepared_queue p USING(card_id)
          WHERE p.due_at IS NULL AND p.kind='tactic' AND p.active=1 AND p.reserved=0
+         AND NOT EXISTS(SELECT 1 FROM temp.expected_restored_capture_pending q WHERE q.card_id=p.card_id)
          AND NOT EXISTS(SELECT 1 FROM predecessor.queue_issued q WHERE q.card_id=p.card_id
                 AND q.availability=p.availability_version AND q.schedule=p.schedule_version)) +
         (SELECT count(*) FROM temp.removed_review_due r JOIN predecessor.daily_day y ON y.day=r.day
@@ -2075,8 +2096,8 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
         recall_revision_delta = stage_capture_recall_upgrade(db) if capture_recall_upgrade else 0
         review_schedule_upgrade = predecessor["schema"] == REVIEW_RETENTION_SCHEMA - 1 and schema == REVIEW_RETENTION_SCHEMA
         if review_schedule_upgrade:
-            review_date_count, review_fence_delta = stage_review_schedule_upgrade(db)
             verify_capture_recall_candidates(db)
+            review_date_count, review_fence_delta = stage_review_schedule_upgrade(db)
         count = 0
         canonical_route_upgrade = predecessor["schema"] < CANONICAL_OPENING_ROUTE_SCHEMA <= schema
         unavailable_repertoires = "SELECT NULL AS repertoire_id WHERE 0"
@@ -2209,7 +2230,9 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
                 elif name == "study_order_state":
                     changes = {**changes, "revision": f"o.revision+{recall_revision_delta}"}
             if review_schedule_upgrade:
-                if name == "learning":
+                if name == "queue_pending":
+                    retained = f"{retained} UNION ALL SELECT {columns} FROM temp.expected_restored_capture_pending"
+                elif name == "learning":
                     changes = {"due_at": "(SELECT e.due_at FROM temp.expected_review_dates e WHERE e.card_id=o.card_id)"}
                 elif name == "prepared_queue":
                     changed = "EXISTS(SELECT 1 FROM temp.changed_review_dates c WHERE c.card_id=o.card_id)"
@@ -2217,6 +2240,8 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
                     changes = {
                         "due_at": f"CASE WHEN {changed} THEN min({due},coalesce(o.opening_due_at,{due})) ELSE o.due_at END",
                         "schedule_version": f"CASE WHEN {changed} THEN (SELECT c.schedule_version FROM temp.changed_review_dates c WHERE c.card_id=o.card_id) ELSE o.schedule_version END",
+                        "reserved": """CASE WHEN EXISTS(SELECT 1 FROM temp.expected_restored_capture_pending q
+                                      WHERE q.card_id=o.card_id) THEN 1 ELSE o.reserved END""",
                     }
                 elif name == "daily_clock":
                     changes = {"sequence": f"o.sequence+{review_date_count}", "coverage": "o.coverage+1"}
