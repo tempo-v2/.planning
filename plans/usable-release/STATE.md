@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `9c7b6af93f2e8d7baf92eb1a1f8e8cdac24be46d` on schema 108 with Core 0.2.12 (`182d967d9ccc938eb3531fce9c9b90cbf6503a09`). Independent review covered tree `7866afa674aab6c4f8908070b3f756f15eb67f69`. [Tempo #344](https://github.com/tempo-v2/tempo/pull/344) · [Core #16](https://github.com/tempo-v2/tempo-core-components/pull/16) · [Planning release selection #537](https://github.com/tempo-v2/.planning/pull/537)
+
+Board owns arrow outlines and inset coordinates, analysis isolates the hovered move and Settings owns the browser-local arrow count. Game Puzzles fresh selections and exact retained Start recovery remain independent across Back, remount and older v1 browser journals. Study and Pack recover immutable commands with addressed lifecycle fencing. Full integrated UI 397/397 and build passed. Native domain and service sources were identical to the verified #348 baseline (582 native boundary test lines). Packed Core browser and native Chromium journal compatibility checks passed, including controlled negative probes.
+
+Managed cutover verified 35 artifacts and preserved 3,451,070 rows across 211 tables and Study attempt 7468. Read-only readback confirmed matching binary and served UI, ready health, schema 108, retained dataset, 97% retention, single listener PID 68392. Stopped backup `20261221T144315.868617Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (5b2b3dee)
+
 Tempo runs as `5b2b3dee49c858eb5bfc9fb8ffcfb05d8f98c3cf` on schema 108 with Core 0.2.11. Fresh independent Astra review covered tree `38471db17d08c355dd9b100075c33ef9b5c007e2`. [Tempo #348](https://github.com/tempo-v2/tempo/pull/348) · [Planning migration #533](https://github.com/tempo-v2/.planning/pull/533) · [Planning projection #534](https://github.com/tempo-v2/.planning/pull/534) · [Planning release selection #535](https://github.com/tempo-v2/.planning/pull/535)
 
 Learning uses a global card-agnostic FSRS retention preference, default 97%, editable in Settings. Migration recalculates due dates from retained memory and assessment time. Captured confirmation selection is bounded across held and withdrawn backlog growth; existing confirmation and correction obligations remain independent. Full normal boundary, workspace typecheck, development and UI build passed on the reviewed tree, including 582 native boundary pass lines, 317 mounted boundary tests and 331 full UI tests.
