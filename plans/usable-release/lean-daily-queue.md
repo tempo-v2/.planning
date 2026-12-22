@@ -197,7 +197,7 @@ authoritative ready totals. It starts a bounded refill when 32 or fewer entries
 remain and leaves valid entries available while refilling. A compatible refill
 can retain up to three remaining addressed pass members at its head. The
 preservation check has a 25 ms budget in the existing worker. Advance validates the
-current member and priority before issuing the next lease, even across expected order invalidation from accepted earlier moves. Ordinary issuance outside the current head fences that order for background rebuilding and computes the mix effect from current maintained ready lane counters. Game issuance uses the existing membership and retry-spacing fences. If the pass ends
+current member and priority before issuing the next lease, even across expected order invalidation from accepted earlier moves. Ordinary issuance outside the current head fences that order for background rebuilding and computes the mix effect from current maintained ready lane counters. Game issuance uses the existing membership and retry-spacing fences. Queue may settle at most twelve exact prerequisite records for the addressed successor using earlier pass targets and durable accepted-parent unlock markers. A remaining worker-owned unlock returns Preparing without accepting Advance. If the pass ends
 early, completed effects and unissued work retain their own identities.
 Publish only against the captured Study day, compatible versions and committed
 cursor. When the basis has not changed, an identical empty incomplete order
@@ -218,7 +218,7 @@ A single required preparation worker coalesces requests. Stage and retire rows
 in indexed batches of at most 128 affected rows including triggers. Fence a
 stale build when rollover, invalidated input or incompatible consumption
 changes its publication basis. Optional grouping uses at most 32 additional
-route probes and 250 ms within the same preparation budget. If grouping cannot
+route probes and 250 ms within the same preparation budget, shared across alternate witnesses and exact suffix extension. Nonexact Catalog lookup pages reference addresses before current membership checks and counts retired references toward the probe limit. If grouping cannot
 finish, prepared single-target work can publish.
 
 Ordinary tactic preparation and tactic Add New share one indexed capture path.
