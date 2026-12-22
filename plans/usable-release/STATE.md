@@ -2,6 +2,16 @@
 
 ## Current recorded installation
 
+Tempo runs as `c91ccaaecc7fbbb5e17756a1457c37a68cbe9570` on schema 109 with Core 0.2.15. Independent review covered tree `855b68e2a2387b722bd5e91908a55eb48acfa345`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/355) · [Planning contract](https://github.com/tempo-v2/.planning/pull/549) · [Planning selection](https://github.com/tempo-v2/.planning/pull/552).
+
+Queue prepares ordinary authored opening presentations through allocated dependent introductions and preserves individually accepted assessments. Retained ordinary and Game opening passes share addressed continuation validation, current priority, and per-issuance allowance treatment. Missing optional grouping or competing Game content can fall back to useful prepared work, and a temporary Preparing response keeps the same Advance command available.
+
+All 607 registered native boundary checks and 413 required UI tests passed on the reviewed combined tree. Independent review verified both exact test ranges and controlled negative probes; actual Study consumer tests covered eight-move Spanish, mixed reviews/introductions, allowances, priority, restart, migration, missing publications and accepted receipt recovery.
+
+The sealed schema-109 qualification preserved 3,462,845 predecessor rows across 213 tables. Managed cutover preserved 3,462,903 rows across 213 tables and verified 35 sealed artifacts. Read-only live checks confirmed ready health, the same dataset and 1,623 Learning rows, retained tactic attempt 7995, registered server and workers, and served UI hashes. The stopped predecessor backup is `/Users/andy/Library/Application Support/Tempo Lean/backups/20261222T130656.670348Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (e960b12a)
+
 Tempo runs as `e960b12afa3fffea58cb35b87e268481be832336` on schema 109 with Core 0.2.15. Independent review covered tree `6c98ed2189f2dc597cab122fa44391e29a9e68b5`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/354) · [Planning selection](https://github.com/tempo-v2/.planning/pull/550).
 
 Daily Study, tactics and Drill show a green check at a correct conclusion and a red X for a miss, with a half-second hold and fade. Misses require actual guided board moves, including the rest of a missed tactical solution. Pending corrections resume on their issued activity and preserve the first assessment. Repertoire mix-ups permit blind retry. Spar retains legal free play and shows actual and expected moves for named-line departures in review.
