@@ -178,7 +178,7 @@ window can supply up to 64 eligible targets including that choice. Choose an
 active exact route with the most targets, then the shortest prefix through the
 last target, then stable line identity. Publish those targets in board order.
 For a move before a continuation's authored start, use exact prefix authority
-from the already captured witnesses. Optional matching may extend the selected exact authored suffix using addressed Catalog content and the allocated prerequisite records. It shares the existing grouping deadline and byte budget and cannot charge any unissued slot.
+from the already captured witnesses. Optional matching may extend the selected exact authored suffix at or after its authored start using addressed Catalog content and the allocated prerequisite records. It shares the existing grouping deadline and byte budget and cannot charge any unissued slot.
 Ordinary intervening tactics or unrelated openings resume in the normal mix
 after the pass. Ready retries and published Game openings keep their priority.
 Each issued member accounts for its actual review or introduction and obtains
@@ -197,7 +197,7 @@ authoritative ready totals. It starts a bounded refill when 32 or fewer entries
 remain and leaves valid entries available while refilling. A compatible refill
 can retain up to three remaining addressed pass members at its head. The
 preservation check has a 25 ms budget in the existing worker. Advance validates the
-current member and priority before issuing the next lease, even across expected order invalidation from accepted earlier moves. Issuance outside the current head fences that order for background rebuilding. If the pass ends
+current member and priority before issuing the next lease, even across expected order invalidation from accepted earlier moves. Ordinary issuance outside the current head fences that order for background rebuilding and computes the mix effect from current maintained ready lane counters. Game issuance uses the existing membership and retry-spacing fences. If the pass ends
 early, completed effects and unissued work retain their own identities.
 Publish only against the captured Study day, compatible versions and committed
 cursor. When the basis has not changed, an identical empty incomplete order
