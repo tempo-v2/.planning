@@ -2,6 +2,16 @@
 
 ## Current recorded installation
 
+Tempo runs as `e960b12afa3fffea58cb35b87e268481be832336` on schema 109 with Core 0.2.15. Independent review covered tree `6c98ed2189f2dc597cab122fa44391e29a9e68b5`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/354) · [Planning selection](https://github.com/tempo-v2/.planning/pull/550).
+
+Daily Study, tactics and Drill show a green check at a correct conclusion and a red X for a miss, with a half-second hold and fade. Misses require actual guided board moves, including the rest of a missed tactical solution. Pending corrections resume on their issued activity and preserve the first assessment. Repertoire mix-ups permit blind retry. Spar retains legal free play and shows actual and expected moves for named-line departures in review.
+
+All 592 named native boundary cases passed on the reviewed tree, and all 413 mounted tests passed on rerun after a timing failure. All 426 UI tests and the bundle build passed on identical UI source. Controlled negative probes and restored checks verified correction storage, pack query composition and nonallocating Drill resume.
+
+Qualification preserved 3,462,853 rows across 211 predecessor tables. Managed cutover preserved 3,462,864 rows across 211 tables and verified 35 sealed artifacts. Read-only live checks verified ready health, retained dataset and Study, registered processes, private browser surface and served assets. The stopped predecessor backup is `/Users/andy/Library/Application Support/Tempo Lean/backups/20261222T122735.671960Z-before-managed-cutover/tempo.sqlite3`. The stopped backup retained Study attempt 7995. The live readback observed attempt 7995.
+
+## Previous release (96720ba5)
+
 Tempo runs as `96720ba5221b819375c6d733df833e32d0bc703e` on schema 108 with Core 0.2.15 (`ce6c28352b9d0c59e3b7f7673349171624f0677c`). Fresh independent Astra review covered tree `917081faffc4dc31d278c5a377e39018aeb85dcb`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/353) · [Planning selection](https://github.com/tempo-v2/.planning/pull/546).
 
 Opening Browse supports selecting a saved line and removing a chosen move and its remaining suffix with explicit retained/deleted preview. Exact shared replies and Learning remain preserved; receipt validation and addressed journal recovery withstand preview changes, overlapping retry, page remount, peer-window settlement and unavailable routes. All 590 native pass lines, 409 mounted boundary tests, 422 full UI tests, native trim and receipt replay checks, controlled negatives and restored checks passed. Fresh usability trial completed the intended edit on disposable data and SQLite verified the exact retained prefix and independent lines.
