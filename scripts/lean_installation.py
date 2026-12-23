@@ -54,6 +54,7 @@ PREPARED_OPENING_CONTENT_SCHEMA = 89
 STOCKFISH_DATASET_CACHE_SCHEMA = 101
 STOCKFISH_SEPARATE_CACHE_SCHEMA = 102
 REVIEW_RETENTION_SCHEMA = 108
+GAME_TACTIC_CUTOFF_SCHEMA = 110
 GAME_PAYLOAD_CHUNK = 262144
 STUDY_37_RETIRED = frozenset("""
     approved_opening_edit opening_line_receipt opening_line_assessment opening_review_claim
@@ -1960,6 +1961,57 @@ def stage_review_schedule_upgrade(db):
     return count, delta
 
 
+def verify_game_tactic_cutoff(db):
+    """Derive the scope independently from the predecessor's archived chronology."""
+    cutoff = (2026, 9, 1)
+    excluded = []
+    for game, played_on, utc, day in db.execute("""
+        SELECT id,substr(played_on,1,64),
+            CASE WHEN json_valid(occurrence) THEN json_extract(occurrence,'$[0]') END,
+            CASE WHEN json_valid(occurrence) THEN json_extract(occurrence,'$[2]') END
+        FROM predecessor.games
+    """):
+        normalized = archived_game_day(played_on, utc, day)
+        parsed = tuple(map(int, normalized.rsplit("-", 2))) if normalized is not None else None
+        if parsed is None or parsed < cutoff:
+            excluded.append((game,))
+    db.execute("CREATE TEMP TABLE expected_cutoff_exclusions(game_id TEXT PRIMARY KEY)")
+    db.executemany("INSERT INTO temp.expected_cutoff_exclusions VALUES (?)", excluded)
+    equal_rows(db, "SELECT game_id FROM temp.expected_cutoff_exclusions",
+               "SELECT game_id FROM main.game_tactic_cutoff_exclusions", "game tactic cutoff scope")
+
+    require(db.execute("SELECT singleton,revision FROM main.game_tactic_cutoff_revision").fetchall() == [(1, 0)],
+            "Stopped game tactic cutoff migration has an unexpected revision")
+    require(db.execute("SELECT 1 FROM main.game_tactic_cutoff_repair LIMIT 1").fetchone() is None,
+            "Stopped game tactic cutoff migration left unfinished scope repair")
+    require(db.execute("SELECT 1 FROM main.game_tactic_cutoff_retired_seals LIMIT 1").fetchone() is None,
+            "Stopped game tactic cutoff migration fabricated retired seal observations")
+    counts = {}
+    for table in ("simple_game_tactic_work", "capture_qualification", "capture_answer_recheck",
+                  "fork_findings", "fork_payoff_recheck", "line_tactic_findings"):
+        require(db.execute(f"""
+            SELECT 1 FROM main.{table} w
+            WHERE w.cutoff_excluded <> EXISTS(
+                SELECT 1 FROM temp.expected_cutoff_exclusions e WHERE e.game_id=w.game_id)
+            LIMIT 1
+        """).fetchone() is None, f"Incorrect game tactic cutoff flags in {table}")
+        counts[table], = db.execute(
+            f"SELECT count(*) FROM main.{table} WHERE cutoff_excluded=1 AND outcome IS NULL"
+        ).fetchone()
+    require(db.execute("""
+        SELECT 1 FROM main.game_puzzle_reuse_pending p
+        JOIN main.simple_game_tactic_work w ON w.id=p.work
+        WHERE p.cutoff_excluded<>w.cutoff_excluded LIMIT 1
+    """).fetchone() is None, "Incorrect game tactic cutoff flags in pending collection reuse")
+    require(db.execute("""
+        SELECT 1 FROM main.job_games w JOIN main.jobs j ON j.id=w.job_id
+        WHERE w.cutoff_excluded<>(j.tactic_detector IS NOT NULL AND EXISTS(
+            SELECT 1 FROM temp.expected_cutoff_exclusions e WHERE e.game_id=w.game_id))
+        LIMIT 1
+    """).fetchone() is None, "Incorrect game tactic cutoff flags in job assignments")
+    return {"excluded_games": len(excluded), "excluded_unfinished_work": counts}
+
+
 def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payoffs=None,
                           game_reconciliation=None):
     predecessor = identity(before)
@@ -1999,6 +2051,8 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
         tables = db.execute(
             "SELECT name FROM predecessor.sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'"
         ).fetchall()
+        cutoff_upgrade = predecessor["schema"] < GAME_TACTIC_CUTOFF_SCHEMA <= schema
+        cutoff_evidence = verify_game_tactic_cutoff(db) if cutoff_upgrade else {}
         cache_evidence = {}
         if schema >= STOCKFISH_SEPARATE_CACHE_SCHEMA:
             require(db.execute("SELECT 1 FROM main.sqlite_schema WHERE name='stockfish_cache'").fetchone()
@@ -2338,6 +2392,14 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
                     changes = fence_unvalidated_order(changes)
             if payload_upgrade and name == "jobs":
                 changes = {**changes, "upload_file": "NULL", "payload": "NULL"}
+            if cutoff_upgrade and name in ("capture_status", "fork_status", "capture_answer_recheck_status"):
+                source = {"capture_status": "capture_qualification",
+                          "fork_status": "fork_findings",
+                          "capture_answer_recheck_status": "capture_answer_recheck"}[name]
+                criteria = f"FROM predecessor.{source} w WHERE NOT EXISTS(SELECT 1 FROM temp.expected_cutoff_exclusions e WHERE e.game_id=w.game_id)"
+                changes["unresolved"] = f"(SELECT count(*) {criteria} AND w.outcome IS NULL)"
+                if name == "capture_status":
+                    changes["retrying"] = f"(SELECT count(*) {criteria} AND w.last_error IS NOT NULL AND w.outcome IS NULL)"
             if changes:
                 selectors = [f"{changes.get(column, f'o.{quoted_column}')} AS {quoted_column}"
                              for column, quoted_column in zip(column_names, quoted)]
@@ -2371,7 +2433,7 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
             require(actual == capture_fens and actual.keys() == source_keys
                     and all(isinstance(fen, str) and fen for fen in actual.values()),
                     "Archived capture FENs differ from the addressed disposable migration")
-    result = {**payload_evidence, **coverage_receipt_evidence, **game_fork_evidence, **cache_evidence,
+    result = {**payload_evidence, **coverage_receipt_evidence, **game_fork_evidence, **cache_evidence, **cutoff_evidence,
               "predecessor_tables": len(tables), "predecessor_rows": count,
               "retained_study_attempt": expected["active"]}
     if "opening_line" in expected:

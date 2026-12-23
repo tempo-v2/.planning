@@ -618,6 +618,39 @@ leaves the last accepted checkpoint available for retry. A started commit
 settles before the writer accepts the next proposal. Explicit comparison
 acceptance and receipt recovery keep the same durable job identity.
 
+### Fixed game-tactic discovery scope
+
+Automated game-tactic discovery and qualification cover games whose canonical
+archived source day is on or after 2026-09-01, inclusive. Games supplies that
+addressed date fact, using its existing normalized occurrence chronology. The
+Runner applies the fixed scope to detector admission, archive traversal, retries
+and resumed work. Unknown dates cannot establish eligibility. Game acceptance,
+archive replay, repertoire comparison, explicit interactive analysis, and Study
+of published exercises retain their existing operation contracts.
+
+Tactics qualification owns the same scope for unfinished shared and retained
+qualification work. Before offering a new engine or detector turn, the owning
+indexed work queue excludes out-of-scope occurrences regardless of their origin,
+revision, cursor, retry date or publication phase. Persisted scores, scan
+observations, accepted verdicts, publications, issued content, Learning and
+receipts survive the cutover. A scope exclusion is distinct from a negative
+finding or completed analysis. Preserve an excluded game's complete retained
+seal as addressed archived observations while advancing its exact checkpoint.
+This settlement has zero destination publication, withdrawal or new search
+effects. A previously accepted command replays its receipt; a late unaccepted
+delivery is fenced at its addressed work identity. No scan is required to
+apply the cutoff during migration. An accepted chronology enrichment updates
+scope and its revision. Bounded repair of an affected game's indexed work
+may leave that lane preparing when its head is stale. Independent clean
+heads remain available.
+
+Activity reports only eligible remaining automated qualification work through
+the existing bounded read and census operations. It has no admission authority.
+The existing indexed head bounds and physical slot/deadline limits apply, and
+unrelated archive size or out-of-scope pending work cannot extend a search
+offer. Cutover preserves the previous dataset and verifies the eligible and
+excluded counts independently before and after migration.
+
 ### Schema 92 shared material qualification and missed review
 
 | Operation and owner | Permitted inputs and effects | Bounds and lifetime |

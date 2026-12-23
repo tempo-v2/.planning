@@ -91,6 +91,53 @@ class CaptureRecallPreservationTest(unittest.TestCase):
                 host.stage_capture_recall_upgrade(db)
 
 
+class GameTacticCutoffPreservationTest(unittest.TestCase):
+    def test_scope_is_derived_independently_and_flags_are_verified(self):
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.executescript("""
+                ATTACH ':memory:' AS predecessor;
+                CREATE TABLE predecessor.games(id,played_on,occurrence);
+                INSERT INTO predecessor.games VALUES
+                    ('old','2026.09.01','["2026-08-31",null,"2026-09-01",null]'),
+                    ('boundary','2026.09.01','[null,null,null,null]'),
+                    ('recent','2026.09.02','[null,null,"2026-09-02",null]'),
+                    ('unknown',NULL,'[null,null,null,null]'),
+                    ('whitespace',NULL,'["2026-09-01 ",null,null,null]'),
+                    ('extended',NULL,'["+10000-01-01",null,null,null]');
+                CREATE TABLE game_tactic_cutoff_exclusions(game_id);
+                INSERT INTO game_tactic_cutoff_exclusions VALUES ('old'),('unknown');
+                CREATE TABLE game_tactic_cutoff_repair(game_id,after_job);
+                CREATE TABLE game_tactic_cutoff_retired_seals(job,payload,game_id,detector_version,before_offset,after_offset,observations);
+                CREATE TABLE game_tactic_cutoff_revision(singleton,revision);
+                INSERT INTO game_tactic_cutoff_revision VALUES (1,0);
+                CREATE TABLE simple_game_tactic_work(id,game_id,outcome,cutoff_excluded);
+                INSERT INTO simple_game_tactic_work VALUES
+                    (1,'old',NULL,1),(2,'old','published',1),(3,'boundary',NULL,0);
+                CREATE TABLE game_puzzle_reuse_pending(work,cutoff_excluded);
+                INSERT INTO game_puzzle_reuse_pending VALUES (1,1),(3,0);
+                CREATE TABLE jobs(id,tactic_detector);
+                INSERT INTO jobs VALUES (1,'mate'),(2,NULL);
+                CREATE TABLE job_games(job_id,game_id,cutoff_excluded);
+                INSERT INTO job_games VALUES (1,'old',1),(2,'old',0),(1,'recent',0);
+            """)
+            for table in ("capture_qualification", "capture_answer_recheck", "fork_findings",
+                          "fork_payoff_recheck", "line_tactic_findings"):
+                db.execute(f"CREATE TABLE {table}(game_id,outcome,cutoff_excluded)")
+                db.execute(f"INSERT INTO {table} VALUES ('unknown',NULL,1),('recent',NULL,0)")
+            evidence = host.verify_game_tactic_cutoff(db)
+            self.assertEqual(evidence["excluded_games"], 2)
+            self.assertEqual(evidence["excluded_unfinished_work"]["simple_game_tactic_work"], 1)
+            db.execute("DROP TABLE temp.expected_cutoff_exclusions")
+            db.execute("INSERT INTO game_tactic_cutoff_retired_seals VALUES (1,'fake','old',1,0,1,'[]')")
+            with self.assertRaisesRegex(ValueError, "fabricated retired seal"):
+                host.verify_game_tactic_cutoff(db)
+            db.execute("DELETE FROM game_tactic_cutoff_retired_seals")
+            db.execute("DROP TABLE temp.expected_cutoff_exclusions")
+            db.execute("UPDATE simple_game_tactic_work SET cutoff_excluded=0 WHERE id=1")
+            with self.assertRaisesRegex(ValueError, "Incorrect game tactic cutoff flags"):
+                host.verify_game_tactic_cutoff(db)
+
+
 class ReviewSchedulePreservationTest(unittest.TestCase):
     def test_date_only_migration_and_precise_queue_projection(self):
         with TemporaryDirectory() as directory:
