@@ -1984,6 +1984,8 @@ def verify_game_tactic_cutoff(db):
             "Stopped game tactic cutoff migration has an unexpected revision")
     require(db.execute("SELECT 1 FROM main.game_tactic_cutoff_repair LIMIT 1").fetchone() is None,
             "Stopped game tactic cutoff migration left unfinished scope repair")
+    require(db.execute("SELECT 1 FROM main.game_tactic_cutoff_retired_seals LIMIT 1").fetchone() is None,
+            "Stopped game tactic cutoff migration fabricated retired seal observations")
     counts = {}
     for table in ("simple_game_tactic_work", "capture_qualification", "capture_answer_recheck",
                   "fork_findings", "fork_payoff_recheck", "line_tactic_findings"):

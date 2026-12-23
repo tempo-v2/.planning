@@ -106,7 +106,8 @@ class GameTacticCutoffPreservationTest(unittest.TestCase):
                     ('extended',NULL,'["+10000-01-01",null,null,null]');
                 CREATE TABLE game_tactic_cutoff_exclusions(game_id);
                 INSERT INTO game_tactic_cutoff_exclusions VALUES ('old'),('unknown');
-                CREATE TABLE game_tactic_cutoff_repair(game_id);
+                CREATE TABLE game_tactic_cutoff_repair(game_id,after_job);
+                CREATE TABLE game_tactic_cutoff_retired_seals(job,payload,game_id,detector_version,before_offset,after_offset,observations);
                 CREATE TABLE game_tactic_cutoff_revision(singleton,revision);
                 INSERT INTO game_tactic_cutoff_revision VALUES (1,0);
                 CREATE TABLE simple_game_tactic_work(id,game_id,outcome,cutoff_excluded);
@@ -126,6 +127,11 @@ class GameTacticCutoffPreservationTest(unittest.TestCase):
             evidence = host.verify_game_tactic_cutoff(db)
             self.assertEqual(evidence["excluded_games"], 2)
             self.assertEqual(evidence["excluded_unfinished_work"]["simple_game_tactic_work"], 1)
+            db.execute("DROP TABLE temp.expected_cutoff_exclusions")
+            db.execute("INSERT INTO game_tactic_cutoff_retired_seals VALUES (1,'fake','old',1,0,1,'[]')")
+            with self.assertRaisesRegex(ValueError, "fabricated retired seal"):
+                host.verify_game_tactic_cutoff(db)
+            db.execute("DELETE FROM game_tactic_cutoff_retired_seals")
             db.execute("DROP TABLE temp.expected_cutoff_exclusions")
             db.execute("UPDATE simple_game_tactic_work SET cutoff_excluded=0 WHERE id=1")
             with self.assertRaisesRegex(ValueError, "Incorrect game tactic cutoff flags"):

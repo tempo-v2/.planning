@@ -634,10 +634,15 @@ indexed work queue excludes out-of-scope occurrences regardless of their origin,
 revision, cursor, retry date or publication phase. Persisted scores, scan
 observations, accepted verdicts, publications, issued content, Learning and
 receipts survive the cutover. A scope exclusion is distinct from a negative
-finding or completed analysis. An accepted seal or command can settle its
-existing evidence; it cannot admit new discovery or qualification searches for
-an excluded game. Any late unaccepted delivery is fenced at its addressed
-work identity. No scan is required to apply the cutoff during migration.
+finding or completed analysis. Preserve an excluded game's complete retained
+seal as addressed archived observations while advancing its exact checkpoint.
+This settlement has zero destination publication, withdrawal or new search
+effects. A previously accepted command replays its receipt; a late unaccepted
+delivery is fenced at its addressed work identity. No scan is required to
+apply the cutoff during migration. An accepted chronology enrichment updates
+scope and its revision. Bounded repair of an affected game's indexed work
+may leave that lane preparing when its head is stale. Independent clean
+heads remain available.
 
 Activity reports only eligible remaining automated qualification work through
 the existing bounded read and census operations. It has no admission authority.
