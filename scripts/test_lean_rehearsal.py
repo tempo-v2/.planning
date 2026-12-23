@@ -92,6 +92,15 @@ class CaptureRecallPreservationTest(unittest.TestCase):
 
 
 class GameTacticCutoffPreservationTest(unittest.TestCase):
+    def test_search_census_rejects_typed_invalid_saved_payloads(self):
+        self.assertEqual(host.observed_game_tactic_searches('[4,5]', 1, '{"pending":false}'),
+                         (0, True))
+        self.assertEqual(host.observed_game_tactic_searches('["a2a3","a2a4"]', 1, '{"pending":false}'),
+                         (1, True))
+        valid = '{"pending":{"fen":"x","roots":["a2a3"],"defense":true},"checked":[]}'
+        self.assertEqual(host.observed_game_tactic_searches('[4,5]', 1, valid), (1, True))
+        self.assertEqual(host.observed_game_tactic_searches('["a2a3"]', 1, valid), (1, False))
+
     def test_scope_is_derived_independently_and_flags_are_verified(self):
         with closing(sqlite3.connect(":memory:")) as db:
             db.executescript("""

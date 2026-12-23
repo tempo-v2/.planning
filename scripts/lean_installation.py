@@ -1962,6 +1962,59 @@ def stage_review_schedule_upgrade(db):
     return count, delta
 
 
+def observed_game_tactic_searches(legal, cursor, exchange):
+    """Count readable saved root lists and typed pending exchange probes."""
+    def strings(value):
+        return isinstance(value, list) and all(isinstance(item, str) for item in value)
+
+    def probe(value):
+        return (isinstance(value, dict) and set(value) == {"fen", "roots", "defense"}
+                and isinstance(value["fen"], str) and strings(value["roots"])
+                and isinstance(value["defense"], bool))
+
+    def integer(value, low, high):
+        return type(value) is int and low <= value <= high
+
+    def root(value):
+        if not isinstance(value, dict) or not isinstance(value.get("first_move"), str):
+            return False
+        score = value.get("score")
+        if not isinstance(score, dict):
+            return False
+        if score.get("kind") == "centipawns":
+            return integer(score.get("white"), -(2**31), 2**31 - 1)
+        if score.get("kind") == "mate":
+            return score.get("winner") in ("white", "black") and integer(score.get("moves"), 0, 2**32 - 1)
+        return False
+
+    def checked(value):
+        return (isinstance(value, dict) and probe(value.get("probe"))
+                and root(value.get("root")) and strings(value.get("variation")))
+
+    searches = 0
+    unknown = False
+    try:
+        moves = json.loads(legal)
+        if not strings(moves):
+            raise ValueError("Invalid root list")
+        searches = max(len(moves) - cursor, 0)
+    except (ValueError, TypeError):
+        unknown = True
+    if exchange is not None:
+        try:
+            progress = json.loads(exchange)
+            if (not isinstance(progress, dict)
+                    or progress.get("reviewed") not in (None, "Ordinary", "Exchange", "ReviewOnly")
+                    or (progress.get("pending") is not None and not probe(progress["pending"]))
+                    or not isinstance(progress.get("checked"), list)
+                    or not all(checked(value) for value in progress["checked"])):
+                raise ValueError("Invalid exchange progress")
+            searches += int(progress.get("pending") is not None)
+        except (ValueError, TypeError):
+            unknown = True
+    return searches, unknown
+
+
 def verify_game_tactic_cutoff(db):
     """Derive the scope independently from the predecessor's archived chronology."""
     cutoff = date(2026, 9, 1)
@@ -2019,17 +2072,13 @@ def verify_game_tactic_cutoff(db):
     # excluded row remains present, including its partial root score cursor.
     search_counts = {0: 0, 1: 0}
     unknown_counts = {0: 0, 1: 0}
-    for excluded_flag, searches, unknown in db.execute("""
-        SELECT cutoff_excluded,
-            sum(CASE WHEN json_valid(legal) THEN max(json_array_length(legal)-cursor,0) ELSE 0 END)
-            + sum(CASE WHEN json_valid(exchange_progress)
-                       THEN coalesce(json_type(exchange_progress,'$.pending') <> 'null',0) ELSE 0 END),
-            sum(CASE WHEN NOT json_valid(legal) OR
-                (exchange_progress IS NOT NULL AND NOT json_valid(exchange_progress)) THEN 1 ELSE 0 END)
-        FROM main.simple_game_tactic_work WHERE outcome IS NULL GROUP BY cutoff_excluded
+    for excluded_flag, legal, cursor, exchange in db.execute("""
+        SELECT cutoff_excluded,legal,cursor,exchange_progress
+        FROM main.simple_game_tactic_work WHERE outcome IS NULL
     """):
-        search_counts[excluded_flag] = searches
-        unknown_counts[excluded_flag] = unknown
+        searches, unknown = observed_game_tactic_searches(legal, cursor, exchange)
+        search_counts[excluded_flag] += searches
+        unknown_counts[excluded_flag] += unknown
     return {"excluded_games": len(excluded), "excluded_unfinished_work": counts,
             "game_tactic_searches": {"before": search_counts[0] + search_counts[1],
                                      "after": search_counts[0], "excluded": search_counts[1],
