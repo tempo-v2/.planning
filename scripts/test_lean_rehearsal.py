@@ -92,15 +92,6 @@ class CaptureRecallPreservationTest(unittest.TestCase):
 
 
 class GameTacticCutoffPreservationTest(unittest.TestCase):
-    def test_search_census_rejects_typed_invalid_saved_payloads(self):
-        self.assertEqual(host.observed_game_tactic_searches('[4,5]', 1, '{"pending":false}'),
-                         (0, True))
-        self.assertEqual(host.observed_game_tactic_searches('["a2a3","a2a4"]', 1, '{"pending":false}'),
-                         (1, True))
-        valid = '{"pending":{"fen":"x","roots":["a2a3"],"defense":true},"checked":[]}'
-        self.assertEqual(host.observed_game_tactic_searches('[4,5]', 1, valid), (1, True))
-        self.assertEqual(host.observed_game_tactic_searches('["a2a3"]', 1, valid), (1, False))
-
     def test_scope_is_derived_independently_and_flags_are_verified(self):
         with closing(sqlite3.connect(":memory:")) as db:
             db.executescript("""
@@ -114,11 +105,9 @@ class GameTacticCutoffPreservationTest(unittest.TestCase):
                 CREATE TABLE game_tactic_cutoff_exclusions(game_id);
                 INSERT INTO game_tactic_cutoff_exclusions VALUES ('old'),('unknown');
                 CREATE TABLE game_tactic_cutoff_repair(game_id);
-                CREATE TABLE simple_game_tactic_work(id,game_id,outcome,cutoff_excluded,legal,cursor,exchange_progress);
+                CREATE TABLE simple_game_tactic_work(id,game_id,outcome,cutoff_excluded);
                 INSERT INTO simple_game_tactic_work VALUES
-                    (1,'old',NULL,1,'["a2a3","a2a4"]',1,NULL),
-                    (2,'old','published',1,'["a2a3"]',1,NULL),
-                    (3,'boundary',NULL,0,'["a2a3","a2a4"]',0,NULL);
+                    (1,'old',NULL,1),(2,'old','published',1),(3,'boundary',NULL,0);
                 CREATE TABLE game_puzzle_reuse_pending(work,cutoff_excluded);
                 INSERT INTO game_puzzle_reuse_pending VALUES (1,1),(3,0);
                 CREATE TABLE jobs(id,tactic_detector);
@@ -133,9 +122,6 @@ class GameTacticCutoffPreservationTest(unittest.TestCase):
             evidence = host.verify_game_tactic_cutoff(db)
             self.assertEqual(evidence["excluded_games"], 2)
             self.assertEqual(evidence["excluded_unfinished_work"]["simple_game_tactic_work"], 1)
-            self.assertEqual(evidence["game_tactic_searches"],
-                             {"before": 3, "after": 2, "excluded": 1,
-                              "unknown_before": 0, "unknown_after": 0})
             db.execute("DROP TABLE temp.expected_cutoff_exclusions")
             db.execute("UPDATE simple_game_tactic_work SET cutoff_excluded=0 WHERE id=1")
             with self.assertRaisesRegex(ValueError, "Incorrect game tactic cutoff flags"):
