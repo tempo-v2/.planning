@@ -3,7 +3,6 @@
 from calendar import monthrange
 from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass
-from datetime import date, datetime
 from ctypes import CDLL, c_float
 from io import BytesIO
 import fcntl
@@ -1964,7 +1963,7 @@ def stage_review_schedule_upgrade(db):
 
 def verify_game_tactic_cutoff(db):
     """Derive the scope independently from the predecessor's archived chronology."""
-    cutoff = date(2026, 9, 1)
+    cutoff = (2026, 9, 1)
     excluded = []
     for game, played_on, utc, day in db.execute("""
         SELECT id,substr(played_on,1,64),
@@ -1972,17 +1971,8 @@ def verify_game_tactic_cutoff(db):
             CASE WHEN json_valid(occurrence) THEN json_extract(occurrence,'$[2]') END
         FROM predecessor.games
     """):
-        preferred = utc if utc is not None else day
-        source = preferred if preferred is not None else played_on
-        parsed = None
-        if isinstance(source, str):
-            formats = ("%Y-%m-%d",) if preferred is not None else ("%Y.%m.%d", "%Y-%m-%d")
-            for fmt in formats:
-                try:
-                    parsed = datetime.strptime(source, fmt).date()
-                    break
-                except ValueError:
-                    continue
+        normalized = archived_game_day(played_on, utc, day)
+        parsed = tuple(map(int, normalized.rsplit("-", 2))) if normalized is not None else None
         if parsed is None or parsed < cutoff:
             excluded.append((game,))
     db.execute("CREATE TEMP TABLE expected_cutoff_exclusions(game_id TEXT PRIMARY KEY)")
@@ -1990,6 +1980,8 @@ def verify_game_tactic_cutoff(db):
     equal_rows(db, "SELECT game_id FROM temp.expected_cutoff_exclusions",
                "SELECT game_id FROM main.game_tactic_cutoff_exclusions", "game tactic cutoff scope")
 
+    require(db.execute("SELECT singleton,revision FROM main.game_tactic_cutoff_revision").fetchall() == [(1, 0)],
+            "Stopped game tactic cutoff migration has an unexpected revision")
     require(db.execute("SELECT 1 FROM main.game_tactic_cutoff_repair LIMIT 1").fetchone() is None,
             "Stopped game tactic cutoff migration left unfinished scope repair")
     counts = {}

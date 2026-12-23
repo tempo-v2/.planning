@@ -101,10 +101,14 @@ class GameTacticCutoffPreservationTest(unittest.TestCase):
                     ('old','2026.09.01','["2026-08-31",null,"2026-09-01",null]'),
                     ('boundary','2026.09.01','[null,null,null,null]'),
                     ('recent','2026.09.02','[null,null,"2026-09-02",null]'),
-                    ('unknown',NULL,'[null,null,null,null]');
+                    ('unknown',NULL,'[null,null,null,null]'),
+                    ('whitespace',NULL,'["2026-09-01 ",null,null,null]'),
+                    ('extended',NULL,'["+10000-01-01",null,null,null]');
                 CREATE TABLE game_tactic_cutoff_exclusions(game_id);
                 INSERT INTO game_tactic_cutoff_exclusions VALUES ('old'),('unknown');
                 CREATE TABLE game_tactic_cutoff_repair(game_id);
+                CREATE TABLE game_tactic_cutoff_revision(singleton,revision);
+                INSERT INTO game_tactic_cutoff_revision VALUES (1,0);
                 CREATE TABLE simple_game_tactic_work(id,game_id,outcome,cutoff_excluded);
                 INSERT INTO simple_game_tactic_work VALUES
                     (1,'old',NULL,1),(2,'old','published',1),(3,'boundary',NULL,0);
