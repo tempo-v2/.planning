@@ -659,7 +659,10 @@ subsequent import or chronology change. This includes unknown dates. Neither a
 later corrected date, another scan, a new detector revision nor collection
 reuse can reopen those lanes. Other detectors still use current chronology.
 Tactics fences late deliveries and reclaims retired unfinished rows through
-bounded repair. Preserve accepted outcomes including mate facts, versioned
+bounded repair. Preserve a compact retired receipt for any excluded unfinished
+shared work with a positive cursor, exchange step, generation or previous
+generation receipt. Keep every previous generation cursor unchanged.
+Preserve accepted outcomes including mate facts, versioned
 addresses and replay cursors. Never reuse a retired work id.
 
 Store one copy of each candidate input. Eligible unfinished turns retain their

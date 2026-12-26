@@ -1012,7 +1012,11 @@ def recover_pre_activation(installation, entry):
                             binary, sealed, installed.schema, upgraded)
                 candidate.verify(installation)
             else:
+                # Schema 113 commits atomically. restore() verifies every projected
+                # survivor and archives the compact image before replacing it.
                 require(installed.schema < host.GAME_PAYLOAD_SCHEMA <= upgraded
+                        or (installed.schema == host.MATERIAL_STORAGE_SCHEMA - 1
+                            and current_schema == upgraded == host.MATERIAL_STORAGE_SCHEMA)
                         or (host.material_mate_safety_upgrade(installed.schema, upgraded)
                             and current_schema == host.GAME_MATERIAL_MATE_SAFETY_SCHEMA - 1),
                         "The interrupted older migration requires its original comparison")

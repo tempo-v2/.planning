@@ -97,7 +97,12 @@ class MaterialStorageTest(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name).resolve()
         self.before = self.root / "sealed.sqlite3"
-        with closing(sqlite3.connect(self.before)) as db:
+        self.predecessor(self.before)
+        self.hash = host.sha256(self.before)
+
+    @staticmethod
+    def predecessor(before):
+        with closing(sqlite3.connect(before)) as db:
             db.executescript("""
                 PRAGMA application_id=0x544D5032;
                 PRAGMA user_version=112;
@@ -120,13 +125,20 @@ class MaterialStorageTest(unittest.TestCase):
                     (1,'old','kept','{"fen":"old"}','[1]','[2]','e',1,2,3,1),
                     (2,'current',NULL,'{"fen":"here","lines":[1]}','[1]','[2]','e',1,2,3,1),
                     (3,'current','published','{"legal":[],"captures":[2]}','[1]','[2]','e',1,2,3,2),
-                    (4,'old',NULL,'{}','[]','[]',NULL,NULL,NULL,NULL,0);
+                    (4,'old',NULL,'{}','[]','[]',NULL,NULL,NULL,NULL,0),
+                    (5,'old',NULL,'{}','[1]','[2]','e',1,2,3,0),
+                    (6,'old',NULL,'{}','[1]','[2]','e',1,2,3,0),
+                    (7,'old',NULL,'{}','[1]','[2]','e',1,2,3,1),
+                    (8,'old',NULL,'{}','[]','[]',NULL,NULL,NULL,NULL,0);
+                ALTER TABLE simple_game_tactic_work ADD COLUMN cursor INTEGER DEFAULT 0;
+                ALTER TABLE simple_game_tactic_work ADD COLUMN exchange_step INTEGER DEFAULT 0;
+                UPDATE simple_game_tactic_work SET cursor=1 WHERE id=5;
+                UPDATE simple_game_tactic_work SET exchange_step=1 WHERE id=6;
                 CREATE TABLE simple_tactic_previous_generation(work, generation, cursor);
                 INSERT INTO simple_tactic_previous_generation VALUES (1,0,3),(4,0,1);
                 CREATE TABLE game_puzzle_reuse_pending(work);
                 INSERT INTO game_puzzle_reuse_pending VALUES (1),(3),(4);
             """)
-        self.hash = host.sha256(self.before)
 
     def test_archive_must_restore_before_destructive_command(self):
         database = self.root / "trial.sqlite3"
@@ -149,11 +161,10 @@ class MaterialStorageTest(unittest.TestCase):
                 host.migrate_material_storage("tempo", None, self.before, self.root, "a"*40, "0"*64)
             invoke.assert_not_called()
 
-    def test_retained_inputs_and_exact_work_survivors(self):
-        target = self.root / "trial.sqlite3"
-        host.sqlite_backup(self.before, target)
+    @staticmethod
+    def upgraded(before, target):
+        host.sqlite_backup(before, target)
         with closing(sqlite3.connect(target)) as db:
-            db.execute("ATTACH ? AS predecessor", (str(self.before),))
             db.executescript("""
                 PRAGMA user_version=113;
                 DROP TABLE main.simple_tactic_previous_generation;
@@ -172,11 +183,26 @@ class MaterialStorageTest(unittest.TestCase):
                     (1,'old','kept','{}','[]','[]',NULL,NULL,NULL,NULL,1),
                     (2,'current',NULL,'{"lines":[1]}','[1]','[2]','e',1,2,3,1),
                     (3,'current','published','{"captures":[2]}','[1]','[2]','e',1,2,3,2);
-                UPDATE sqlite_sequence SET seq=4 WHERE name='simple_game_tactic_work';
+                INSERT INTO simple_game_tactic_work VALUES
+                    (4,'old','retired','{}','[]','[]',NULL,NULL,NULL,NULL,0),
+                    (5,'old','retired','{}','[]','[]',NULL,NULL,NULL,NULL,0),
+                    (6,'old','retired','{}','[]','[]',NULL,NULL,NULL,NULL,0),
+                    (7,'old','retired','{}','[]','[]',NULL,NULL,NULL,NULL,1);
+                ALTER TABLE simple_game_tactic_work ADD COLUMN cursor INTEGER DEFAULT 0;
+                ALTER TABLE simple_game_tactic_work ADD COLUMN exchange_step INTEGER DEFAULT 0;
+                UPDATE simple_game_tactic_work SET cursor=1 WHERE id=5;
+                UPDATE simple_game_tactic_work SET exchange_step=1 WHERE id=6;
+                UPDATE sqlite_sequence SET seq=8 WHERE name='simple_game_tactic_work';
                 CREATE TABLE simple_tactic_previous_generation(work, generation, cursor);
-                INSERT INTO simple_tactic_previous_generation VALUES (1,0,3);
+                INSERT INTO simple_tactic_previous_generation VALUES (1,0,3),(4,0,1);
                 CREATE TABLE game_puzzle_reuse_pending(work); INSERT INTO game_puzzle_reuse_pending VALUES (3);
             """)
+
+    def test_retained_inputs_and_exact_work_survivors(self):
+        target = self.root / "trial.sqlite3"
+        self.upgraded(self.before, target)
+        with closing(sqlite3.connect(target)) as db:
+            db.execute("ATTACH ? AS predecessor", (str(self.before),))
 
             def verify():
                 host.verify_material_retirement(db)
@@ -188,7 +214,10 @@ class MaterialStorageTest(unittest.TestCase):
             for damage in (
                 "DELETE FROM retired_material_game",
                 "DELETE FROM game_puzzle_reuse_pending",
-                "DELETE FROM simple_tactic_previous_generation",
+                "DELETE FROM simple_game_tactic_work WHERE id=4",
+                "DELETE FROM simple_game_tactic_work WHERE id=5",
+                "UPDATE simple_game_tactic_work SET outcome='kept' WHERE id=6",
+                "UPDATE simple_game_tactic_work SET scores='[2]' WHERE id=7",
                 "DELETE FROM line_tactic_findings WHERE id=2",
                 "UPDATE line_tactic_findings SET evidence='leaked' WHERE id=1",
                 "UPDATE simple_game_tactic_work SET scores='[]' WHERE id=3",
@@ -207,7 +236,11 @@ class MaterialStorageTest(unittest.TestCase):
             verify()
         self.assertEqual(host.compare_database(self.before, target, 113)["retired_material_games"], 1)
         with closing(sqlite3.connect(target)) as db:
-            db.executescript("UPDATE study SET rowid=9")
+            db.executescript("DELETE FROM simple_tactic_previous_generation WHERE work=4")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in simple_tactic_previous_generation"):
+            host.compare_database(self.before, target, 113)
+        with closing(sqlite3.connect(target)) as db:
+            db.executescript("INSERT INTO simple_tactic_previous_generation VALUES (4,0,1); UPDATE study SET rowid=9")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in study"):
             host.compare_database(self.before, target, 113)
 

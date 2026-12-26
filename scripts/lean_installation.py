@@ -2023,11 +2023,9 @@ def verify_material_retirement(db):
     equal_rows(db, "SELECT game_id FROM predecessor.game_tactic_cutoff_exclusions",
                "SELECT game_id FROM main.retired_material_game", "permanent material retirement")
     excluded = "EXISTS(SELECT 1 FROM predecessor.game_tactic_cutoff_exclusions e WHERE e.game_id=o.game_id)"
-    for child, guard in (("simple_tactic_previous_generation", "o.outcome IS NULL"),
-                         ("game_puzzle_reuse_pending", "1")):
-        equal_rows(db, f"""SELECT p.* FROM predecessor.{child} p
-            JOIN predecessor.simple_game_tactic_work o ON p.work=o.id
-            WHERE NOT ({guard} AND {excluded})""", f"SELECT * FROM main.{child}", child)
+    equal_rows(db, f"""SELECT p.* FROM predecessor.game_puzzle_reuse_pending p
+        JOIN predecessor.simple_game_tactic_work o ON p.work=o.id
+        WHERE NOT {excluded}""", "SELECT * FROM main.game_puzzle_reuse_pending", "game_puzzle_reuse_pending")
     return {"retired_material_games": db.execute("SELECT count(*) FROM main.retired_material_game").fetchone()[0]}
 
 
@@ -2052,8 +2050,12 @@ def verify_material_work(db, name, columns, upgrade):
         if name == "line_tactic_findings":
             changes["evidence"] = "CASE WHEN o.outcome IS NULL THEN o.evidence END"
         else:
-            terminal = f"""o.outcome IS NOT NULL AND ({excluded} OR NOT EXISTS(
-                SELECT 1 FROM predecessor.game_puzzle_reuse_pending p WHERE p.work=o.id))"""
+            has_progress = """(o.cursor>0 OR o.exchange_step>0 OR o.generation>0 OR EXISTS(
+                SELECT 1 FROM predecessor.simple_tactic_previous_generation g WHERE g.work=o.id))"""
+            changes["outcome"] = f"CASE WHEN {retired} THEN 'retired' ELSE o.outcome END"
+            retired = f"({retired} AND NOT {has_progress})"
+            terminal = f"""({excluded} OR (o.outcome IS NOT NULL AND NOT EXISTS(
+                SELECT 1 FROM predecessor.game_puzzle_reuse_pending p WHERE p.work=o.id)))"""
             compact = "json_remove(o.candidates,'$.position','$.fen','$.played','$.ply','$.legal')"
             for column, empty in (("candidates", "'{}'"), ("legal", "'[]'"), ("scores", "'[]'"),
                                   ("engine", "NULL"), ("followups", "NULL"), ("exchange_progress", "NULL"),
@@ -2365,7 +2367,7 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
                 verify_material_work(db, name, column_names, material_upgrade)
                 count += db.execute(f"SELECT count(*) FROM ({old})").fetchone()[0]
                 continue
-            if material_upgrade and name in ("simple_tactic_previous_generation", "game_puzzle_reuse_pending"):
+            if material_upgrade and name == "game_puzzle_reuse_pending":
                 # Compared against their exact predecessor work in verify_material_retirement.
                 count += db.execute(f"SELECT count(*) FROM ({old})").fetchone()[0]
                 continue

@@ -2668,6 +2668,47 @@ while True:
         with self.assertRaisesRegex(ValueError, "Retained rows differ in study_answer_archive"):
             host.compare_database(before, after, 43)
 
+    def test_start_restores_committed_material_upgrade_before_activation(self):
+        installation = self.installation
+        database = installation.database
+        previous = replace(self.previous, schema=112)
+        directory = installation.state / "backups/20261206T092003.123456Z-before-managed-cutover"
+        directory.mkdir()
+        backup = directory / database.name
+        evidence = directory / "failed-migration"
+        predecessor = dict(self.receipt, schema=112, service=host.SERVER, database=str(database))
+        host.write_json(installation.receipt, predecessor)
+        host.write_json(directory / "installed.json", predecessor)
+        for label in host.EXECUTABLES:
+            (directory / f"{label}.plist").write_bytes(b"previous")
+        from test_lean_rehearsal import MaterialStorageTest
+        MaterialStorageTest.predecessor(backup)
+        MaterialStorageTest.upgraded(backup, database)
+        entry = {"phase": "backup_verified", "backup": str(backup), "backup_sha256": host.sha256(backup),
+                 "candidate": self.candidate.commit, "upgraded_schema": 113, "predecessor": previous.commit,
+                 "uploads": None, "retained": host.identity(backup), "predecessor_dataset": "test",
+                 "database_file": list(host.registered_database_file(installation))}
+        host.write_json(installation.journal, entry)
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(manage.Release, "installed", return_value=previous))
+            stack.enter_context(patch.object(manage.Release, "verify_receipt"))
+            stack.enter_context(patch.object(manage.Release, "verify"))
+            stack.enter_context(patch.object(manage, "verify_installed_identity"))
+            stack.enter_context(patch.object(manage, "use_registrations", self.write_registration_files))
+            stack.enter_context(patch.object(manage, "published_planning",
+                return_value=("b" * 40, b'{"profile":"lean","installed":{}}')))
+            mocks = self.mocks(stack, stop={}, verify_runtime_locks={}, verify_registered_profile={},
+                               boot={},
+                               readiness={"return_value": (self.running, {}, self.study_readback)})
+            manage.start(installation)
+            mocks["boot"].assert_called_once()
+            self.assertEqual(host.identity(database), entry["retained"])
+            self.assertEqual(host.identity(evidence / database.name)["schema"], 113)
+            self.assertEqual(json.loads(installation.journal.read_bytes())["phase"], "restored")
+            with closing(host.read_db(database)) as db:
+                self.assertEqual(db.execute("SELECT evidence FROM line_tactic_findings WHERE id=1").fetchone(),
+                                 ("engine evidence",))
+
     def test_start_resumes_pre_activation_restore_and_preserves_predecessor_writes_after_boot(self):
         installation = self.installation
         database = installation.database
