@@ -2583,7 +2583,11 @@ def rehearsal_backup(source, database_copy, upload_copy):
 
 
 def migrate(binary, database):
-    command(binary, "migrate-games", database, timeout=120)
+    with closing(read_db(database)) as db:
+        predecessor, = db.execute("PRAGMA user_version").fetchone()
+    # Schema 110 classifies existing game work and builds its indexes offline.
+    timeout = 900 if predecessor == GAME_TACTIC_CUTOFF_SCHEMA - 1 else 120
+    command(binary, "migrate-games", database, timeout=timeout)
 
 
 def seed_stockfish_cache(binary, database, before, predecessor, schema):
