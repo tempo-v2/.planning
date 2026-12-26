@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `f849795e5613c245e91e5090b31fcd98f8ba501c` on schema 115 with Core 0.2.15. [Tempo #366](https://github.com/tempo-v2/tempo/pull/366) · [Managed selection](https://github.com/tempo-v2/.planning/pull/576).
+
+Browse combines saved moves across transpositions within a repertoire. The installed browser showed 15 SAN replies and 15 arrows after 1.e4 at both 390 and 1366 pixels. The stopped upgrade preserved 2,809,122 rows across 222 predecessor tables and retained Study attempt 8725. The stopped backup is `/Users/andy/Library/Application Support/Tempo Lean/backups/20261226T172730.493536Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (f48631f6)
+
 Tempo runs as `f48631f6b31748d3a6cc531a38752c16bd8cbc1e` on schema 114 with Core 0.2.15. [Tempo #364](https://github.com/tempo-v2/tempo/pull/364) · [Managed selection](https://github.com/tempo-v2/.planning/pull/574).
 
 Priority Gaps ranks opponent-first departures over the last 30 days with a seven-day half-life. Linked lines participate in game verification. Managed readback verified the dataset and services. The stopped backup is `/Users/andy/Library/Application Support/Tempo Lean/backups/20261226T152725.723965Z-before-managed-cutover/tempo.sqlite3`.
