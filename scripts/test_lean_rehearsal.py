@@ -105,7 +105,7 @@ class MaterialStorageTest(unittest.TestCase):
         with closing(sqlite3.connect(before)) as db:
             db.executescript("""
                 PRAGMA application_id=0x544D5032;
-                PRAGMA user_version=112;
+                PRAGMA user_version=113;
                 CREATE TABLE metadata(dataset); INSERT INTO metadata VALUES ('test');
                 CREATE TABLE study(active); INSERT INTO study VALUES (77);
                 CREATE TABLE opening_session_current(singleton,run);
@@ -114,6 +114,11 @@ class MaterialStorageTest(unittest.TestCase):
                 CREATE TABLE cards(id,kind,answer_version);
                 CREATE TABLE prepared_queue(card_id,opening_due_at);
                 CREATE TABLE opening_next_study_day(card,version,due_at);
+                CREATE TABLE game_puzzle_collection(game TEXT, ply INTEGER, mate INTEGER);
+                CREATE UNIQUE INDEX game_puzzle_single_mate ON game_puzzle_collection(game) WHERE mate=1;
+                INSERT INTO game_puzzle_collection VALUES ('g',1,1);
+                CREATE TABLE game_mate_findings(game_id TEXT, ply INTEGER, outcome TEXT);
+                CREATE INDEX game_mate_first_miss ON game_mate_findings(game_id,ply) WHERE outcome!='played';
                 CREATE TABLE game_tactic_cutoff_exclusions(game_id TEXT PRIMARY KEY);
                 INSERT INTO game_tactic_cutoff_exclusions VALUES ('old');
                 CREATE TABLE game_tactic_cutoff_repair(
@@ -212,7 +217,7 @@ host.archive_material_backup(before, directory, 'a'*40, host.sha256(before))
         for name in (archive["archive"], "tactic-predecessor.json"):
             self.assertEqual((self.root / name).stat().st_mode & 0o777, 0o600)
         self.assertFalse(list(self.root.glob(".tactic-*")))
-        self.assertEqual(archive["source"], {"schema":112, "dataset":"test", "active":77})
+        self.assertEqual(archive["source"], {"schema":113, "dataset":"test", "active":77})
         self.assertEqual(archive["counts"]["line_tactic_findings"], 3)
         self.assertEqual(archive["sqlite_sha256"], self.hash)
         self.assertEqual(archive["sha256"], host.sha256(self.root / archive["archive"]))
@@ -231,7 +236,7 @@ host.archive_material_backup(before, directory, 'a'*40, host.sha256(before))
         host.sqlite_backup(before, target)
         with closing(sqlite3.connect(target)) as db:
             db.executescript("""
-                PRAGMA user_version=113;
+                PRAGMA user_version=114;
                 DROP TABLE main.simple_tactic_previous_generation;
                 DROP TABLE main.game_puzzle_reuse_pending;
                 DROP TABLE main.simple_game_tactic_work;
@@ -267,6 +272,27 @@ host.archive_material_backup(before, directory, 'a'*40, host.sha256(before))
                 INSERT INTO simple_tactic_previous_generation VALUES (1,0,3),(4,0,1);
                 CREATE TABLE game_puzzle_reuse_pending(work); INSERT INTO game_puzzle_reuse_pending VALUES (3);
             """)
+
+    def test_storage_requires_missed_only_predecessor_and_preserves_its_schema(self):
+        for predecessor in (112, 113000):
+            with self.assertRaisesRegex(ValueError, "qualified schema 113"):
+                host.require_migration_predecessor(predecessor, 114)
+        target = self.root / "trial.sqlite3"
+        self.upgraded(self.before, target)
+        with patch.object(host, "cleanup_receipts", side_effect=AssertionError("replayed old cleanup")), \
+             patch.object(host, "validate_game_puzzle_predecessor", side_effect=AssertionError("old preflight")):
+            host.compare_database(self.before, target, 114)
+        for damage in ("DROP INDEX game_puzzle_single_mate", "DROP INDEX game_mate_first_miss",
+                       "ALTER TABLE game_puzzle_collection ADD COLUMN found INTEGER",
+                       "DELETE FROM game_puzzle_collection"):
+            with self.subTest(damage=damage):
+                broken = self.root / f"broken-{damage.split()[-1]}.sqlite3"
+                host.sqlite_backup(target, broken)
+                with closing(sqlite3.connect(broken)) as db:
+                    db.executescript(damage)
+                with self.assertRaisesRegex(ValueError, "Retained rows differ"):
+                    host.compare_database(self.before, broken, 114)
+                broken.unlink()
 
     def test_retained_inputs_and_exact_work_survivors(self):
         target = self.root / "trial.sqlite3"
@@ -310,20 +336,155 @@ host.archive_material_backup(before, directory, 'a'*40, host.sha256(before))
                     db.execute("ROLLBACK TO fault")
                     db.execute("RELEASE fault")
             verify()
-        self.assertEqual(host.compare_database(self.before, target, 113)["retired_material_games"], 1)
+        self.assertEqual(host.compare_database(self.before, target, 114)["retired_material_games"], 1)
         with closing(sqlite3.connect(target)) as db:
             db.executescript("UPDATE game_tactic_cutoff_repair SET after_job=45 WHERE game_id='old'")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in game_tactic_cutoff_repair"):
-            host.compare_database(self.before, target, 113)
+            host.compare_database(self.before, target, 114)
         with closing(sqlite3.connect(target)) as db:
             db.executescript("UPDATE game_tactic_cutoff_repair SET after_job=17 WHERE game_id='old';"
                              "DELETE FROM simple_tactic_previous_generation WHERE work=4")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in simple_tactic_previous_generation"):
-            host.compare_database(self.before, target, 113)
+            host.compare_database(self.before, target, 114)
         with closing(sqlite3.connect(target)) as db:
             db.executescript("INSERT INTO simple_tactic_previous_generation VALUES (4,0,1); UPDATE study SET rowid=9")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in study"):
-            host.compare_database(self.before, target, 113)
+            host.compare_database(self.before, target, 114)
+
+
+class GamePuzzleMigrationTest(unittest.TestCase):
+    def setUp(self):
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.before = Path(directory.name).resolve() / "predecessor.sqlite3"
+        self.after = self.before.with_name("trial.sqlite3")
+        with closing(sqlite3.connect(self.before)) as db:
+            db.executescript("""
+                PRAGMA application_id=1414352946;
+                PRAGMA user_version=112;
+                CREATE TABLE metadata(dataset);
+                INSERT INTO metadata VALUES('test');
+                CREATE TABLE study(active);
+                INSERT INTO study VALUES (12);
+                CREATE TABLE opening_session_current(singleton,run);
+                CREATE TABLE opening_session_run(id,state);
+                CREATE TABLE cards(id,kind,answer_version,source_game_id,personal_editable,tactic_captured,retired);
+                CREATE TABLE opening_next_study_day(card,version,due_at);
+                CREATE TABLE prepared_queue(card_id,opening_due_at);
+                CREATE TABLE study_card_action_receipts(request,command,receipt);
+                CREATE TABLE study_card_holds(card,until_day);
+                CREATE TRIGGER protect_hold BEFORE UPDATE ON study_card_holds BEGIN SELECT raise(ABORT,'kept'); END;
+                INSERT INTO study_card_holds VALUES('late',NULL);
+                CREATE TABLE learning(card_id,last_at);
+                INSERT INTO learning VALUES('late',7);
+                CREATE TABLE game_mate_findings(game_id,ply,outcome);
+                CREATE TABLE game_puzzle_collection(game,ply,puzzle,version,played_day,found,motif,mate,first_piece,verified_motif);
+                INSERT INTO game_puzzle_collection VALUES
+                  ('g',0,'played','v',1,1,'Mate in 1',1,'rook','Mate in 1'),
+                  ('g',2,'early','v',1,0,'Mate in 2',1,'rook','Mate in 2'),
+                  ('g',4,'late','v',1,0,'Mate in 1',1,'rook','Mate in 1'),
+                  ('g',6,'win','v',1,0,'Pin',0,'rook','Pin'),
+                  ('h',2,'early','v',2,1,'Mate in 2',1,'rook','Mate in 2');
+                CREATE INDEX game_puzzle_collection_found ON game_puzzle_collection(found);
+                CREATE INDEX game_puzzle_collection_motif_found ON game_puzzle_collection(motif,found);
+                CREATE INDEX game_puzzle_collection_piece_found ON game_puzzle_collection(first_piece,found);
+                CREATE INDEX game_puzzle_collection_motif_piece_found ON game_puzzle_collection(motif,first_piece,found);
+                CREATE TABLE archived_game_puzzle_membership AS SELECT * FROM game_puzzle_collection WHERE 0;
+                CREATE TABLE game_puzzle_study_occurrences AS
+                  SELECT game,ply,puzzle,version,played_day FROM game_puzzle_collection;
+                CREATE TRIGGER withdraw AFTER DELETE ON game_puzzle_collection BEGIN
+                  DELETE FROM game_puzzle_study_occurrences WHERE game=old.game AND ply=old.ply;
+                END;
+                CREATE TABLE game_puzzle_study(puzzle,publication_version,card,owned,alias_puzzle,
+                    bound_puzzle,bound_version,publication_current);
+                CREATE TABLE game_puzzle_study_intake(puzzle,played_day);
+                CREATE TABLE game_puzzle_day(card PRIMARY KEY,played_day);
+                INSERT INTO game_puzzle_day VALUES('early',2);
+                CREATE TABLE game_review_exercise AS SELECT game,ply,puzzle,version FROM game_puzzle_collection;
+                CREATE TABLE lichess_cards AS SELECT DISTINCT puzzle,version,puzzle AS card FROM game_puzzle_collection;
+                INSERT INTO cards SELECT card,'tactic',NULL,'g',0,0,0 FROM lichess_cards;
+                CREATE TABLE tactics AS SELECT id,'g' AS game_id,0 AS retired FROM cards;
+            """)
+        host.sqlite_backup(self.before, self.after)
+
+    def test_exact_transition_and_corruption(self):
+        with closing(sqlite3.connect(self.after)) as db:
+            db.executescript("""
+                INSERT INTO archived_game_puzzle_membership SELECT * FROM game_puzzle_collection WHERE found OR ply=4;
+                UPDATE game_review_exercise SET puzzle=NULL,version=NULL WHERE game='h' OR ply IN (0,4);
+                UPDATE tactics SET retired=1 WHERE id IN ('played','late');
+                UPDATE game_puzzle_day SET played_day=1;
+                DELETE FROM game_puzzle_collection WHERE found OR ply=4;
+                DROP INDEX game_puzzle_collection_found;
+                DROP INDEX game_puzzle_collection_motif_found;
+                DROP INDEX game_puzzle_collection_piece_found;
+                DROP INDEX game_puzzle_collection_motif_piece_found;
+                ALTER TABLE game_puzzle_collection DROP COLUMN found;
+                CREATE UNIQUE INDEX game_puzzle_single_mate ON game_puzzle_collection(game) WHERE mate=1;
+                CREATE INDEX game_mate_first_miss ON game_mate_findings(game_id,ply) WHERE outcome!='played';
+                PRAGMA user_version=113;
+            """)
+        observed = host.compare_database(self.before, self.after, 113)
+        self.assertEqual((observed["game_puzzles"], observed["excluded_game_occurrences"]), (2, 3))
+        for mutation in ("DELETE FROM study_card_holds", "DELETE FROM learning", "UPDATE tactics SET retired=1",
+                         "UPDATE game_puzzle_day SET played_day=2", "UPDATE game_puzzle_collection SET ply=4 WHERE ply=2",
+                         "DELETE FROM game_review_exercise", "DELETE FROM archived_game_puzzle_membership",
+                         "DROP INDEX game_puzzle_single_mate", "DELETE FROM game_puzzle_study_occurrences"):
+            with self.subTest(mutation=mutation):
+                broken = self.after.with_name("broken.sqlite3")
+                host.sqlite_backup(self.after, broken)
+                with closing(sqlite3.connect(broken)) as db, db:
+                    db.execute(mutation)
+                with self.assertRaisesRegex(ValueError, "Retained rows differ"):
+                    host.compare_database(self.before, broken, 113)
+                broken.unlink()
+        with closing(sqlite3.connect(self.after)) as db:
+            db.executescript("""
+                DROP TRIGGER protect_hold;
+                CREATE TRIGGER protect_hold BEFORE UPDATE ON study_card_holds BEGIN SELECT 1; END;
+            """)
+        with self.assertRaisesRegex(ValueError, "game puzzle schema"):
+            host.compare_database(self.before, self.after, 113)
+
+    def test_interruption_requires_exact_checkpoint_and_retained_rows(self):
+        with closing(sqlite3.connect(self.after)) as db:
+            db.executescript("""
+                PRAGMA user_version=113000;
+                CREATE TABLE puzzle_cleanup_progress(
+                singleton INTEGER PRIMARY KEY CHECK(singleton=1),game TEXT NOT NULL,ply INTEGER NOT NULL
+             ) STRICT;
+                INSERT INTO puzzle_cleanup_progress VALUES(1,'',-1);
+            """)
+        host.verify_game_puzzle_transition(self.before, self.after, interrupted=True)
+        with closing(sqlite3.connect(self.after)) as db, db:
+            db.execute("UPDATE puzzle_cleanup_progress SET game='g',ply=2")
+        with self.assertRaisesRegex(ValueError, "checkpoint"):
+            host.verify_game_puzzle_transition(self.before, self.after, interrupted=True)
+        with closing(sqlite3.connect(self.after)) as db, db:
+            db.execute("UPDATE puzzle_cleanup_progress SET game='h',ply=2")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ"):
+            host.verify_game_puzzle_transition(self.before, self.after, interrupted=True)
+
+        with closing(sqlite3.connect(self.after)) as db:
+            db.executescript("""
+                DROP TABLE puzzle_cleanup_progress;
+                CREATE TABLE puzzle_cleanup_progress(singleton,game,ply);
+                INSERT INTO puzzle_cleanup_progress VALUES(1,'',-1);
+            """)
+        with self.assertRaisesRegex(ValueError, "game puzzle schema"):
+            host.verify_game_puzzle_transition(self.before, self.after, interrupted=True)
+
+    def test_uuid_alone_cannot_authorize_a_bulk_hold_release(self):
+        import json
+        import uuid
+        request = str(uuid.uuid5(uuid.NAMESPACE_URL, "testlatevcleanup-dec26"))
+        command = {"request": request, "dataset": "test", "action": {
+            "kind": "remove_tactic", "target": {"card": "late", "version": "puzzle:v"}}}
+        with closing(sqlite3.connect(self.before)) as db:
+            db.execute("INSERT INTO study_card_action_receipts VALUES(?,?,?)",
+                       (request, json.dumps(command), '{"kind":"removed"}'))
+            with self.assertRaisesRegex(ValueError, "removal cohort"):
+                host.cleanup_receipts(db)
 
 
 class GameTacticCutoffPreservationTest(unittest.TestCase):

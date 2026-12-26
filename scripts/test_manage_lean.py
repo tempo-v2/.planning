@@ -898,6 +898,32 @@ while True:
             mocks["restore"].assert_not_called()
             mocks["boot"].assert_not_called()
 
+    def test_pre_activation_puzzle_recovery_requires_exact_schema_and_guarded_restore(self):
+        with ExitStack() as stack:
+            entry, backup, _ = self.recovery_fixture(stack, candidate_schema=113)
+            entry.update(phase="backup_verified", backup_sha256=host.sha256(backup),
+                         retained={**host.identity(backup), "schema": 112}, predecessor_dataset="retained",
+                         upgraded_schema=113, uploads=None)
+            host.write_json(self.installation.journal, entry)
+            manage.Release.installed.return_value = replace(manage.Release.installed.return_value, schema=112)
+            stack.enter_context(patch.object(manage.Release, "verify_receipt"))
+            host.stop.side_effect = None
+            host.restore.side_effect = ValueError("predecessor comparison failed")
+            with closing(sqlite3.connect(self.installation.database)) as db:
+                db.executescript("""
+                    CREATE TABLE opening_session_current(singleton,run);
+                    CREATE TABLE opening_session_run(id,state);
+                """)
+                for current in (113000, 113, 114):
+                    with self.subTest(schema=current):
+                        db.execute(f"PRAGMA user_version={current}")
+                        host.restore.reset_mock()
+                        message = "predecessor comparison failed" if current != 114 else "original comparison"
+                        with self.assertRaisesRegex(ValueError, message):
+                            manage.recover_pre_activation(self.installation, entry)
+                        self.assertEqual(host.restore.call_count, int(current != 114))
+                        host.boot.assert_not_called()
+
     def test_predecessor_recovery_rejects_database_clone_during_stop(self):
         with ExitStack() as stack:
             entry, backup, _ = self.recovery_fixture(stack)
@@ -2602,6 +2628,41 @@ while True:
                                                      database_file=host.registered_database_file(self.installation))
             mocks["boot"].assert_called_once_with(self.installation)
 
+    def test_schema113_stopped_binding_change_restarts_before_migration(self):
+        self.previous = replace(self.previous, schema=112)
+        self.candidate = replace(self.candidate, schema=113)
+        self.identity["schema"] = 112
+        with ExitStack() as stack:
+            mocks = self.cutover_mocks(stack)
+            sealed = self.workspace / "sealed.sqlite3"
+            mocks["sealed_stopped_backup"].side_effect = lambda backup: nullcontext((sealed, "a" * 64))
+
+            def changed_binding(source, copy, schema):
+                self.assertEqual((source, copy, schema), (self.installation.database, sealed, 112))
+                with closing(sqlite3.connect(copy)) as db:
+                    db.executescript("""
+                        CREATE TABLE metadata(dataset);
+                        INSERT INTO metadata VALUES('retained');
+                        CREATE TABLE study_card_action_receipts(request,command,receipt);
+                        CREATE TABLE game_puzzle_collection(puzzle,version);
+                        INSERT INTO game_puzzle_collection VALUES('unbound','v');
+                        CREATE TABLE lichess_cards(puzzle,version,card);
+                        CREATE TABLE cards(id,source_game_id,retired,personal_editable,tactic_captured);
+                        CREATE TABLE tactics(id,game_id,retired);
+                        CREATE TABLE game_puzzle_study(puzzle,owned,card,publication_version,bound_puzzle,
+                            bound_version,publication_current,alias_puzzle);
+                    """)
+
+            mocks["migrate"].side_effect = AssertionError("unproved stopped binding reached migration")
+            mocks["compare_database"].side_effect = changed_binding
+            with self.assertRaisesRegex(ValueError, "Unproved game puzzle ownership"):
+                self.cutover()
+            mocks["rehearse"].assert_called_once()
+            mocks["migrate"].assert_not_called()
+            mocks["restore"].assert_not_called()
+            mocks["boot"].assert_called_once_with(self.installation)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "restored")
+
     def test_schema98_cutover_pins_reconciliation_to_the_stopped_backup_and_sealed_binary(self):
         self.previous = replace(self.previous, schema=97)
         self.candidate = replace(self.candidate, schema=98)
@@ -2678,10 +2739,10 @@ while True:
         from test_lean_rehearsal import MaterialStorageTest
         database = self.installation.database
         MaterialStorageTest.predecessor(database)
-        self.previous = replace(self.previous, schema=112)
-        self.candidate = replace(self.candidate, schema=113)
+        self.previous = replace(self.previous, schema=113)
+        self.candidate = replace(self.candidate, schema=114)
         self.identity = host.identity(database)
-        self.receipt.update(schema=112)
+        self.receipt.update(schema=113)
         host.write_json(self.installation.receipt, self.receipt)
         command = host.command
 
@@ -2722,7 +2783,7 @@ while True:
         self.assertEqual(journal["phase"], "restored")
         self.assertEqual(host.identity(database), self.identity)
         archived = Path(journal["backup"]).parent / "failed-migration" / database.name
-        self.assertEqual(host.identity(archived)["schema"], 113)
+        self.assertEqual(host.identity(archived)["schema"], 114)
         if damage:
             self.verify_failed_survivor(archived, database)
         self.assertGreater(host.material_storage(archived)["combined_bytes"] * 10,
@@ -2746,12 +2807,12 @@ while True:
     def recover_material_upgrade(self, *, committed, damage=False):
         installation = self.installation
         database = installation.database
-        previous = replace(self.previous, schema=112)
+        previous = replace(self.previous, schema=113)
         directory = installation.state / "backups/20261206T092003.123456Z-before-managed-cutover"
         directory.mkdir()
         backup = directory / database.name
         evidence = directory / "failed-migration"
-        predecessor = dict(self.receipt, schema=112, service=host.SERVER, database=str(database))
+        predecessor = dict(self.receipt, schema=113, service=host.SERVER, database=str(database))
         host.write_json(installation.receipt, predecessor)
         host.write_json(directory / "installed.json", predecessor)
         for label in host.EXECUTABLES:
@@ -2766,7 +2827,7 @@ while True:
         else:
             host.sqlite_backup(backup, database)
         entry = {"phase": "backup_verified", "backup": str(backup), "backup_sha256": host.sha256(backup),
-                 "candidate": self.candidate.commit, "upgraded_schema": 113, "predecessor": previous.commit,
+                 "candidate": self.candidate.commit, "upgraded_schema": 114, "predecessor": previous.commit,
                  "uploads": None, "retained": host.identity(backup), "predecessor_dataset": "test",
                  "database_file": list(host.registered_database_file(installation))}
         host.write_json(installation.journal, entry)
@@ -2775,12 +2836,12 @@ while True:
                            {"database_file": [0, 0]}, {"predecessor_dataset": "other"}):
                 host.write_json(installation.journal, {**entry, **change})
                 with self.subTest(refused=change), self.assertRaises(ValueError):
-                    host.restore(installation, backup, evidence, None, 113,
+                    host.restore(installation, backup, evidence, None, 114,
                                  expected_identity=entry["retained"], expected_sha256=entry["backup_sha256"],
                                  database_file=host.registered_database_file(installation),
                                  cutover_database_file=entry["database_file"])
                 self.assertFalse(evidence.exists())
-                self.assertEqual(host.identity(database)["schema"], 113)
+                self.assertEqual(host.identity(database)["schema"], 114)
             host.write_json(installation.journal, entry)
         if not committed:
             MaterialStorageTest.interrupt_archive(backup, directory, "restore")
@@ -2800,7 +2861,7 @@ while True:
             mocks["boot"].assert_called_once()
             self.assertEqual(host.identity(database), entry["retained"])
             if committed:
-                self.assertEqual(host.identity(evidence / database.name)["schema"], 113)
+                self.assertEqual(host.identity(evidence / database.name)["schema"], 114)
                 if damage:
                     self.verify_failed_survivor(evidence / database.name, database)
             else:

@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import fcntl
@@ -811,6 +812,11 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
                 require(host.backup_uploads(backup, sealed) == inventory, "Sealed upload inventory differs")
             backup_sha = fingerprint
             backup_entry = record("backup_verified")
+            if host.game_puzzle_upgrade(installed.schema, candidate.schema):
+                # A new binding can arrive after online rehearsal. Refuse before
+                # live writes if the stopped snapshot cannot prove recovery.
+                with closing(host.read_db(sealed)) as db:
+                    host.validate_game_puzzle_predecessor(db)
             candidate.verify(installation)
             capture_fens = host.capture_expectation(binary, sealed, installed.schema, candidate.schema)
             fork_payoffs = host.fork_payoff_expectation(binary, sealed, installed.schema, candidate.schema)
@@ -1013,11 +1019,13 @@ def recover_pre_activation(installation, entry):
                             binary, sealed, installed.schema, upgraded)
                 candidate.verify(installation)
             else:
-                # Schema 113 commits atomically. restore() verifies every projected
-                # survivor and archives the compact image before replacing it.
+                # Schema 114 commits atomically. Restore quarantines the journal-bound
+                # compact image and verifies the predecessor before reboot.
                 require(installed.schema < host.GAME_PAYLOAD_SCHEMA <= upgraded
                         or (installed.schema == host.MATERIAL_STORAGE_SCHEMA - 1
                             and current_schema == upgraded == host.MATERIAL_STORAGE_SCHEMA)
+                        or (host.game_puzzle_upgrade(installed.schema, upgraded)
+                            and current_schema in (upgraded, host.MISSED_GAME_PUZZLES_INCOMPLETE))
                         or (host.material_mate_safety_upgrade(installed.schema, upgraded)
                             and current_schema == host.GAME_MATERIAL_MATE_SAFETY_SCHEMA - 1),
                         "The interrupted older migration requires its original comparison")
