@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `f48631f6b31748d3a6cc531a38752c16bd8cbc1e` on schema 114 with Core 0.2.15. [Tempo #364](https://github.com/tempo-v2/tempo/pull/364) · [Managed selection](https://github.com/tempo-v2/.planning/pull/574).
+
+Priority Gaps ranks opponent-first departures over the last 30 days with a seven-day half-life. Linked lines participate in game verification. Managed readback verified the dataset and services. The stopped backup is `/Users/andy/Library/Application Support/Tempo Lean/backups/20261226T152725.723965Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (7cff8321)
+
 Tempo runs as `7cff83219126f2654c5798efb58f435bdafe170f` on schema 114 with Core 0.2.15. [Tempo #363](https://github.com/tempo-v2/tempo/pull/363) · [Managed migration #566](https://github.com/tempo-v2/.planning/pull/566) · [Release selection #572](https://github.com/tempo-v2/.planning/pull/572).
 
 The stopped migration compared 3,511,017 rows across 220 predecessor tables and retained opening run 3901 at revision 4, prompt phase. Tactical work and indexes fell from 5,468,327,936 to 895,275,008 bytes (83.63%). Material retirement covers 14,406 games. Live checks found no unfinished retired work and counted 355,994 compact replay receipts. The verified archive and its manifest sit beside the schema 113 backup named in the installation receipt. All 35 release artifacts matched.
