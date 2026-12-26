@@ -830,7 +830,8 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
             preserved = host.compare_database(sealed, installation.database, candidate.schema,
                                               capture_fens=capture_fens, fork_payoffs=fork_payoffs,
                                               material_withdrawals=material_withdrawals, **reconciliation)
-            if material_evidence:
+            if material_upgrade:
+                host.require_material_reduction(material_evidence, "stopped migration")
                 preserved.update(material_evidence)
             activated_identity = host.migration_identity(sealed, candidate.schema)
             host.seed_stockfish_cache(binary, installation.database, sealed, installed.schema, candidate.schema)

@@ -2095,6 +2095,13 @@ def material_storage(path):
         return result
 
 
+def require_material_reduction(evidence, stage):
+    source = evidence["material_storage_before"]["combined_bytes"]
+    target = evidence["material_storage_after"]["combined_bytes"]
+    require(0 < target * 10 <= source * 3,
+            f"Tactical storage {stage} missed the 70% reduction target ({source} to {target} bytes)")
+
+
 def require_material_space(directory, additional_bytes):
     require(shutil.disk_usage(directory).free >= additional_bytes + 1024**3,
             f"Insufficient space for tactical migration in {directory} ({additional_bytes} bytes plus reserve)")
@@ -3035,10 +3042,8 @@ def rehearse(installation, binary, schema, directory, *, reconciliation_binary=N
     require(compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs,
                              material_withdrawals=material_withdrawals, **reconciliation) == result,
             "Repeated migration did not preserve the snapshot")
-    if material_evidence:
-        source = material_evidence["material_storage_before"]["combined_bytes"]
-        target = material_evidence["material_storage_after"]["combined_bytes"]
-        require(target * 10 <= source * 3, "Tactical storage rehearsal missed the 70% reduction target")
+    if predecessor < MATERIAL_STORAGE_SCHEMA <= schema:
+        require_material_reduction(material_evidence, "rehearsal")
         result.update(material_evidence)
     seed_stockfish_cache(binary, trial, before, predecessor, schema)
     expected = identity(trial)

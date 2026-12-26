@@ -2668,6 +2668,54 @@ while True:
         with self.assertRaisesRegex(ValueError, "Retained rows differ in study_answer_archive"):
             host.compare_database(before, after, 43)
 
+    def test_stopped_storage_shortfall_restores_even_after_passing_rehearsal(self):
+        from test_lean_rehearsal import MaterialStorageTest
+        database = self.installation.database
+        MaterialStorageTest.predecessor(database)
+        self.previous = replace(self.previous, schema=112)
+        self.candidate = replace(self.candidate, schema=113)
+        self.identity = host.identity(database)
+        self.receipt.update(schema=112)
+        host.write_json(self.installation.receipt, self.receipt)
+        command = host.command
+
+        def migrate_fixture(*args, **kwargs):
+            if args[1] != "migrate-tactic-storage":
+                return command(*args, **kwargs)
+            image = self.workspace / "compact.sqlite3"
+            MaterialStorageTest.upgraded(args[3], image)
+            with closing(host.read_db(image)) as source, closing(sqlite3.connect(database)) as destination:
+                source.backup(destination)
+
+        rehearsal = {"predecessor_rows": 24, "material_archive": {"bytes": 256},
+                     "material_storage_before": {"combined_bytes": 100},
+                     "material_storage_after": {"combined_bytes": 30, "database_bytes": 2048}}
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(manage.Release, "verify"))
+            stack.enter_context(patch.object(manage, "use_registrations", self.write_registration_files))
+            stack.enter_context(patch.object(manage, "published_planning", return_value=self.publication))
+            stack.enter_context(patch.object(manage, "verify_published_candidate"))
+            activate = stack.enter_context(patch.object(manage, "verify_boot_registrations"))
+            mocks = self.mocks(stack, rehearse={"return_value": rehearsal},
+                               registrations={"return_value": self.old_specs},
+                               registrations_match_live={"return_value": self.running},
+                               replacement_registrations={"return_value": self.new_specs},
+                               verify_registered_profile={}, verify_runtime_locks={},
+                               backup_uploads={"return_value": None}, stop={}, boot={},
+                               command={"side_effect": migrate_fixture},
+                               readiness={"return_value": (self.running, {}, self.study_readback)})
+            with self.assertRaisesRegex(ValueError, "stopped.*70%"):
+                self.cutover()
+            mocks["boot"].assert_called_once()
+            activate.assert_called_once_with(self.installation, self.old_specs)
+        journal = json.loads(self.installation.journal.read_bytes())
+        self.assertEqual(journal["phase"], "restored")
+        self.assertEqual(host.identity(database), self.identity)
+        archived = Path(journal["backup"]).parent / "failed-migration" / database.name
+        self.assertEqual(host.identity(archived)["schema"], 113)
+        self.assertGreater(host.material_storage(archived)["combined_bytes"] * 10,
+                           host.material_storage(database)["combined_bytes"] * 3)
+
     def test_start_restores_committed_material_upgrade_before_activation(self):
         self.recover_material_upgrade(committed=True)
 

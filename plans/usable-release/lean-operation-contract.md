@@ -677,7 +677,8 @@ and verifies a private restored copy against its digest, identity and counts.
 The archive and restoration manifest stay alongside the stopped backup. Qualify
 the same path on a disposable snapshot, compare every survivor and unchanged
 table, check the old work-id high watermarks and measure table and index bytes.
-Target at least 70% combined savings on the installed predecessor. A failure
+Require at least 70% combined savings independently on the rehearsal and
+stopped snapshots. Check the stopped result before candidate activation. A failure
 before activation uses existing managed recovery. Once the candidate may have
 accepted writes, preserve it and the backup for explicit recovery.
 
