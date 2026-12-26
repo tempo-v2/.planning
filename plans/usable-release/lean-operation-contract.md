@@ -623,17 +623,16 @@ acceptance and receipt recovery keep the same durable job identity.
 Automated game-tactic discovery and qualification cover games whose canonical
 archived source day is on or after 2026-09-01, inclusive. Games supplies that
 addressed date fact, using its existing normalized occurrence chronology. The
-Runner applies the fixed scope to detector admission, archive traversal, retries
+Runner applies Tactics’ eligibility decision to detector admission, archive traversal, retries
 and resumed work. Unknown dates cannot establish eligibility. Game acceptance,
 archive replay, repertoire comparison, explicit interactive analysis, and Study
 of published exercises retain their existing operation contracts.
 
-Tactics qualification owns the same scope for unfinished shared and retained
-qualification work. Before offering a new engine or detector turn, the owning
+Tactics owns automation eligibility for discovery and unfinished qualification. Before offering a new engine or detector turn, the owning
 indexed work queue excludes out-of-scope occurrences regardless of their origin,
-revision, cursor, retry date or publication phase. Persisted scores, scan
-observations, accepted verdicts, publications, issued content, Learning and
-receipts survive the cutover. A scope exclusion is distinct from a negative
+revision, cursor, retry date or publication phase. Accepted verdicts,
+publications, issued content, Learning and replay receipts survive the
+cutover. Schema 114 changes retention of material search inputs as below. A scope exclusion is distinct from a negative
 finding or completed analysis. Preserve an excluded game's complete retained
 seal as addressed archived observations while advancing its exact checkpoint.
 This settlement has zero destination publication, withdrawal or new search
@@ -650,6 +649,51 @@ The existing indexed head bounds and physical slot/deadline limits apply, and
 unrelated archive size or out-of-scope pending work cannot extend a search
 offer. Cutover preserves the previous dataset and verifies the eligible and
 excluded counts independently before and after migration.
+
+### Permanent material retirement and storage (schema 114)
+
+At game acceptance, composition supplies the canonical Games source day to
+Tactics in the same transaction. Tactics alone maintains current exclusions,
+permanent material retirement, the revision and qualification repair needs.
+Runner maps the detector to the eligibility decision and owns only its job
+checkpoints and assignment repair. No qualification operation reads Runner
+repair progress. Schema 114 seeds qualification_repair from each outstanding
+predecessor repair, preserving its target, completion flags and reuse cursor.
+Subsequent chronology changes reset the affected repair addresses atomically.
+Bound each repair page to 24 addressed rows and roll back on failure.
+
+Within the dataset, Tactics permanently retires shared material and independent
+pin, skewer and discovery work for each game excluded at migration or on
+subsequent import or chronology change. This includes unknown dates. Neither a
+later corrected date, another scan, a new detector revision nor collection
+reuse can reopen those lanes. Other detectors still use current chronology.
+Tactics fences late deliveries and reclaims retired unfinished rows through
+bounded repair. Preserve a compact retired receipt for any excluded unfinished
+shared work with a positive cursor, exchange step, generation or previous
+generation receipt. Keep every previous generation cursor unchanged.
+Preserve accepted outcomes including mate facts, versioned
+addresses and replay cursors. Never reuse a retired work id.
+
+Store one copy of each candidate input. Eligible unfinished turns retain their
+scores and checkpoints. Terminal settlement releases transient search payloads
+while preserving outstanding accepted reuse until it resolves. Published
+exercises, reviews, move feedback and Study effects retain their own lifetimes.
+No interactive operation reads an offline archive.
+
+Managed upgrade from schema 113 requires a consistent predecessor snapshot.
+Before the stopped migration the installer compresses the full SQLite backup
+and verifies a private restored copy against its digest, identity and counts.
+The archive and restoration manifest stay alongside the stopped backup. Qualify
+the same path on a disposable snapshot, compare every survivor and unchanged
+table, check the old work-id high watermarks and measure table and index bytes.
+Require at least 70% combined savings independently on the rehearsal and
+stopped snapshots. Check the stopped result before candidate activation. A failure
+before activation uses managed recovery. A failed survivor comparison blocks
+activation. With a verified preactivation journal, matching registered file,
+dataset and Study identity, archive the failed image and restore the independently
+sealed predecessor. Compare the restored database to the backup before boot.
+Once the candidate may have accepted writes, preserve it and the backup for
+explicit recovery.
 
 ### Schema 92 shared material qualification and missed review
 

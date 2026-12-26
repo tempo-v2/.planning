@@ -91,6 +91,267 @@ class CaptureRecallPreservationTest(unittest.TestCase):
                 host.stage_capture_recall_upgrade(db)
 
 
+class MaterialStorageTest(unittest.TestCase):
+    def setUp(self):
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name).resolve()
+        self.before = self.root / "sealed.sqlite3"
+        self.predecessor(self.before)
+        self.hash = host.sha256(self.before)
+
+    @staticmethod
+    def predecessor(before):
+        with closing(sqlite3.connect(before)) as db:
+            db.executescript("""
+                PRAGMA application_id=0x544D5032;
+                PRAGMA user_version=113;
+                CREATE TABLE metadata(dataset); INSERT INTO metadata VALUES ('test');
+                CREATE TABLE study(active); INSERT INTO study VALUES (77);
+                CREATE TABLE opening_session_current(singleton,run);
+                CREATE TABLE opening_session_run(id INTEGER PRIMARY KEY AUTOINCREMENT,state);
+                INSERT INTO opening_session_run VALUES (1, '{}');
+                CREATE TABLE cards(id,kind,answer_version);
+                CREATE TABLE prepared_queue(card_id,opening_due_at);
+                CREATE TABLE opening_next_study_day(card,version,due_at);
+                CREATE TABLE game_puzzle_collection(game TEXT, ply INTEGER, mate INTEGER);
+                CREATE UNIQUE INDEX game_puzzle_single_mate ON game_puzzle_collection(game) WHERE mate=1;
+                INSERT INTO game_puzzle_collection VALUES ('g',1,1);
+                CREATE TABLE game_mate_findings(game_id TEXT, ply INTEGER, outcome TEXT);
+                CREATE INDEX game_mate_first_miss ON game_mate_findings(game_id,ply) WHERE outcome!='played';
+                CREATE TABLE game_tactic_cutoff_exclusions(game_id TEXT PRIMARY KEY);
+                INSERT INTO game_tactic_cutoff_exclusions VALUES ('old');
+                CREATE TABLE game_tactic_cutoff_repair(
+                    game_id TEXT PRIMARY KEY, after_job INTEGER, core_done INTEGER,
+                    target_excluded INTEGER, after_work INTEGER, reuse_done INTEGER
+                ) STRICT, WITHOUT ROWID;
+                INSERT INTO game_tactic_cutoff_repair VALUES
+                    ('old',17,1,1,45,0), ('current',7,0,0,21,1);
+                CREATE TABLE line_tactic_findings(id INTEGER PRIMARY KEY, game_id, outcome, evidence, cutoff_excluded);
+                INSERT INTO line_tactic_findings VALUES
+                    (1,'old','kept','engine evidence',1),(2,'current',NULL,NULL,1),(3,'old',NULL,NULL,0);
+                CREATE TABLE simple_game_tactic_work(id INTEGER PRIMARY KEY, game_id, outcome, candidates,
+                    legal, scores, engine, followups, exchange_progress, exchange_variations, generation);
+                INSERT INTO simple_game_tactic_work VALUES
+                    (1,'old','kept','{"fen":"old"}','[1]','[2]','e',1,2,3,1),
+                    (2,'current',NULL,'{"fen":"here","lines":[1]}','[1]','[2]','e',1,2,3,1),
+                    (3,'current','published','{"legal":[],"captures":[2]}','[1]','[2]','e',1,2,3,2),
+                    (4,'old',NULL,'{}','[]','[]',NULL,NULL,NULL,NULL,0),
+                    (5,'old',NULL,'{}','[1]','[2]','e',1,2,3,0),
+                    (6,'old',NULL,'{}','[1]','[2]','e',1,2,3,0),
+                    (7,'old',NULL,'{}','[1]','[2]','e',1,2,3,1),
+                    (8,'old',NULL,'{}','[]','[]',NULL,NULL,NULL,NULL,0);
+                ALTER TABLE simple_game_tactic_work ADD COLUMN cursor INTEGER DEFAULT 0;
+                ALTER TABLE simple_game_tactic_work ADD COLUMN exchange_step INTEGER DEFAULT 0;
+                UPDATE simple_game_tactic_work SET cursor=1 WHERE id=5;
+                UPDATE simple_game_tactic_work SET exchange_step=1 WHERE id=6;
+                CREATE TABLE simple_tactic_previous_generation(work, generation, cursor);
+                INSERT INTO simple_tactic_previous_generation VALUES (1,0,3),(4,0,1);
+                CREATE TABLE game_puzzle_reuse_pending(work);
+                INSERT INTO game_puzzle_reuse_pending VALUES (1),(3),(4);
+            """)
+
+    @staticmethod
+    def interrupt_archive(before, directory, phase):
+        program = """
+from pathlib import Path
+import os, sys, lean_installation as host
+before, directory = map(Path, sys.argv[1:3])
+if sys.argv[3] == 'restore':
+    original = host.sha256
+    def stop(path):
+        if path != before and str(path).endswith('.sqlite3'):
+            os._exit(71)
+        return original(path)
+    host.sha256 = stop
+else:
+    def stop(self, data):
+        self.fileobj.write(b'partial')
+        self.fileobj.flush()
+        os._exit(71)
+    host.gzip.GzipFile.write = stop
+host.archive_material_backup(before, directory, 'a'*40, host.sha256(before))
+"""
+        result = subprocess.run([sys.executable, "-c", program, before, directory, phase],
+                                cwd=Path(__file__).parent, timeout=15)
+        if result.returncode != 71:
+            raise AssertionError(result.returncode)
+
+    def test_archive_interrupted_gzip_does_not_publish_partial_data(self):
+        self.interrupt_archive(self.before, self.root, "gzip")
+        self.assertFalse((self.root / "tactic-predecessor.sqlite3.gz").exists())
+        self.assertFalse((self.root / "tactic-predecessor.json").exists())
+        host.cleanup_material_work(self.root, self.hash)
+        self.assertFalse(list(self.root.glob(".tactic-*")))
+        self.assertEqual(host.sha256(self.before), self.hash)
+
+    def test_verified_archive_links_survive_interruption(self):
+        with closing(sqlite3.connect(self.before)) as db:
+            db.execute("PRAGMA journal_mode=WAL").fetchall()
+        fingerprint = host.sha256(self.before)
+        with patch.object(host, "cleanup_material_work", side_effect=InterruptedError):
+            with self.assertRaises(InterruptedError):
+                host.archive_material_backup(self.before, self.root, "a"*40, fingerprint)
+        archive = self.root / "tactic-predecessor.sqlite3.gz"
+        digest = host.sha256(archive)
+        renamed = self.root / ".tactic-restore.sqlite3"
+        displaced = self.root / "other"
+        renamed.rename(displaced)
+        renamed.write_bytes(b"unrelated")
+        with self.assertRaisesRegex(ValueError, "was replaced"):
+            host.cleanup_material_work(self.root, fingerprint)
+        self.assertEqual(renamed.read_bytes(), b"unrelated")
+        displaced.replace(renamed)
+        host.cleanup_material_work(self.root, fingerprint)
+        self.assertFalse(list(self.root.glob(".tactic-*")))
+        self.assertEqual(host.sha256(archive), digest)
+        self.assertTrue((self.root / "tactic-predecessor.json").exists())
+
+    def test_archive_must_restore_before_destructive_command(self):
+        database = self.root / "trial.sqlite3"
+        host.sqlite_backup(self.before, database)
+        with patch.object(host, "command") as invoke:
+            evidence = host.migrate_material_storage("tempo", database, self.before, self.root, "a"*40, self.hash)
+            invoke.assert_called_once_with("tempo", "migrate-tactic-storage", database, self.before, timeout=1800)
+        archive = evidence["material_archive"]
+        for name in (archive["archive"], "tactic-predecessor.json"):
+            self.assertEqual((self.root / name).stat().st_mode & 0o777, 0o600)
+        self.assertFalse(list(self.root.glob(".tactic-*")))
+        self.assertEqual(archive["source"], {"schema":113, "dataset":"test", "active":77})
+        self.assertEqual(archive["counts"]["line_tactic_findings"], 3)
+        self.assertEqual(archive["sqlite_sha256"], self.hash)
+        self.assertEqual(archive["sha256"], host.sha256(self.root / archive["archive"]))
+
+    def test_invalid_archive_or_low_disk_never_starts_migration(self):
+        with patch.object(host, "command") as invoke:
+            with patch.object(host.shutil, "disk_usage", return_value=SimpleNamespace(free=500)):
+                with self.assertRaisesRegex(ValueError, "Insufficient space"):
+                    host.migrate_material_storage("tempo", None, self.before, self.root, "a"*40, self.hash)
+            with self.assertRaisesRegex(ValueError, "independent restoration"):
+                host.migrate_material_storage("tempo", None, self.before, self.root, "a"*40, "0"*64)
+            invoke.assert_not_called()
+
+    @staticmethod
+    def upgraded(before, target):
+        host.sqlite_backup(before, target)
+        with closing(sqlite3.connect(target)) as db:
+            db.executescript("""
+                PRAGMA user_version=114;
+                DROP TABLE main.simple_tactic_previous_generation;
+                DROP TABLE main.game_puzzle_reuse_pending;
+                DROP TABLE main.simple_game_tactic_work;
+                DROP TABLE main.line_tactic_findings;
+                CREATE TABLE retired_material_game(game_id TEXT PRIMARY KEY);
+                INSERT INTO retired_material_game VALUES ('old');
+                CREATE TABLE qualification_repair(
+                    game_id TEXT PRIMARY KEY, target_excluded INTEGER, core_done INTEGER,
+                    reuse_done INTEGER, after_work INTEGER
+                ) STRICT, WITHOUT ROWID;
+                INSERT INTO qualification_repair VALUES ('old',1,1,0,45), ('current',0,0,1,21);
+                CREATE TABLE line_tactic_findings(id INTEGER PRIMARY KEY AUTOINCREMENT, game_id, outcome,
+                                                 evidence, cutoff_excluded);
+                INSERT INTO line_tactic_findings VALUES (1,'old','kept',NULL,1),(2,'current',NULL,NULL,1);
+                UPDATE sqlite_sequence SET seq=3 WHERE name='line_tactic_findings';
+                CREATE TABLE simple_game_tactic_work(id INTEGER PRIMARY KEY AUTOINCREMENT, game_id, outcome,
+                    candidates, legal, scores, engine, followups, exchange_progress, exchange_variations, generation);
+                INSERT INTO simple_game_tactic_work VALUES
+                    (1,'old','kept','{}','[]','[]',NULL,NULL,NULL,NULL,1),
+                    (2,'current',NULL,'{"lines":[1]}','[1]','[2]','e',1,2,3,1),
+                    (3,'current','published','{"captures":[2]}','[1]','[2]','e',1,2,3,2);
+                INSERT INTO simple_game_tactic_work VALUES
+                    (4,'old','retired','{}','[]','[]',NULL,NULL,NULL,NULL,0),
+                    (5,'old','retired','{}','[]','[]',NULL,NULL,NULL,NULL,0),
+                    (6,'old','retired','{}','[]','[]',NULL,NULL,NULL,NULL,0),
+                    (7,'old','retired','{}','[]','[]',NULL,NULL,NULL,NULL,1);
+                ALTER TABLE simple_game_tactic_work ADD COLUMN cursor INTEGER DEFAULT 0;
+                ALTER TABLE simple_game_tactic_work ADD COLUMN exchange_step INTEGER DEFAULT 0;
+                UPDATE simple_game_tactic_work SET cursor=1 WHERE id=5;
+                UPDATE simple_game_tactic_work SET exchange_step=1 WHERE id=6;
+                UPDATE sqlite_sequence SET seq=8 WHERE name='simple_game_tactic_work';
+                CREATE TABLE simple_tactic_previous_generation(work, generation, cursor);
+                INSERT INTO simple_tactic_previous_generation VALUES (1,0,3),(4,0,1);
+                CREATE TABLE game_puzzle_reuse_pending(work); INSERT INTO game_puzzle_reuse_pending VALUES (3);
+            """)
+
+    def test_storage_requires_missed_only_predecessor_and_preserves_its_schema(self):
+        for predecessor in (112, 113000):
+            with self.assertRaisesRegex(ValueError, "qualified schema 113"):
+                host.require_migration_predecessor(predecessor, 114)
+        target = self.root / "trial.sqlite3"
+        self.upgraded(self.before, target)
+        with patch.object(host, "cleanup_receipts", side_effect=AssertionError("replayed old cleanup")), \
+             patch.object(host, "validate_game_puzzle_predecessor", side_effect=AssertionError("old preflight")):
+            host.compare_database(self.before, target, 114)
+        for damage in ("DROP INDEX game_puzzle_single_mate", "DROP INDEX game_mate_first_miss",
+                       "ALTER TABLE game_puzzle_collection ADD COLUMN found INTEGER",
+                       "DELETE FROM game_puzzle_collection"):
+            with self.subTest(damage=damage):
+                broken = self.root / f"broken-{damage.split()[-1]}.sqlite3"
+                host.sqlite_backup(target, broken)
+                with closing(sqlite3.connect(broken)) as db:
+                    db.executescript(damage)
+                with self.assertRaisesRegex(ValueError, "Retained rows differ"):
+                    host.compare_database(self.before, broken, 114)
+                broken.unlink()
+
+    def test_retained_inputs_and_exact_work_survivors(self):
+        target = self.root / "trial.sqlite3"
+        self.upgraded(self.before, target)
+        with closing(sqlite3.connect(target)) as db:
+            db.execute("ATTACH ? AS predecessor", (str(self.before),))
+
+            def verify():
+                host.verify_material_retirement(db)
+                for table in host.MATERIAL_WORK_TABLES:
+                    columns = [r[1] for r in db.execute(f"PRAGMA predecessor.table_info({table})")]
+                    host.verify_material_work(db, table, columns, True)
+
+            verify()
+            for damage in (
+                "DELETE FROM retired_material_game",
+                "DELETE FROM qualification_repair WHERE game_id='old'",
+                "INSERT INTO qualification_repair VALUES ('other',0,0,0,0)",
+                "UPDATE qualification_repair SET after_work=17 WHERE game_id='old'",
+                "UPDATE qualification_repair SET target_excluded=1 WHERE game_id='current'",
+                "UPDATE qualification_repair SET core_done=0 WHERE game_id='old'",
+                "UPDATE qualification_repair SET reuse_done=0 WHERE game_id='current'",
+                "DELETE FROM game_puzzle_reuse_pending",
+                "DELETE FROM simple_game_tactic_work WHERE id=4",
+                "DELETE FROM simple_game_tactic_work WHERE id=5",
+                "UPDATE simple_game_tactic_work SET outcome='kept' WHERE id=6",
+                "UPDATE simple_game_tactic_work SET scores='[2]' WHERE id=7",
+                "DELETE FROM line_tactic_findings WHERE id=2",
+                "UPDATE line_tactic_findings SET evidence='leaked' WHERE id=1",
+                "UPDATE simple_game_tactic_work SET scores='[]' WHERE id=3",
+                "UPDATE simple_game_tactic_work SET generation=0 WHERE id=1",
+                "UPDATE simple_game_tactic_work SET candidates='{}' WHERE id=2",
+                "UPDATE sqlite_sequence SET seq=2 WHERE name='line_tactic_findings'",
+                "INSERT INTO line_tactic_findings(id) VALUES(3)",
+            ):
+                with self.subTest(damage=damage):
+                    db.execute("SAVEPOINT fault")
+                    db.execute(damage)
+                    with self.assertRaises(ValueError):
+                        verify()
+                    db.execute("ROLLBACK TO fault")
+                    db.execute("RELEASE fault")
+            verify()
+        self.assertEqual(host.compare_database(self.before, target, 114)["retired_material_games"], 1)
+        with closing(sqlite3.connect(target)) as db:
+            db.executescript("UPDATE game_tactic_cutoff_repair SET after_job=45 WHERE game_id='old'")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in game_tactic_cutoff_repair"):
+            host.compare_database(self.before, target, 114)
+        with closing(sqlite3.connect(target)) as db:
+            db.executescript("UPDATE game_tactic_cutoff_repair SET after_job=17 WHERE game_id='old';"
+                             "DELETE FROM simple_tactic_previous_generation WHERE work=4")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in simple_tactic_previous_generation"):
+            host.compare_database(self.before, target, 114)
+        with closing(sqlite3.connect(target)) as db:
+            db.executescript("INSERT INTO simple_tactic_previous_generation VALUES (4,0,1); UPDATE study SET rowid=9")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in study"):
+            host.compare_database(self.before, target, 114)
+
+
 class GamePuzzleMigrationTest(unittest.TestCase):
     def setUp(self):
         directory = TemporaryDirectory()

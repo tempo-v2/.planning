@@ -2729,6 +2729,150 @@ while True:
         with self.assertRaisesRegex(ValueError, "Retained rows differ in study_answer_archive"):
             host.compare_database(before, after, 43)
 
+    def test_stopped_storage_shortfall_restores_even_after_passing_rehearsal(self):
+        self.rejected_storage_cutover(damage=False)
+
+    def test_rejected_survivor_restores_before_activation(self):
+        self.rejected_storage_cutover(damage=True)
+
+    def rejected_storage_cutover(self, *, damage):
+        from test_lean_rehearsal import MaterialStorageTest
+        database = self.installation.database
+        MaterialStorageTest.predecessor(database)
+        self.previous = replace(self.previous, schema=113)
+        self.candidate = replace(self.candidate, schema=114)
+        self.identity = host.identity(database)
+        self.receipt.update(schema=113)
+        host.write_json(self.installation.receipt, self.receipt)
+        command = host.command
+
+        def migrate_fixture(*args, **kwargs):
+            if args[1] != "migrate-tactic-storage":
+                return command(*args, **kwargs)
+            image = self.workspace / "compact.sqlite3"
+            MaterialStorageTest.upgraded(args[3], image)
+            with closing(host.read_db(image)) as source, closing(sqlite3.connect(database)) as destination:
+                source.backup(destination)
+                if damage:
+                    destination.execute("DELETE FROM simple_game_tactic_work WHERE id=5")
+                    destination.commit()
+
+        rehearsal = {"predecessor_rows": 24, "material_archive": {"bytes": 256},
+                     "material_storage_before": {"combined_bytes": 100},
+                     "material_storage_after": {"combined_bytes": 30, "database_bytes": 2048}}
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(manage.Release, "verify"))
+            stack.enter_context(patch.object(manage, "use_registrations", self.write_registration_files))
+            stack.enter_context(patch.object(manage, "published_planning", return_value=self.publication))
+            stack.enter_context(patch.object(manage, "verify_published_candidate"))
+            activate = stack.enter_context(patch.object(manage, "verify_boot_registrations"))
+            mocks = self.mocks(stack, rehearse={"return_value": rehearsal},
+                               registrations={"return_value": self.old_specs},
+                               registrations_match_live={"return_value": self.running},
+                               replacement_registrations={"return_value": self.new_specs},
+                               verify_registered_profile={}, verify_runtime_locks={},
+                               backup_uploads={"return_value": None}, stop={}, boot={},
+                               command={"side_effect": migrate_fixture},
+                               readiness={"return_value": (self.running, {}, self.study_readback)})
+            rejection = "Retained rows differ in simple_game_tactic_work" if damage else "stopped.*70%"
+            with self.assertRaisesRegex(ValueError, rejection):
+                self.cutover()
+            mocks["boot"].assert_called_once()
+            activate.assert_called_once_with(self.installation, self.old_specs)
+        journal = json.loads(self.installation.journal.read_bytes())
+        self.assertEqual(journal["phase"], "restored")
+        self.assertEqual(host.identity(database), self.identity)
+        archived = Path(journal["backup"]).parent / "failed-migration" / database.name
+        self.assertEqual(host.identity(archived)["schema"], 114)
+        if damage:
+            self.verify_failed_survivor(archived, database)
+        self.assertGreater(host.material_storage(archived)["combined_bytes"] * 10,
+                           host.material_storage(database)["combined_bytes"] * 3)
+
+    def verify_failed_survivor(self, archived, database):
+        with closing(host.read_db(archived)) as failed, closing(host.read_db(database)) as restored:
+            sql = "SELECT cursor FROM simple_game_tactic_work WHERE id=5"
+            self.assertIsNone(failed.execute(sql).fetchone())
+            self.assertEqual(restored.execute(sql).fetchone(), (1,))
+
+    def test_start_restores_committed_material_upgrade_before_activation(self):
+        self.recover_material_upgrade(committed=True)
+
+    def test_start_reclaims_interrupted_material_restore_before_upgrade(self):
+        self.recover_material_upgrade(committed=False)
+
+    def test_start_recovers_interrupted_survivor_failure_before_activation(self):
+        self.recover_material_upgrade(committed=True, damage=True)
+
+    def recover_material_upgrade(self, *, committed, damage=False):
+        installation = self.installation
+        database = installation.database
+        previous = replace(self.previous, schema=113)
+        directory = installation.state / "backups/20261206T092003.123456Z-before-managed-cutover"
+        directory.mkdir()
+        backup = directory / database.name
+        evidence = directory / "failed-migration"
+        predecessor = dict(self.receipt, schema=113, service=host.SERVER, database=str(database))
+        host.write_json(installation.receipt, predecessor)
+        host.write_json(directory / "installed.json", predecessor)
+        for label in host.EXECUTABLES:
+            (directory / f"{label}.plist").write_bytes(b"previous")
+        from test_lean_rehearsal import MaterialStorageTest
+        MaterialStorageTest.predecessor(backup)
+        if committed:
+            MaterialStorageTest.upgraded(backup, database)
+            if damage:
+                with closing(sqlite3.connect(database)) as db, db:
+                    db.execute("DELETE FROM simple_game_tactic_work WHERE id=5")
+        else:
+            host.sqlite_backup(backup, database)
+        entry = {"phase": "backup_verified", "backup": str(backup), "backup_sha256": host.sha256(backup),
+                 "candidate": self.candidate.commit, "upgraded_schema": 114, "predecessor": previous.commit,
+                 "uploads": None, "retained": host.identity(backup), "predecessor_dataset": "test",
+                 "database_file": list(host.registered_database_file(installation))}
+        host.write_json(installation.journal, entry)
+        if damage:
+            for change in ({"phase": "candidate_may_accept_writes"}, {"backup_sha256": "1" * 64},
+                           {"database_file": [0, 0]}, {"predecessor_dataset": "other"}):
+                host.write_json(installation.journal, {**entry, **change})
+                with self.subTest(refused=change), self.assertRaises(ValueError):
+                    host.restore(installation, backup, evidence, None, 114,
+                                 expected_identity=entry["retained"], expected_sha256=entry["backup_sha256"],
+                                 database_file=host.registered_database_file(installation),
+                                 cutover_database_file=entry["database_file"])
+                self.assertFalse(evidence.exists())
+                self.assertEqual(host.identity(database)["schema"], 114)
+            host.write_json(installation.journal, entry)
+        if not committed:
+            MaterialStorageTest.interrupt_archive(backup, directory, "restore")
+            self.assertTrue((directory / ".tactic-work.json").is_file())
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(manage.Release, "installed", return_value=previous))
+            stack.enter_context(patch.object(manage.Release, "verify_receipt"))
+            stack.enter_context(patch.object(manage.Release, "verify"))
+            stack.enter_context(patch.object(manage, "verify_installed_identity"))
+            stack.enter_context(patch.object(manage, "use_registrations", self.write_registration_files))
+            stack.enter_context(patch.object(manage, "published_planning",
+                return_value=("b" * 40, b'{"profile":"lean","installed":{}}')))
+            mocks = self.mocks(stack, stop={}, verify_runtime_locks={}, verify_registered_profile={},
+                               boot={},
+                               readiness={"return_value": (self.running, {}, self.study_readback)})
+            manage.start(installation)
+            mocks["boot"].assert_called_once()
+            self.assertEqual(host.identity(database), entry["retained"])
+            if committed:
+                self.assertEqual(host.identity(evidence / database.name)["schema"], 114)
+                if damage:
+                    self.verify_failed_survivor(evidence / database.name, database)
+            else:
+                self.assertFalse(evidence.exists())
+                self.assertFalse(list(directory.glob(".tactic-*")))
+                self.assertEqual(host.sha256(backup), entry["backup_sha256"])
+            self.assertEqual(json.loads(installation.journal.read_bytes())["phase"], "restored")
+            with closing(host.read_db(database)) as db:
+                self.assertEqual(db.execute("SELECT evidence FROM line_tactic_findings WHERE id=1").fetchone(),
+                                 ("engine evidence",))
+
     def test_start_resumes_pre_activation_restore_and_preserves_predecessor_writes_after_boot(self):
         installation = self.installation
         database = installation.database
