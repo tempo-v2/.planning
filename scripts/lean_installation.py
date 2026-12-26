@@ -164,13 +164,17 @@ def current_opening_line(db, schema):
 
 def identity(path):
     with closing(read_db(path)) as db:
-        db.execute("BEGIN")
-        require(db.execute("PRAGMA application_id").fetchone() == (0x544D5032,),
-                "The registered database is not Tempo Lean")
-        schema, = db.execute("PRAGMA user_version").fetchone()
-        dataset, = db.execute("SELECT dataset FROM metadata").fetchone()
-        active, = db.execute("SELECT active FROM study").fetchone()
-        opening = current_opening_line(db, schema)
+        return connection_identity(db)
+
+
+def connection_identity(db):
+    db.execute("BEGIN")
+    require(db.execute("PRAGMA application_id").fetchone() == (0x544D5032,),
+            "The registered database is not Tempo Lean")
+    schema, = db.execute("PRAGMA user_version").fetchone()
+    dataset, = db.execute("SELECT dataset FROM metadata").fetchone()
+    active, = db.execute("SELECT active FROM study").fetchone()
+    opening = current_opening_line(db, schema)
     result = {"schema": schema, "dataset": dataset, "active": active}
     if opening is not None:
         result["opening_line"] = opening
@@ -2098,23 +2102,74 @@ def require_material_space(directory, additional_bytes):
 
 def material_counts(path):
     with closing(read_db(path)) as db:
-        return {name: db.execute(f"SELECT count(*) FROM {name}").fetchone()[0]
-                for name in (*MATERIAL_WORK_TABLES, "game_puzzle_reuse_pending", "simple_tactic_previous_generation")}
+        return material_connection_counts(db)
+
+
+def material_connection_counts(db):
+    return {name: db.execute(f"SELECT count(*) FROM {name}").fetchone()[0]
+            for name in (*MATERIAL_WORK_TABLES, "game_puzzle_reuse_pending", "simple_tactic_previous_generation")}
+
+
+MATERIAL_SCRATCH = (".tactic-compress.gz", ".tactic-restore.sqlite3")
+
+
+def cleanup_material_work(directory, fingerprint):
+    """Only unlink the two private inodes journaled for this stopped backup."""
+    journal = directory / ".tactic-work.json"
+    if not journal.exists() and not journal.is_symlink():
+        return
+    record = json.loads(regular_file(directory, journal.name).read_bytes())
+    require(record["backup_sha256"] == fingerprint and set(record["files"]) == set(MATERIAL_SCRATCH),
+            "Material scratch inventory differs from this backup")
+    pending = []
+    for name in MATERIAL_SCRATCH:
+        path = directory / name
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            continue
+        require(S_ISREG(info.st_mode) and [info.st_dev, info.st_ino] == record["files"][name],
+                "Material scratch file was replaced")
+        pending.append(path)
+    for path in pending:
+        path.unlink()
+    sync_directory(directory)
+    journal.unlink()
+    sync_directory(directory)
 
 
 def archive_material_backup(before, directory, revision, fingerprint):
-    """One-time verified full SQLite archive. No runtime path resolves this file."""
+    """Journal empty files before writing. No production reader resolves this archive."""
+    journal = directory / ".tactic-work.json"
+    require(not journal.exists() and not journal.is_symlink(), "Unexpected existing material scratch journal")
+    with ExitStack() as stack:
+        files = {}
+        streams = []
+        for name in MATERIAL_SCRATCH:
+            fd = os.open(directory / name, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
+            streams.append(stack.enter_context(os.fdopen(fd, "w+b")))
+            info = os.fstat(fd)
+            files[name] = [info.st_dev, info.st_ino]
+        write_json(journal, {"backup_sha256": fingerprint, "files": files})
+        try:
+            return verify_material_archive(before, directory, revision, fingerprint, *streams)
+        finally:
+            cleanup_material_work(directory, fingerprint)
+
+
+def verify_material_archive(before, directory, revision, fingerprint, output, destination):
     require(re.fullmatch(r"[0-9a-f]{40}", revision), "Missing predecessor source revision")
     require_no_backup_overlay(before)
     previous = identity(before)
     require(previous["schema"] == MATERIAL_STORAGE_SCHEMA - 1, "Wrong material archive predecessor")
     counts = material_counts(before)
-    archive = directory / "tactic-predecessor.sqlite3.gz"
+    archive, restored = (directory / name for name in MATERIAL_SCRATCH)
+    published = directory / "tactic-predecessor.sqlite3.gz"
     manifest = directory / "tactic-predecessor.json"
+    require(not manifest.exists() and not manifest.is_symlink(), "Material archive manifest already exists")
     size = before.stat().st_size
     require_material_space(directory, size)
-    with before.open("rb") as source, archive.open("xb") as output:
-        os.fchmod(output.fileno(), 0o600)
+    with before.open("rb") as source:
         with gzip.GzipFile(filename="", mode="wb", compresslevel=1, fileobj=output, mtime=0) as encoder:
             while chunk := source.read(4 * 1024**2):
                 require_material_space(directory, len(chunk))
@@ -2124,16 +2179,21 @@ def archive_material_backup(before, directory, revision, fingerprint):
     sync_directory(directory)
     compressed_hash = sha256(archive)
     require_material_space(directory, size)
-    with TemporaryDirectory(prefix=".tactic-restore-", dir=directory) as work:
-        restored = Path(work) / "restored.sqlite3"
-        with gzip.open(archive, "rb") as reader, restored.open("xb") as destination:
-            while chunk := reader.read(4 * 1024**2):
-                require(destination.tell() + len(chunk) <= size, "Archive expands past the sealed predecessor size")
-                destination.write(chunk)
-        require(sha256(restored) == fingerprint and identity(restored) == previous
-                and material_counts(restored) == counts, "Tactical archive failed independent restoration")
+    with gzip.open(archive, "rb") as reader:
+        while chunk := reader.read(4 * 1024**2):
+            require(destination.tell() + len(chunk) <= size, "Archive expands past the sealed predecessor size")
+            destination.write(chunk)
+    destination.flush()
+    # The restored copy is private and complete. Never create transient WAL sidecars.
+    require(sha256(restored) == fingerprint, "Tactical archive failed independent restoration")
+    with closing(sqlite3.connect(restored.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+        require(connection_identity(db) == previous and material_connection_counts(db) == counts,
+                "Tactical archive failed independent restoration")
     require(sha256(archive) == compressed_hash, "Tactical archive changed during restoration")
-    evidence = {"archive": archive.name, "sha256": compressed_hash, "bytes": archive.stat().st_size,
+    # No replacement. Recovery may remove the working link, never the verified one.
+    os.link(archive, published)
+    sync_directory(directory)
+    evidence = {"archive": published.name, "sha256": compressed_hash, "bytes": archive.stat().st_size,
                 "source_commit": revision, "source": previous, "sqlite_sha256": fingerprint,
                 "sqlite_bytes": size, "counts": counts,
                 "restore": "Verify the gzip SHA-256, decompress to a new offline file, verify sqlite_sha256 "
@@ -3049,6 +3109,8 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
             original = identity(sealed)
             require(expected_identity is None or original == expected_identity,
                     "Stopped backup differs from the verified cutover identity")
+            if original["schema"] == MATERIAL_STORAGE_SCHEMA - 1 and upgraded_schema == MATERIAL_STORAGE_SCHEMA:
+                cleanup_material_work(saved.parent, fingerprint)
             saved_uploads = saved.with_suffix(".uploads")
             require(upload_inventory(saved_uploads) == expected_uploads, "Backup upload inventory differs")
             uploads = database.with_suffix(".uploads")

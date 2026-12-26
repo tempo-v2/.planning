@@ -2669,6 +2669,12 @@ while True:
             host.compare_database(before, after, 43)
 
     def test_start_restores_committed_material_upgrade_before_activation(self):
+        self.recover_material_upgrade(committed=True)
+
+    def test_start_reclaims_interrupted_material_restore_before_upgrade(self):
+        self.recover_material_upgrade(committed=False)
+
+    def recover_material_upgrade(self, *, committed):
         installation = self.installation
         database = installation.database
         previous = replace(self.previous, schema=112)
@@ -2683,12 +2689,18 @@ while True:
             (directory / f"{label}.plist").write_bytes(b"previous")
         from test_lean_rehearsal import MaterialStorageTest
         MaterialStorageTest.predecessor(backup)
-        MaterialStorageTest.upgraded(backup, database)
+        if committed:
+            MaterialStorageTest.upgraded(backup, database)
+        else:
+            host.sqlite_backup(backup, database)
         entry = {"phase": "backup_verified", "backup": str(backup), "backup_sha256": host.sha256(backup),
                  "candidate": self.candidate.commit, "upgraded_schema": 113, "predecessor": previous.commit,
                  "uploads": None, "retained": host.identity(backup), "predecessor_dataset": "test",
                  "database_file": list(host.registered_database_file(installation))}
         host.write_json(installation.journal, entry)
+        if not committed:
+            MaterialStorageTest.interrupt_archive(backup, directory, "restore")
+            self.assertTrue((directory / ".tactic-work.json").is_file())
         with ExitStack() as stack:
             stack.enter_context(patch.object(manage.Release, "installed", return_value=previous))
             stack.enter_context(patch.object(manage.Release, "verify_receipt"))
@@ -2703,7 +2715,12 @@ while True:
             manage.start(installation)
             mocks["boot"].assert_called_once()
             self.assertEqual(host.identity(database), entry["retained"])
-            self.assertEqual(host.identity(evidence / database.name)["schema"], 113)
+            if committed:
+                self.assertEqual(host.identity(evidence / database.name)["schema"], 113)
+            else:
+                self.assertFalse(evidence.exists())
+                self.assertFalse(list(directory.glob(".tactic-*")))
+                self.assertEqual(host.sha256(backup), entry["backup_sha256"])
             self.assertEqual(json.loads(installation.journal.read_bytes())["phase"], "restored")
             with closing(host.read_db(database)) as db:
                 self.assertEqual(db.execute("SELECT evidence FROM line_tactic_findings WHERE id=1").fetchone(),

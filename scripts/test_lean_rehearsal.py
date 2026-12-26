@@ -140,6 +140,62 @@ class MaterialStorageTest(unittest.TestCase):
                 INSERT INTO game_puzzle_reuse_pending VALUES (1),(3),(4);
             """)
 
+    @staticmethod
+    def interrupt_archive(before, directory, phase):
+        program = """
+from pathlib import Path
+import os, sys, lean_installation as host
+before, directory = map(Path, sys.argv[1:3])
+if sys.argv[3] == 'restore':
+    original = host.sha256
+    def stop(path):
+        if path != before and str(path).endswith('.sqlite3'):
+            os._exit(71)
+        return original(path)
+    host.sha256 = stop
+else:
+    def stop(self, data):
+        self.fileobj.write(b'partial')
+        self.fileobj.flush()
+        os._exit(71)
+    host.gzip.GzipFile.write = stop
+host.archive_material_backup(before, directory, 'a'*40, host.sha256(before))
+"""
+        result = subprocess.run([sys.executable, "-c", program, before, directory, phase],
+                                cwd=Path(__file__).parent, timeout=15)
+        if result.returncode != 71:
+            raise AssertionError(result.returncode)
+
+    def test_archive_interrupted_gzip_does_not_publish_partial_data(self):
+        self.interrupt_archive(self.before, self.root, "gzip")
+        self.assertFalse((self.root / "tactic-predecessor.sqlite3.gz").exists())
+        self.assertFalse((self.root / "tactic-predecessor.json").exists())
+        host.cleanup_material_work(self.root, self.hash)
+        self.assertFalse(list(self.root.glob(".tactic-*")))
+        self.assertEqual(host.sha256(self.before), self.hash)
+
+    def test_verified_archive_links_survive_interruption(self):
+        with closing(sqlite3.connect(self.before)) as db:
+            db.execute("PRAGMA journal_mode=WAL").fetchall()
+        fingerprint = host.sha256(self.before)
+        with patch.object(host, "cleanup_material_work", side_effect=InterruptedError):
+            with self.assertRaises(InterruptedError):
+                host.archive_material_backup(self.before, self.root, "a"*40, fingerprint)
+        archive = self.root / "tactic-predecessor.sqlite3.gz"
+        digest = host.sha256(archive)
+        renamed = self.root / ".tactic-restore.sqlite3"
+        displaced = self.root / "other"
+        renamed.rename(displaced)
+        renamed.write_bytes(b"unrelated")
+        with self.assertRaisesRegex(ValueError, "was replaced"):
+            host.cleanup_material_work(self.root, fingerprint)
+        self.assertEqual(renamed.read_bytes(), b"unrelated")
+        displaced.replace(renamed)
+        host.cleanup_material_work(self.root, fingerprint)
+        self.assertFalse(list(self.root.glob(".tactic-*")))
+        self.assertEqual(host.sha256(archive), digest)
+        self.assertTrue((self.root / "tactic-predecessor.json").exists())
+
     def test_archive_must_restore_before_destructive_command(self):
         database = self.root / "trial.sqlite3"
         host.sqlite_backup(self.before, database)
@@ -147,6 +203,9 @@ class MaterialStorageTest(unittest.TestCase):
             evidence = host.migrate_material_storage("tempo", database, self.before, self.root, "a"*40, self.hash)
             invoke.assert_called_once_with("tempo", "migrate-tactic-storage", database, self.before, timeout=1800)
         archive = evidence["material_archive"]
+        for name in (archive["archive"], "tactic-predecessor.json"):
+            self.assertEqual((self.root / name).stat().st_mode & 0o777, 0o600)
+        self.assertFalse(list(self.root.glob(".tactic-*")))
         self.assertEqual(archive["source"], {"schema":112, "dataset":"test", "active":77})
         self.assertEqual(archive["counts"]["line_tactic_findings"], 3)
         self.assertEqual(archive["sqlite_sha256"], self.hash)
