@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `f1c988a4c2ddca24b292682859c9651d8e75adbc` on schema 116 with Core 0.2.15. [Tempo #365](https://github.com/tempo-v2/tempo/pull/365) · [Managed selection](https://github.com/tempo-v2/.planning/pull/578).
+
+Comparisons use separate pair schedules. Initial discovery published 530 observed substitutions and 173 frequent-miss pairs for Daily Study. The read-only practice offer check succeeded in 11 of 12 scopes. One scope exceeded the intended lookup budget and returned HTTP 503. Practice verification remains open.
+
+All 35 artifacts matched. The managed cutover preserved 2,892,322 rows across 224 predecessor tables and retained Study attempt 8725. The backup is `/Users/andy/Library/Application Support/Tempo Lean/backups/20261226T180220.605675Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (f849795e)
+
 Tempo runs as `f849795e5613c245e91e5090b31fcd98f8ba501c` on schema 115 with Core 0.2.15. [Tempo #366](https://github.com/tempo-v2/tempo/pull/366) · [Managed selection](https://github.com/tempo-v2/.planning/pull/576).
 
 Browse combines saved moves across transpositions within a repertoire. The installed browser showed 15 SAN replies and 15 arrows after 1.e4 at both 390 and 1366 pixels. The stopped upgrade preserved 2,809,122 rows across 222 predecessor tables and retained Study attempt 8725. The stopped backup is `/Users/andy/Library/Application Support/Tempo Lean/backups/20261226T172730.493536Z-before-managed-cutover/tempo.sqlite3`.
