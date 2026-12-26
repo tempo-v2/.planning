@@ -679,8 +679,12 @@ the same path on a disposable snapshot, compare every survivor and unchanged
 table, check the old work-id high watermarks and measure table and index bytes.
 Require at least 70% combined savings independently on the rehearsal and
 stopped snapshots. Check the stopped result before candidate activation. A failure
-before activation uses existing managed recovery. Once the candidate may have
-accepted writes, preserve it and the backup for explicit recovery.
+before activation uses managed recovery. A failed survivor comparison blocks
+activation. With a verified preactivation journal, matching registered file,
+dataset and Study identity, archive the failed image and restore the independently
+sealed predecessor. Compare the restored database to the backup before boot.
+Once the candidate may have accepted writes, preserve it and the backup for
+explicit recovery.
 
 ### Schema 92 shared material qualification and missed review
 

@@ -2669,6 +2669,12 @@ while True:
             host.compare_database(before, after, 43)
 
     def test_stopped_storage_shortfall_restores_even_after_passing_rehearsal(self):
+        self.rejected_storage_cutover(damage=False)
+
+    def test_rejected_survivor_restores_before_activation(self):
+        self.rejected_storage_cutover(damage=True)
+
+    def rejected_storage_cutover(self, *, damage):
         from test_lean_rehearsal import MaterialStorageTest
         database = self.installation.database
         MaterialStorageTest.predecessor(database)
@@ -2686,6 +2692,9 @@ while True:
             MaterialStorageTest.upgraded(args[3], image)
             with closing(host.read_db(image)) as source, closing(sqlite3.connect(database)) as destination:
                 source.backup(destination)
+                if damage:
+                    destination.execute("DELETE FROM simple_game_tactic_work WHERE id=5")
+                    destination.commit()
 
         rehearsal = {"predecessor_rows": 24, "material_archive": {"bytes": 256},
                      "material_storage_before": {"combined_bytes": 100},
@@ -2704,7 +2713,8 @@ while True:
                                backup_uploads={"return_value": None}, stop={}, boot={},
                                command={"side_effect": migrate_fixture},
                                readiness={"return_value": (self.running, {}, self.study_readback)})
-            with self.assertRaisesRegex(ValueError, "stopped.*70%"):
+            rejection = "Retained rows differ in simple_game_tactic_work" if damage else "stopped.*70%"
+            with self.assertRaisesRegex(ValueError, rejection):
                 self.cutover()
             mocks["boot"].assert_called_once()
             activate.assert_called_once_with(self.installation, self.old_specs)
@@ -2713,8 +2723,16 @@ while True:
         self.assertEqual(host.identity(database), self.identity)
         archived = Path(journal["backup"]).parent / "failed-migration" / database.name
         self.assertEqual(host.identity(archived)["schema"], 113)
+        if damage:
+            self.verify_failed_survivor(archived, database)
         self.assertGreater(host.material_storage(archived)["combined_bytes"] * 10,
                            host.material_storage(database)["combined_bytes"] * 3)
+
+    def verify_failed_survivor(self, archived, database):
+        with closing(host.read_db(archived)) as failed, closing(host.read_db(database)) as restored:
+            sql = "SELECT cursor FROM simple_game_tactic_work WHERE id=5"
+            self.assertIsNone(failed.execute(sql).fetchone())
+            self.assertEqual(restored.execute(sql).fetchone(), (1,))
 
     def test_start_restores_committed_material_upgrade_before_activation(self):
         self.recover_material_upgrade(committed=True)
@@ -2722,7 +2740,10 @@ while True:
     def test_start_reclaims_interrupted_material_restore_before_upgrade(self):
         self.recover_material_upgrade(committed=False)
 
-    def recover_material_upgrade(self, *, committed):
+    def test_start_recovers_interrupted_survivor_failure_before_activation(self):
+        self.recover_material_upgrade(committed=True, damage=True)
+
+    def recover_material_upgrade(self, *, committed, damage=False):
         installation = self.installation
         database = installation.database
         previous = replace(self.previous, schema=112)
@@ -2739,6 +2760,9 @@ while True:
         MaterialStorageTest.predecessor(backup)
         if committed:
             MaterialStorageTest.upgraded(backup, database)
+            if damage:
+                with closing(sqlite3.connect(database)) as db, db:
+                    db.execute("DELETE FROM simple_game_tactic_work WHERE id=5")
         else:
             host.sqlite_backup(backup, database)
         entry = {"phase": "backup_verified", "backup": str(backup), "backup_sha256": host.sha256(backup),
@@ -2746,6 +2770,18 @@ while True:
                  "uploads": None, "retained": host.identity(backup), "predecessor_dataset": "test",
                  "database_file": list(host.registered_database_file(installation))}
         host.write_json(installation.journal, entry)
+        if damage:
+            for change in ({"phase": "candidate_may_accept_writes"}, {"backup_sha256": "1" * 64},
+                           {"database_file": [0, 0]}, {"predecessor_dataset": "other"}):
+                host.write_json(installation.journal, {**entry, **change})
+                with self.subTest(refused=change), self.assertRaises(ValueError):
+                    host.restore(installation, backup, evidence, None, 113,
+                                 expected_identity=entry["retained"], expected_sha256=entry["backup_sha256"],
+                                 database_file=host.registered_database_file(installation),
+                                 cutover_database_file=entry["database_file"])
+                self.assertFalse(evidence.exists())
+                self.assertEqual(host.identity(database)["schema"], 113)
+            host.write_json(installation.journal, entry)
         if not committed:
             MaterialStorageTest.interrupt_archive(backup, directory, "restore")
             self.assertTrue((directory / ".tactic-work.json").is_file())
@@ -2765,6 +2801,8 @@ while True:
             self.assertEqual(host.identity(database), entry["retained"])
             if committed:
                 self.assertEqual(host.identity(evidence / database.name)["schema"], 113)
+                if damage:
+                    self.verify_failed_survivor(evidence / database.name, database)
             else:
                 self.assertFalse(evidence.exists())
                 self.assertFalse(list(directory.glob(".tactic-*")))

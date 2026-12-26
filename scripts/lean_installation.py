@@ -3114,7 +3114,26 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
             original = identity(sealed)
             require(expected_identity is None or original == expected_identity,
                     "Stopped backup differs from the verified cutover identity")
-            if original["schema"] == MATERIAL_STORAGE_SCHEMA - 1 and upgraded_schema == MATERIAL_STORAGE_SCHEMA:
+            material_upgrade = (original["schema"] == MATERIAL_STORAGE_SCHEMA - 1
+                                and upgraded_schema == MATERIAL_STORAGE_SCHEMA)
+            if material_upgrade:
+                # Only a stopped, journal-bound attempt may quarantine a failed
+                # schema 113 image. The activation comparison is deliberately not
+                # a condition of recovering the independently sealed predecessor.
+                entry = json.loads(regular_file(installation.state, installation.journal.name).read_bytes())
+                bound_file = entry.get("database_file")
+                require(entry.get("phase") == "backup_verified"
+                        and entry.get("backup") == str(saved) and entry.get("backup_sha256") == expected_sha256 == fingerprint
+                        and entry.get("retained") == expected_identity == original
+                        and entry.get("predecessor_dataset") == original["dataset"]
+                        and entry.get("upgraded_schema") == upgraded_schema
+                        and "uploads" in entry and entry["uploads"] == expected_uploads
+                        and isinstance(bound_file, list) and len(bound_file) == 2
+                        and all(type(v) is int and v >= 0 for v in bound_file)
+                        and (cutover_database_file is None or bound_file == cutover_database_file)
+                        and evidence == saved.parent / "failed-migration",
+                        "Material restore lacks a verified preactivation journal")
+                cutover_database_file = bound_file
                 cleanup_material_work(saved.parent, fingerprint)
             saved_uploads = saved.with_suffix(".uploads")
             require(upload_inventory(saved_uploads) == expected_uploads, "Backup upload inventory differs")
@@ -3151,7 +3170,10 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
                 )
                 require(current["schema"] == upgraded_schema or incomplete or material_staging,
                         "The stopped Lean database has an unexpected schema")
-                if not chunked:
+                if material_upgrade:
+                    require(current == {**original, "schema": upgraded_schema},
+                            "Stopped material candidate has an unrelated identity")
+                elif not chunked:
                     if game_tactic_reconciliation_upgrade(original["schema"], current["schema"]):
                         verify_interrupted_game_reconciliation(sealed, database, reconciliation_binary)
                     else:
