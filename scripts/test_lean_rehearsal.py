@@ -116,6 +116,12 @@ class MaterialStorageTest(unittest.TestCase):
                 CREATE TABLE opening_next_study_day(card,version,due_at);
                 CREATE TABLE game_tactic_cutoff_exclusions(game_id TEXT PRIMARY KEY);
                 INSERT INTO game_tactic_cutoff_exclusions VALUES ('old');
+                CREATE TABLE game_tactic_cutoff_repair(
+                    game_id TEXT PRIMARY KEY, after_job INTEGER, core_done INTEGER,
+                    target_excluded INTEGER, after_work INTEGER, reuse_done INTEGER
+                ) STRICT, WITHOUT ROWID;
+                INSERT INTO game_tactic_cutoff_repair VALUES
+                    ('old',17,1,1,45,0), ('current',7,0,0,21,1);
                 CREATE TABLE line_tactic_findings(id INTEGER PRIMARY KEY, game_id, outcome, evidence, cutoff_excluded);
                 INSERT INTO line_tactic_findings VALUES
                     (1,'old','kept','engine evidence',1),(2,'current',NULL,NULL,1),(3,'old',NULL,NULL,0);
@@ -232,6 +238,11 @@ host.archive_material_backup(before, directory, 'a'*40, host.sha256(before))
                 DROP TABLE main.line_tactic_findings;
                 CREATE TABLE retired_material_game(game_id TEXT PRIMARY KEY);
                 INSERT INTO retired_material_game VALUES ('old');
+                CREATE TABLE qualification_repair(
+                    game_id TEXT PRIMARY KEY, target_excluded INTEGER, core_done INTEGER,
+                    reuse_done INTEGER, after_work INTEGER
+                ) STRICT, WITHOUT ROWID;
+                INSERT INTO qualification_repair VALUES ('old',1,1,0,45), ('current',0,0,1,21);
                 CREATE TABLE line_tactic_findings(id INTEGER PRIMARY KEY AUTOINCREMENT, game_id, outcome,
                                                  evidence, cutoff_excluded);
                 INSERT INTO line_tactic_findings VALUES (1,'old','kept',NULL,1),(2,'current',NULL,NULL,1);
@@ -272,6 +283,12 @@ host.archive_material_backup(before, directory, 'a'*40, host.sha256(before))
             verify()
             for damage in (
                 "DELETE FROM retired_material_game",
+                "DELETE FROM qualification_repair WHERE game_id='old'",
+                "INSERT INTO qualification_repair VALUES ('other',0,0,0,0)",
+                "UPDATE qualification_repair SET after_work=17 WHERE game_id='old'",
+                "UPDATE qualification_repair SET target_excluded=1 WHERE game_id='current'",
+                "UPDATE qualification_repair SET core_done=0 WHERE game_id='old'",
+                "UPDATE qualification_repair SET reuse_done=0 WHERE game_id='current'",
                 "DELETE FROM game_puzzle_reuse_pending",
                 "DELETE FROM simple_game_tactic_work WHERE id=4",
                 "DELETE FROM simple_game_tactic_work WHERE id=5",
@@ -295,7 +312,12 @@ host.archive_material_backup(before, directory, 'a'*40, host.sha256(before))
             verify()
         self.assertEqual(host.compare_database(self.before, target, 113)["retired_material_games"], 1)
         with closing(sqlite3.connect(target)) as db:
-            db.executescript("DELETE FROM simple_tactic_previous_generation WHERE work=4")
+            db.executescript("UPDATE game_tactic_cutoff_repair SET after_job=45 WHERE game_id='old'")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in game_tactic_cutoff_repair"):
+            host.compare_database(self.before, target, 113)
+        with closing(sqlite3.connect(target)) as db:
+            db.executescript("UPDATE game_tactic_cutoff_repair SET after_job=17 WHERE game_id='old';"
+                             "DELETE FROM simple_tactic_previous_generation WHERE work=4")
         with self.assertRaisesRegex(ValueError, "Retained rows differ in simple_tactic_previous_generation"):
             host.compare_database(self.before, target, 113)
         with closing(sqlite3.connect(target)) as db:

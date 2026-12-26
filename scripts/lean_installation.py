@@ -2026,6 +2026,13 @@ def verify_material_retirement(db):
     """Only the authenticated cutoff set may lose pending work, regardless of stale flags."""
     equal_rows(db, "SELECT game_id FROM predecessor.game_tactic_cutoff_exclusions",
                "SELECT game_id FROM main.retired_material_game", "permanent material retirement")
+    # Qualification takes over its own cursors once. The complete Runner record,
+    # including after_job, remains independently subject to unchanged-row checks.
+    fields = ("game_id", "target_excluded", "core_done", "reuse_done", "after_work")
+    require(tuple(row[1] for row in db.execute("PRAGMA main.table_info(qualification_repair)")) == fields,
+            "Unexpected qualification repair fields")
+    equal_rows(db, f"SELECT {','.join(fields)} FROM predecessor.game_tactic_cutoff_repair",
+               "SELECT * FROM main.qualification_repair", "qualification_repair")
     excluded = "EXISTS(SELECT 1 FROM predecessor.game_tactic_cutoff_exclusions e WHERE e.game_id=o.game_id)"
     equal_rows(db, f"""SELECT p.* FROM predecessor.game_puzzle_reuse_pending p
         JOIN predecessor.simple_game_tactic_work o ON p.work=o.id
@@ -2273,7 +2280,7 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
                        """SELECT rowid,name,seq FROM main.sqlite_sequence
                           WHERE name NOT IN ('simple_game_tactic_work','line_tactic_findings')""",
                        "retained autoincrement sequences")
-            require({name for name, in tables} | {"retired_material_game"} == {
+            require({name for name, in tables} | {"retired_material_game", "qualification_repair"} == {
                 name for name, in db.execute(
                     "SELECT name FROM main.sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'")},
                 "Unexpected schema 113 table additions or retirements")
