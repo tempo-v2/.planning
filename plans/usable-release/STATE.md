@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `1731ee29de2867de7e60780a325b57d25f3fcc76` on schema 110 with Core 0.2.15. Independent review covered tree `697466a4c95aa00e91f49bef54bd2d00bc1064bf`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/356) · [Planning contract](https://github.com/tempo-v2/.planning/pull/554) · [Planning selection](https://github.com/tempo-v2/.planning/pull/556).
+
+Game tactic discovery and qualification admit games played on or after September 1, 2026. Older and undated games retain saved findings, scores and publications. The stopped predecessor snapshot contained 41,660,036 pending shared Stockfish root searches. Excluding 34,009,975 (81.64%) across 14,406 games left 7,650,061 searches at cutover. The live read found 7,650,057 eligible roots and zero scope mismatches across all affected work. The live worker offered December 22, 2026 for shared work and September 3, 2026 for retained work. All 17 games from September 1 were eligible.
+
+All 617 registered native cases, the opening-study and Python checks and 413 UI tests passed, including the original cold-read limit. Qualification preserved 3,493,076 rows across 213 predecessor tables. Managed cutover preserved 3,493,103 rows across 213 tables and verified 35 artifacts. Readback confirmed ready health, the retained dataset, registered server and workers, and retained Study attempt 8634. The stopped predecessor backup is `/Users/andy/Library/Application Support/Tempo Lean/backups/20261226T023646.834969Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (c91ccaae)
+
 Tempo runs as `c91ccaaecc7fbbb5e17756a1457c37a68cbe9570` on schema 109 with Core 0.2.15. Independent review covered tree `855b68e2a2387b722bd5e91908a55eb48acfa345`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/355) · [Planning contract](https://github.com/tempo-v2/.planning/pull/549) · [Planning selection](https://github.com/tempo-v2/.planning/pull/552).
 
 Queue prepares ordinary authored opening presentations through allocated dependent introductions and preserves individually accepted assessments. Retained ordinary and Game opening passes share addressed continuation validation, current priority, and per-issuance allowance treatment. Missing optional grouping or competing Game content can fall back to useful prepared work, and a temporary Preparing response keeps the same Advance command available.
