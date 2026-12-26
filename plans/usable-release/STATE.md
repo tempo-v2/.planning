@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `07bef16ff737c3f33d6f87926b30618728cde826` on schema 111 with Core 0.2.15. Independent review covered tree `e9e6fb0f53c063b36e752e1543498d8caa144ece`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/357) · [Planning selection](https://github.com/tempo-v2/.planning/pull/562).
+
+The required checks exercise real SQLite reader admission, cancellation and recovery. Opening Patterns documentation reflects the primary read pool.
+
+All 633 registered checks passed including individual reruns. The required UI suite passed. Managed cutover verified 3,512,765 predecessor rows across 220 tables. Readback confirmed ready health, the retained dataset, registered services and all three note tables. The stopped predecessor backup is `/Users/andy/Library/Application Support/Tempo Lean/backups/20261226T071100.354337Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (01fcb52f)
+
 Tempo runs as `01fcb52fc2bdf175208e14a703cc4a9635311d41` on schema 111 with Core 0.2.15. Independent review covered tree `b19b01d5b4d952ca5659ecf128174a3e2cd6eadb`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/359) · [Planning selection](https://github.com/tempo-v2/.planning/pull/560).
 
 New opening drafts show the paste and upload controls immediately. Capture exposes the optional puzzle name before saving. Fresh browser trials verified two exact White lines and named mate captures on disposable profiles. All 442 UI tests passed. Managed presentation qualification verified unchanged native source. Health, dataset identity and both served bundles matched after activation. No new database rehearsal or backup was needed.
