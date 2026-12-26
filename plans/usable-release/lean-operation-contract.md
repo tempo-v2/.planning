@@ -623,13 +623,12 @@ acceptance and receipt recovery keep the same durable job identity.
 Automated game-tactic discovery and qualification cover games whose canonical
 archived source day is on or after 2026-09-01, inclusive. Games supplies that
 addressed date fact, using its existing normalized occurrence chronology. The
-Runner applies the fixed scope to detector admission, archive traversal, retries
+Runner applies Tactics’ eligibility decision to detector admission, archive traversal, retries
 and resumed work. Unknown dates cannot establish eligibility. Game acceptance,
 archive replay, repertoire comparison, explicit interactive analysis, and Study
 of published exercises retain their existing operation contracts.
 
-Tactics qualification owns the same scope for unfinished shared and retained
-qualification work. Before offering a new engine or detector turn, the owning
+Tactics owns automation eligibility for discovery and unfinished qualification. Before offering a new engine or detector turn, the owning
 indexed work queue excludes out-of-scope occurrences regardless of their origin,
 revision, cursor, retry date or publication phase. Accepted verdicts,
 publications, issued content, Learning and replay receipts survive the
@@ -653,7 +652,17 @@ excluded counts independently before and after migration.
 
 ### Permanent material retirement and storage (schema 113)
 
-Within the dataset, Runner permanently retires shared material and independent
+At game acceptance, composition supplies the canonical Games source day to
+Tactics in the same transaction. Tactics alone maintains current exclusions,
+permanent material retirement, the revision and qualification repair needs.
+Runner maps the detector to the eligibility decision and owns only its job
+checkpoints and assignment repair. No qualification operation reads Runner
+repair progress. Schema 113 seeds qualification_repair from each outstanding
+predecessor repair, preserving its target, completion flags and reuse cursor.
+Subsequent chronology changes reset the affected repair addresses atomically.
+Bound each repair page to 24 addressed rows and roll back on failure.
+
+Within the dataset, Tactics permanently retires shared material and independent
 pin, skewer and discovery work for each game excluded at migration or on
 subsequent import or chronology change. This includes unknown dates. Neither a
 later corrected date, another scan, a new detector revision nor collection
