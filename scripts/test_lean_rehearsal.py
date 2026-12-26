@@ -92,6 +92,19 @@ class CaptureRecallPreservationTest(unittest.TestCase):
 
 
 class GameTacticCutoffPreservationTest(unittest.TestCase):
+    def test_only_cutoff_predecessor_gets_the_longer_migration_deadline(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            database = root / "trial.sqlite3"
+            binary = root / "tempo"
+            for schema, timeout in ((108, 120), (109, 900), (110, 120)):
+                with self.subTest(schema=schema):
+                    with closing(sqlite3.connect(database)) as db:
+                        db.execute(f"PRAGMA user_version={schema}")
+                    with patch.object(host, "command") as command:
+                        host.migrate(binary, database)
+                        command.assert_called_once_with(binary, "migrate-games", database, timeout=timeout)
+
     def test_scope_is_derived_independently_and_flags_are_verified(self):
         with closing(sqlite3.connect(":memory:")) as db:
             db.executescript("""
