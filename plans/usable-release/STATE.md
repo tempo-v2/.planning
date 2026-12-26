@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `a20eed9b857a1edb9303813533d964f1c58a81a4` on schema 113 with Core 0.2.15. Independent review covered tree `6ad45b1fc346bb3642c140a126dfa63117b3e113` in [Tempo PR 362](https://github.com/tempo-v2/tempo/pull/362).
+
+Automatic puzzle training keeps missed tactics and the earliest missed mate per game. A future qualifying miss can return after bulk removal. Individual removals and learning history remain intact.
+
+Managed activation verified 3,524,245 predecessor rows across 220 tables and retained opening run 3899 at its prompt. The collection matched the stopped backup projection exactly with 5,154 occurrences, 5,145 distinct puzzles and 1,851 mates in separate games. The conversion archived 5,940 excluded occurrences and released 5,842 bulk holds. All 35 artifact hashes matched. All 646 named boundary checks and 429 boundary UI tests passed.
+
+## Previous release (f31b8da2)
+
 Tempo runs as `f31b8da21b07d361ccbdc9272046d755a25139e1` on schema 112 with Core 0.2.15. Independent review covered tree `de6557bc8dc651fe8dc6796c0a5abc32995ceda6`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/361) · [Planning selection](https://github.com/tempo-v2/.planning/pull/568).
 
 Priority gaps now respects scoped exclusions on an opponent reply when every contributor to the preceding move declines it. Unmarked transpositions remain eligible. Retained gaps recheck linked contributors. Confirmation names the selected repertoire.
