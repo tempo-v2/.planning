@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `df93f59c65ccd65d4f530087a229b98ec4ae8ceb` on schema 116 with Core 0.2.15. [Tempo #367](https://github.com/tempo-v2/tempo/pull/367) · [Managed selection](https://github.com/tempo-v2/.planning/pull/580).
+
+Review similar positions now seeks active replies by position. Two installed checks each returned all 197 published cross-repertoire offers across 12 scopes, including all 24 in the scope that previously returned HTTP 503. The prepared Daily projection held 77 reciprocal mix-ups, 453 one-way mix-ups and 173 frequent-miss pairs. Readback issued no questions and changed no schedules.
+
+All 35 artifacts matched. The managed cutover preserved 2,896,112 rows across 235 predecessor tables and retained Study attempt 8725. The backup is `/Users/andy/Library/Application Support/Tempo Lean/backups/20261226T184046.847634Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (f1c988a4)
+
 Tempo runs as `f1c988a4c2ddca24b292682859c9651d8e75adbc` on schema 116 with Core 0.2.15. [Tempo #365](https://github.com/tempo-v2/tempo/pull/365) · [Managed selection](https://github.com/tempo-v2/.planning/pull/578).
 
 Comparisons use separate pair schedules. Initial discovery published 530 observed substitutions and 173 frequent-miss pairs for Daily Study. The read-only practice offer check succeeded in 11 of 12 scopes. One scope exceeded the intended lookup budget and returned HTTP 503. Practice verification remains open.
