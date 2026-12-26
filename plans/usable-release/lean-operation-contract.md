@@ -668,7 +668,7 @@ excluded counts independently before and after migration.
 | Operation and owner | Authority and addressed effects | Bounds and recovery |
 | --- | --- | --- |
 | Fill the collection, Games Runner, Chess and Tactics Catalog | The stopped migration adds collection state and freezes the greatest archive ordinal. It leaves predecessor jobs, roots, issued versions and Learning intact. After readiness the Runner admits a mate and a material collection-only lane. Two independently paced collection lanes take successive ordinal windows for games above the frozen cutoff. Schema 96 keeps ordinary detector acceptance and review independent of its optional collection lanes. Schema 98 uses the shared verified exercise publication for new qualified results. The game occurrence and archived local game day identify the source. Chess exact mate proof owns all shortest roots. Material qualification reuses an exact active recipe or a compatible complete shared depth-14 root frame. Otherwise the existing worker qualifies one legal root at a time and proves the payoff. The actual played move determines Found only when it is an accepted root. The existing clear-margin and decisive same-piece rules exclude ungradable ambiguity. | Reuse the existing sealed per-game detector turns and 60-second, 32 MiB and 1,024-ply bounds. At most four observations per archive apply and 128 trigger-inclusive affected rows. One engine slot, five seconds per restricted root, 64 KiB frames and existing writer pacing. Accepted roots, sealed offsets and publication use the exact persisted work identity. Duplicate delivery creates no new effects. Schema 96 limits collection writes to its catalog, immutable full-line content and addressed qualification state. Later schemas add the addressed publication effects specified below. An independently committed, paced collection intake turn reads up to four addressed shared qualification receipts. Its failure leaves archive scan admission and checkpoint advancement independent. Incomplete evidence leaves the intake pending and never holds the ordinary verdict or the engine slot. |
-| Read collection, Tactics Catalog | Dataset, optional Found or Missed filter and an exclusive game-day/occurrence cursor use dedicated indexes, newest dated games first. Return up to 25 rows and read at most one additional row to determine whether another page exists. Return the playable version, classification and source address. The metadata carries no answer route. | One optional reader under the existing 250 ms, two-million-step and 2 MiB budgets. Zero writes. Only the visible collection polls the first page. Obsolete reads cancel. The saved list remains independent of scan progress, engine readiness, source archive reads and scheduling. |
+| Read collection, Tactics Catalog | Dataset, optional motif, piece and inclusive date filters and an exclusive query-bound game-day/occurrence cursor use dedicated indexes, newest dated games first. Return up to 25 rows and read at most one additional row to determine whether another page exists. Return the playable version, classification and source address. The metadata carries no answer route. | One optional reader under the existing 250 ms, two-million-step and 2 MiB budgets. Zero writes. Only the visible collection polls the first page. Obsolete reads cancel. The saved list remains independent of scan progress, engine readiness, source archive reads and scheduling. |
 | Play a game puzzle, Tactics and full-line attempt store | Dataset, opaque puzzle, selected version and immutable request identify Start. Issue practice against the published version and use the common Tactics Move, Reveal and Resume contract. The browser retains exact source-scoped pending intent. Reuse issued branches, move acceptance and terminal disclosure. Show game provenance and source replay after settlement. | Start reads one current publication and exact receipt. Move and reveal use the addressed issued version and receipt. Exact retry may settle a previously accepted version. Start, partial moves, and exact replay create no new Learning grade or Queue work. Schemas 96–98 accepted ungraded terminal results. Schema 99 uses the terminal settlement contract below. Scheduled Study continues through its separate view and contract. |
 | Control archive qualification, Games Runner | A dataset and observed control revision address the archive pause or resume transition. Revision conflicts fence late requests. A successful control command returns its committed revision and pause state. Status composes the Runner’s admitted lane receipts with a bounded remaining-work fact supplied by Tactics in one read snapshot. The browser refreshes status after accepting a command receipt. | Pause prevents admission of new collection-only archive turns. An already admitted game drains before releasing staging, including a lease acquired before sealing. Status reports pausing until that lease drains. An in-flight engine result may commit its addressed score. Restart and resume use the same cutoff, jobs and score cursor. A failed collection seal releases physical capacity through bounded reclamation and resumes from the completed-game cursor, regenerating the unfinished game without duplicating published effects. Recent-lane recovery retries its exact checkpoint without changing archive pause. If pause control is unavailable, the Runner closes new archive admissions and still drains a collection job holding the addressed staging slot supplied by the Payload Store. Ordinary Games jobs and fresh qualification remain separately admissible. Status performs no writes. An unavailable status projection does not affect control acceptance or exact recovery. |
 
@@ -677,10 +677,28 @@ excluded counts independently before and after migration.
 The verified Catalog exercise supplies the answer version for Tactics, Study,
 and Games review. Catalog may link several archived occurrences to an exact
 shared exercise, including repeated shortest mates. Each occurrence retains
-its own game, ply, day and found or missed outcome. A shared exercise uses
+its own game, ply and day. Games owns the original move outcome. A shared exercise uses
 one Study card. Stopped reconciliation preserves the accepted source facts,
 issued content and command history. The active binding supplies the current
 exercise version.
+
+### Missed-only training membership (schema 113)
+
+A played accepted first move excludes automatic training. Every other
+qualified material miss and the earliest verified missed mate per game
+can contribute a source. The same rule covers retained, reused and fresh
+observations. An earlier delayed miss replaces at most one winner atomically.
+Use one indexed earlier-miss probe and one newest-source seek per affected
+exercise. Preserve Games findings when withdrawing only practice links.
+Manual captures remain independent. A surviving exact occurrence keeps its
+card. A later qualifying miss can restore the same card and Learning, subject
+to individual holds. Browse returns eligible occurrences without outcome
+metadata. Reject obsolete cursors with stale_puzzle_cursor and reload page one.
+
+The stopped migration archives exclusions in batches of 250 and rechecks
+the two bulk receipt ledgers by exact command commitment. Release only
+verified, unambiguous bulk holds. Keep individual holds, accepted effects
+and issued boards. Resume from the committed cursor before serving.
 
 ### Schema 99 game puzzle Study scheduling
 
@@ -1452,11 +1470,10 @@ refutable lines produce no proof. Every shortest root is accepted.
 The displayed defense and canonical finish are selected by UCI order.
 The immutable exercise accepts any legal checkmate at its final step.
 
-The scanner walks each game's learner decisions in order. The first
-miss in a continuous run of proved short mates is the lesson start.
-Before that first miss, playing an accepted shortest root leaves the next decision eligible.
-An intervening learner turn without a proved short mate resets coverage.
-Catalog retains each finding and admits one active standalone mate start
+Games keeps every verified finding. The earliest missed mate by ply
+is the sole automatic mating lesson per game, across every distance and
+regardless of interruptions in the sequence. A played shortest root leaves
+the next decision eligible. Catalog admits one active standalone mate start
 per canonical legal position. An independent miss in a different game
 can publish the same position as a standalone M1 even if it appears
 inside another game's M2. The position's canonical key retains legal
