@@ -1804,8 +1804,9 @@ def project_game_puzzles(db, interrupted):
         progress = db.execute("SELECT singleton,game,ply FROM observed.puzzle_cleanup_progress").fetchall()
         require(len(progress) == 1 and progress[0][0] == 1, "Invalid game puzzle checkpoint")
         cursor = progress[0][1:]
-        db.execute("CREATE TABLE puzzle_cleanup_progress(singleton INTEGER PRIMARY KEY CHECK(singleton=1),"
-                   "game TEXT NOT NULL,ply INTEGER NOT NULL) STRICT")
+        db.execute("""CREATE TABLE puzzle_cleanup_progress(
+                singleton INTEGER PRIMARY KEY CHECK(singleton=1),game TEXT NOT NULL,ply INTEGER NOT NULL
+             ) STRICT""")
         db.execute("INSERT INTO puzzle_cleanup_progress VALUES(1,?,?)", cursor)
     # Snapshot the decision before replay. The order is significant for the
     # per-card availability versions produced by the existing clock triggers.
@@ -1896,11 +1897,8 @@ def verify_game_puzzle_transition(before, after, interrupted=False):
             with db:
                 evidence = project_game_puzzles(db, interrupted)
                 db.execute(f"PRAGMA main.user_version={schema}")
-            equal_rows(db, "SELECT type,name,tbl_name FROM main.sqlite_schema",
-                       "SELECT type,name,tbl_name FROM observed.sqlite_schema", "game puzzle schema inventory")
-            for table in ("game_puzzle_collection", "game_mate_findings"):
-                equal_rows(db, f"SELECT name,sql FROM main.sqlite_schema WHERE tbl_name='{table}'",
-                           f"SELECT name,sql FROM observed.sqlite_schema WHERE tbl_name='{table}'", table)
+            equal_rows(db, "SELECT type,name,tbl_name,sql FROM main.sqlite_schema",
+                       "SELECT type,name,tbl_name,sql FROM observed.sqlite_schema", "game puzzle schema")
             grouped = "archived_game_puzzle_membership GROUP BY game,ply,puzzle,version,played_day,found,motif,mate,first_piece,verified_motif"
             equal_rows(db, "SELECT *,count(*) FROM main." + grouped, "SELECT *,count(*) FROM observed." + grouped,
                        "archived puzzle membership multiplicities")

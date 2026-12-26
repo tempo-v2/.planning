@@ -112,6 +112,7 @@ class GamePuzzleMigrationTest(unittest.TestCase):
                 CREATE TABLE prepared_queue(card_id,opening_due_at);
                 CREATE TABLE study_card_action_receipts(request,command,receipt);
                 CREATE TABLE study_card_holds(card,until_day);
+                CREATE TRIGGER protect_hold BEFORE UPDATE ON study_card_holds BEGIN SELECT raise(ABORT,'kept'); END;
                 INSERT INTO study_card_holds VALUES('late',NULL);
                 CREATE TABLE learning(card_id,last_at);
                 INSERT INTO learning VALUES('late',7);
@@ -176,12 +177,21 @@ class GamePuzzleMigrationTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Retained rows differ"):
                     host.compare_database(self.before, broken, 113)
                 broken.unlink()
+        with closing(sqlite3.connect(self.after)) as db:
+            db.executescript("""
+                DROP TRIGGER protect_hold;
+                CREATE TRIGGER protect_hold BEFORE UPDATE ON study_card_holds BEGIN SELECT 1; END;
+            """)
+        with self.assertRaisesRegex(ValueError, "game puzzle schema"):
+            host.compare_database(self.before, self.after, 113)
 
     def test_interruption_requires_exact_checkpoint_and_retained_rows(self):
         with closing(sqlite3.connect(self.after)) as db:
             db.executescript("""
                 PRAGMA user_version=113000;
-                CREATE TABLE puzzle_cleanup_progress(singleton,game,ply);
+                CREATE TABLE puzzle_cleanup_progress(
+                singleton INTEGER PRIMARY KEY CHECK(singleton=1),game TEXT NOT NULL,ply INTEGER NOT NULL
+             ) STRICT;
                 INSERT INTO puzzle_cleanup_progress VALUES(1,'',-1);
             """)
         host.verify_game_puzzle_transition(self.before, self.after, interrupted=True)
@@ -192,6 +202,15 @@ class GamePuzzleMigrationTest(unittest.TestCase):
         with closing(sqlite3.connect(self.after)) as db, db:
             db.execute("UPDATE puzzle_cleanup_progress SET game='h',ply=2")
         with self.assertRaisesRegex(ValueError, "Retained rows differ"):
+            host.verify_game_puzzle_transition(self.before, self.after, interrupted=True)
+
+        with closing(sqlite3.connect(self.after)) as db:
+            db.executescript("""
+                DROP TABLE puzzle_cleanup_progress;
+                CREATE TABLE puzzle_cleanup_progress(singleton,game,ply);
+                INSERT INTO puzzle_cleanup_progress VALUES(1,'',-1);
+            """)
+        with self.assertRaisesRegex(ValueError, "game puzzle schema"):
             host.verify_game_puzzle_transition(self.before, self.after, interrupted=True)
 
     def test_uuid_alone_cannot_authorize_a_bulk_hold_release(self):
