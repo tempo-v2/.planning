@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `01fcb52fc2bdf175208e14a703cc4a9635311d41` on schema 111 with Core 0.2.15. Independent review covered tree `b19b01d5b4d952ca5659ecf128174a3e2cd6eadb`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/359) · [Planning selection](https://github.com/tempo-v2/.planning/pull/560).
+
+New opening drafts show the paste and upload controls immediately. Capture exposes the optional puzzle name before saving. Fresh browser trials verified two exact White lines and named mate captures on disposable profiles. All 442 UI tests passed. Managed presentation qualification verified unchanged native source. Health, dataset identity and both served bundles matched after activation. No new database rehearsal or backup was needed.
+
+## Previous release (7846a9e1)
+
 Tempo runs as `7846a9e105fd496c75885878849a5d998b132eb8` on schema 111 with Core 0.2.15. Independent review covered tree `766a7f7519a62091cc4fa075525c714b5b831bb0`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/358) · [Planning selection](https://github.com/tempo-v2/.planning/pull/558).
 
 Opening Study displays personal explanations after the corresponding accepted mistake, including retained corrections. Browse edits the same position-specific notes and transfers conditional PGN comments. The reader measures cold schema setup within the request deadline and VM budget.
