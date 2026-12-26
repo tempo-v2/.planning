@@ -999,6 +999,8 @@ def recover_pre_activation(installation, entry):
                 candidate.verify(installation)
             else:
                 require(installed.schema < host.GAME_PAYLOAD_SCHEMA <= upgraded
+                        or (host.game_puzzle_upgrade(installed.schema, upgraded)
+                            and current_schema in (upgraded, host.MISSED_GAME_PUZZLES_INCOMPLETE))
                         or (host.material_mate_safety_upgrade(installed.schema, upgraded)
                             and current_schema == host.GAME_MATERIAL_MATE_SAFETY_SCHEMA - 1),
                         "The interrupted older migration requires its original comparison")

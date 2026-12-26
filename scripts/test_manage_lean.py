@@ -898,6 +898,32 @@ while True:
             mocks["restore"].assert_not_called()
             mocks["boot"].assert_not_called()
 
+    def test_pre_activation_puzzle_recovery_requires_exact_schema_and_guarded_restore(self):
+        with ExitStack() as stack:
+            entry, backup, _ = self.recovery_fixture(stack, candidate_schema=113)
+            entry.update(phase="backup_verified", backup_sha256=host.sha256(backup),
+                         retained={**host.identity(backup), "schema": 112}, predecessor_dataset="retained",
+                         upgraded_schema=113, uploads=None)
+            host.write_json(self.installation.journal, entry)
+            manage.Release.installed.return_value = replace(manage.Release.installed.return_value, schema=112)
+            stack.enter_context(patch.object(manage.Release, "verify_receipt"))
+            host.stop.side_effect = None
+            host.restore.side_effect = ValueError("predecessor comparison failed")
+            with closing(sqlite3.connect(self.installation.database)) as db:
+                db.executescript("""
+                    CREATE TABLE opening_session_current(singleton,run);
+                    CREATE TABLE opening_session_run(id,state);
+                """)
+                for current in (113000, 113, 114):
+                    with self.subTest(schema=current):
+                        db.execute(f"PRAGMA user_version={current}")
+                        host.restore.reset_mock()
+                        message = "predecessor comparison failed" if current != 114 else "original comparison"
+                        with self.assertRaisesRegex(ValueError, message):
+                            manage.recover_pre_activation(self.installation, entry)
+                        self.assertEqual(host.restore.call_count, int(current != 114))
+                        host.boot.assert_not_called()
+
     def test_predecessor_recovery_rejects_database_clone_during_stop(self):
         with ExitStack() as stack:
             entry, backup, _ = self.recovery_fixture(stack)
