@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `d5425de6a78418bfa67d8a0ec53300098d78d918` on schema 112 with Core 0.2.15. Independent review covered tree `0d40bdc0770532044f18e326d1583fb74363d43a`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/360) · [Planning selection](https://github.com/tempo-v2/.planning/pull/564).
+
+Daily preparation and forecast ranking use Queue facts independently of selection. Hold expiry restores outstanding captured confirmations even when they become ready during the hold. It commits the reservation, candidate and order changes together. Each turn releases at most 18 holds within the 128-row budget including triggers.
+
+All 637 registered native checks passed on the exact integration tree with no reruns. All 429 required UI tests and 20 Python tests passed, as did opening-study and activity-wire. The stopped cutover preserved 3,511,474 predecessor rows across 220 tables and retained Study attempt 8634. Readback matched the dataset, service processes, served desktop assets and 35 installed hashes. The stopped predecessor backup is `/Users/andy/Library/Application Support/Tempo Lean/backups/20261226T073614.406759Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (07bef16f)
+
 Tempo runs as `07bef16ff737c3f33d6f87926b30618728cde826` on schema 111 with Core 0.2.15. Independent review covered tree `e9e6fb0f53c063b36e752e1543498d8caa144ece`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/357) · [Planning selection](https://github.com/tempo-v2/.planning/pull/562).
 
 The required checks exercise real SQLite reader admission, cancellation and recovery. Opening Patterns documentation reflects the primary read pool.
