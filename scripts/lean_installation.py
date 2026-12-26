@@ -1,6 +1,7 @@
 """macOS registration, backup and verification for the managed Lean installation."""
 
 from calendar import monthrange
+from collections import Counter
 from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass
 from ctypes import CDLL, c_float
@@ -23,6 +24,7 @@ import subprocess
 import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory, TemporaryFile
 import time
+import uuid
 
 from check_lean_release import (PREDECESSOR_PRIVATE_BROWSER_SURFACE, SHARED_PRIVATE_BROWSER_SURFACE,
                                 regular_file, require)
@@ -55,6 +57,8 @@ STOCKFISH_DATASET_CACHE_SCHEMA = 101
 STOCKFISH_SEPARATE_CACHE_SCHEMA = 102
 REVIEW_RETENTION_SCHEMA = 108
 GAME_TACTIC_CUTOFF_SCHEMA = 110
+MISSED_GAME_PUZZLES_SCHEMA = 113
+MISSED_GAME_PUZZLES_INCOMPLETE = 113000
 GAME_PAYLOAD_CHUNK = 262144
 STUDY_37_RETIRED = frozenset("""
     approved_opening_edit opening_line_receipt opening_line_assessment opening_review_claim
@@ -1745,11 +1749,176 @@ def material_withdrawal_expectation(binary, before, predecessor, schema):
     return cards
 
 
+def game_puzzle_upgrade(predecessor, schema):
+    return (predecessor, schema) == (112, MISSED_GAME_PUZZLES_SCHEMA)
+
+
+def cleanup_receipts(db):
+    """Authorize the two December batches from immutable accepted commands only."""
+    dataset, = db.execute("SELECT dataset FROM metadata").fetchone()
+    candidates = []
+    removals = Counter()
+    digest = hashlib.sha256()
+    for request, payload in db.execute("""
+            SELECT request,command FROM study_card_action_receipts
+            WHERE json_extract(receipt,'$.kind')='removed' ORDER BY request"""):
+        command = json.loads(payload)
+        action = command["action"]
+        require(command["dataset"] == dataset and command["request"] == request
+                and action["kind"] == "remove_tactic", "Invalid accepted puzzle removal")
+        card, version = action["target"]["card"], action["target"]["version"]
+        removals[card] += 1
+        if version.startswith("puzzle:") and request == str(uuid.uuid5(
+                uuid.NAMESPACE_URL, dataset + card + version[7:] + "cleanup-dec26")):
+            candidates.append((card, version[7:]))
+            digest.update((payload + "\n").encode())
+    # Ordered, newline-terminated accepted bytes from the two verified removal logs.
+    require(not candidates or (len(candidates) == 5842 and digest.hexdigest() ==
+            "f0a8a470f767159021e9e3b8ee143aeea7b246aee7dda175e39672c49869e4f5"),
+            "Unexpected game puzzle removal cohort")
+    return [item for item in candidates if removals[item[0]] == 1]
+
+
+def validate_game_puzzle_predecessor(db):
+    """Require the same proof inputs for stopped cutover, verification and recovery."""
+    holds = cleanup_receipts(db)
+    # The selected predecessor uses exact, non-owned Catalog addresses. A different
+    # binding model needs its own independently reviewed preservation proof.
+    require(db.execute("""
+        SELECT 1 FROM game_puzzle_collection p
+        LEFT JOIN lichess_cards l USING(puzzle,version)
+        LEFT JOIN cards c ON c.id=l.card LEFT JOIN tactics t ON t.id=c.id
+        LEFT JOIN game_puzzle_study s ON s.puzzle=p.puzzle
+        WHERE c.id IS NULL OR t.game_id IS NULL OR c.source_game_id IS NULL OR c.retired
+          OR t.retired OR c.personal_editable OR c.tactic_captured
+          OR (s.puzzle IS NOT NULL AND (s.owned OR s.card<>l.card OR s.publication_version<>p.version
+              OR s.bound_puzzle<>p.puzzle OR s.bound_version<>p.version OR NOT s.publication_current))
+        LIMIT 1""").fetchone() is None and db.execute(
+            "SELECT 1 FROM game_puzzle_study WHERE alias_puzzle IS NOT NULL LIMIT 1").fetchone() is None,
+        "Unproved game puzzle ownership or version")
+    equal_rows(db, "SELECT game,ply,puzzle,version,played_day FROM game_puzzle_collection",
+               "SELECT game,ply,puzzle,version,played_day FROM game_puzzle_study_occurrences",
+               "predecessor game puzzle membership")
+    return holds
+
+
+def project_game_puzzles(db, interrupted):
+    """Independent first-miss oracle. Only the stopped predecessor's triggers derive Queue effects."""
+    holds = validate_game_puzzle_predecessor(db)
+    cursor = None
+    if interrupted:
+        progress = db.execute("SELECT singleton,game,ply FROM observed.puzzle_cleanup_progress").fetchall()
+        require(len(progress) == 1 and progress[0][0] == 1, "Invalid game puzzle checkpoint")
+        cursor = progress[0][1:]
+        db.execute("""CREATE TABLE puzzle_cleanup_progress(
+                singleton INTEGER PRIMARY KEY CHECK(singleton=1),game TEXT NOT NULL,ply INTEGER NOT NULL
+             ) STRICT""")
+        db.execute("INSERT INTO puzzle_cleanup_progress VALUES(1,?,?)", cursor)
+    # Snapshot the decision before replay. The order is significant for the
+    # per-card availability versions produced by the existing clock triggers.
+    rows = db.execute("""
+        SELECT p.game,p.ply,p.puzzle,p.version,l.card,p.found,
+          min(p.ply) FILTER (WHERE p.mate AND NOT p.found) OVER (PARTITION BY p.game),p.mate
+        FROM game_puzzle_collection p JOIN lichess_cards l USING(puzzle,version)
+        ORDER BY p.game,p.ply""").fetchall()
+    end = len(rows)
+    if interrupted:
+        end = sum(row[:2] <= cursor for row in rows)
+        require((cursor == ("", -1) if end == 0 else rows[end - 1][:2] == cursor)
+                and (end == len(rows) or end % 250 == 0), "Uncommitted game puzzle checkpoint")
+    for game, ply, puzzle, version, card, found, first, mate in rows[:end]:
+        if not found and (not mate or ply == first):
+            continue
+        db.execute("INSERT INTO archived_game_puzzle_membership SELECT * FROM game_puzzle_collection "
+                   "WHERE game=? AND ply=?", (game, ply))
+        db.execute("DELETE FROM game_puzzle_collection WHERE game=? AND ply=?", (game, ply))
+        db.execute("UPDATE game_review_exercise SET puzzle=NULL,version=NULL WHERE game=? AND ply=?",
+                   (game, ply))
+        day, = db.execute("SELECT max(played_day) FROM game_puzzle_study_occurrences "
+                          "WHERE puzzle=? AND version=?", (puzzle, version)).fetchone()
+        if day is not None:
+            db.execute("UPDATE game_puzzle_study_intake SET played_day=? WHERE puzzle=?", (day, puzzle))
+            db.execute("INSERT INTO game_puzzle_day VALUES(?,?) ON CONFLICT(card) DO UPDATE "
+                       "SET played_day=excluded.played_day WHERE played_day IS NOT excluded.played_day",
+                       (card, day))
+        else:
+            db.execute("UPDATE game_puzzle_study SET publication_current=0 WHERE puzzle=?", (puzzle,))
+            db.execute("DELETE FROM game_puzzle_study WHERE puzzle=?", (puzzle,))
+            db.execute("DELETE FROM game_puzzle_study_intake WHERE puzzle=?", (puzzle,))
+            db.execute("UPDATE tactics SET retired=1 WHERE id=?", (card,))
+    # A stopped conversion may be between hold pages. The first unprocessed
+    # eligible hold determines the prefix. Full row comparison proves all others.
+    released = 0
+    if end == len(rows):
+        for start in range(0, len(holds), 250):
+            page = []
+            for card, version in holds[start:start + 250]:
+                if db.execute("""
+                    SELECT 1 FROM study_card_holds h JOIN cards c ON c.id=h.card
+                    JOIN lichess_cards l ON l.card=h.card
+                    WHERE h.card=? AND h.until_day IS NULL AND l.version=? AND c.kind='tactic'
+                        AND NOT c.personal_editable AND NOT c.tactic_captured AND c.source_game_id IS NOT NULL
+                        AND (c.retired OR EXISTS(SELECT 1 FROM game_puzzle_collection p
+                                                WHERE p.puzzle=l.puzzle AND p.version=l.version))
+                    """, (card, version)).fetchone():
+                    page.append((card,))
+            if not page:
+                continue
+            if interrupted and db.execute("SELECT 1 FROM observed.study_card_holds WHERE card=?", page[0]).fetchone():
+                break
+            db.executemany("DELETE FROM study_card_holds WHERE card=?", page)
+            released += len(page)
+            db.execute("UPDATE daily_clock SET coverage=coverage+1,personal_tactics=personal_tactics+1 WHERE singleton=1")
+            db.execute("""UPDATE study_order_state SET revision=revision+1,basis=NULL,captured_revision=NULL,
+                       required_stage=NULL,forecast_stage=NULL WHERE singleton=1 AND (head IS NOT NULL OR
+                       captured_revision IS NOT NULL OR required_stage IS NOT NULL OR forecast_stage IS NOT NULL)""")
+    if not interrupted:
+        for suffix in ("found", "motif_found", "piece_found", "motif_piece_found"):
+            db.execute("DROP INDEX game_puzzle_collection_" + suffix)
+        db.execute("ALTER TABLE game_puzzle_collection DROP COLUMN found")
+        db.execute("CREATE UNIQUE INDEX game_puzzle_single_mate ON game_puzzle_collection(game) WHERE mate=1")
+        db.execute("CREATE INDEX game_mate_first_miss ON game_mate_findings(game_id,ply) WHERE outcome!='played'")
+    remaining, distinct = db.execute("SELECT count(*),count(DISTINCT puzzle) FROM game_puzzle_collection").fetchone()
+    return {"game_puzzle_occurrences": remaining, "game_puzzles": distinct,
+            "excluded_game_occurrences": len(rows) - remaining, "released_bulk_holds": released}
+
+
+def verify_game_puzzle_transition(before, after, interrupted=False):
+    schema = MISSED_GAME_PUZZLES_INCOMPLETE if interrupted else MISSED_GAME_PUZZLES_SCHEMA
+    require(identity(before)["schema"] == 112 and identity(after) == migration_identity(before, schema),
+            "Game puzzle migration changed dataset, Study identity or schema")
+    with TemporaryDirectory(prefix="tl-game-puzzles-", dir="/tmp") as directory:
+        reference = Path(directory).resolve() / "expected.sqlite3"
+        wal = before.with_suffix(before.suffix + "-wal")
+        require((not wal.exists() or not wal.stat().st_size)
+                and CDLL(None).clonefile(os.fsencode(before), os.fsencode(reference), 0) == 0,
+                "Expected a sealed cloneable predecessor for game puzzle verification")
+        with closing(sqlite3.connect(reference, uri=True)) as db:
+            tables = [name for (name,) in db.execute(
+                "SELECT name FROM main.sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'")]
+            total = sum(db.execute('SELECT count(*) FROM "' + name.replace('"', '""') + '"').fetchone()[0]
+                        for name in tables)
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("ATTACH DATABASE ? AS observed", (after.as_uri() + "?mode=ro",))
+            with db:
+                evidence = project_game_puzzles(db, interrupted)
+                db.execute(f"PRAGMA main.user_version={schema}")
+            equal_rows(db, "SELECT type,name,tbl_name,sql FROM main.sqlite_schema",
+                       "SELECT type,name,tbl_name,sql FROM observed.sqlite_schema", "game puzzle schema")
+            grouped = "archived_game_puzzle_membership GROUP BY game,ply,puzzle,version,played_day,found,motif,mate,first_piece,verified_motif"
+            equal_rows(db, "SELECT *,count(*) FROM main." + grouped, "SELECT *,count(*) FROM observed." + grouped,
+                       "archived puzzle membership multiplicities")
+        return {**compare_database_rows(reference, after, schema), **evidence,
+                "predecessor_rows": total, "predecessor_tables": len(tables)}
+
+
 def compare_database(before, after, schema, *, capture_fens=None, fork_payoffs=None,
                      material_withdrawals=None, reconciliation_binary=None):
     options = {"capture_fens": capture_fens, "fork_payoffs": fork_payoffs}
     prior_schema = identity(before)["schema"]
     require_migration_predecessor(prior_schema, schema)
+    if game_puzzle_upgrade(prior_schema, schema):
+        return verify_game_puzzle_transition(before, after)
     if game_tactic_reconciliation_upgrade(prior_schema, schema):
         require(reconciliation_binary is not None, "Missing sealed game reconciliation executable")
         with TemporaryDirectory(prefix="tl-game-reconcile-", dir="/tmp") as directory:
@@ -2898,9 +3067,13 @@ def restore(installation, saved, evidence, expected_uploads, upgraded_schema, *,
                     material_mate_safety_upgrade(original["schema"], upgraded_schema)
                     and original["schema"] < current["schema"] == GAME_MATERIAL_MATE_SAFETY_SCHEMA - 1
                 )
-                require(current["schema"] == upgraded_schema or incomplete or material_staging,
+                puzzle_staging = (game_puzzle_upgrade(original["schema"], upgraded_schema)
+                                  and current["schema"] == MISSED_GAME_PUZZLES_INCOMPLETE)
+                require(current["schema"] == upgraded_schema or incomplete or material_staging or puzzle_staging,
                         "The stopped Lean database has an unexpected schema")
-                if not chunked:
+                if puzzle_staging:
+                    verify_game_puzzle_transition(sealed, database, interrupted=True)
+                elif not chunked:
                     if game_tactic_reconciliation_upgrade(original["schema"], current["schema"]):
                         verify_interrupted_game_reconciliation(sealed, database, reconciliation_binary)
                     else:

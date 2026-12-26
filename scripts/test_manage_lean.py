@@ -898,6 +898,32 @@ while True:
             mocks["restore"].assert_not_called()
             mocks["boot"].assert_not_called()
 
+    def test_pre_activation_puzzle_recovery_requires_exact_schema_and_guarded_restore(self):
+        with ExitStack() as stack:
+            entry, backup, _ = self.recovery_fixture(stack, candidate_schema=113)
+            entry.update(phase="backup_verified", backup_sha256=host.sha256(backup),
+                         retained={**host.identity(backup), "schema": 112}, predecessor_dataset="retained",
+                         upgraded_schema=113, uploads=None)
+            host.write_json(self.installation.journal, entry)
+            manage.Release.installed.return_value = replace(manage.Release.installed.return_value, schema=112)
+            stack.enter_context(patch.object(manage.Release, "verify_receipt"))
+            host.stop.side_effect = None
+            host.restore.side_effect = ValueError("predecessor comparison failed")
+            with closing(sqlite3.connect(self.installation.database)) as db:
+                db.executescript("""
+                    CREATE TABLE opening_session_current(singleton,run);
+                    CREATE TABLE opening_session_run(id,state);
+                """)
+                for current in (113000, 113, 114):
+                    with self.subTest(schema=current):
+                        db.execute(f"PRAGMA user_version={current}")
+                        host.restore.reset_mock()
+                        message = "predecessor comparison failed" if current != 114 else "original comparison"
+                        with self.assertRaisesRegex(ValueError, message):
+                            manage.recover_pre_activation(self.installation, entry)
+                        self.assertEqual(host.restore.call_count, int(current != 114))
+                        host.boot.assert_not_called()
+
     def test_predecessor_recovery_rejects_database_clone_during_stop(self):
         with ExitStack() as stack:
             entry, backup, _ = self.recovery_fixture(stack)
@@ -2601,6 +2627,41 @@ while True:
                                                      material_withdrawals=None, expected_sha256="a" * 64, expected_identity=self.identity,
                                                      database_file=host.registered_database_file(self.installation))
             mocks["boot"].assert_called_once_with(self.installation)
+
+    def test_schema113_stopped_binding_change_restarts_before_migration(self):
+        self.previous = replace(self.previous, schema=112)
+        self.candidate = replace(self.candidate, schema=113)
+        self.identity["schema"] = 112
+        with ExitStack() as stack:
+            mocks = self.cutover_mocks(stack)
+            sealed = self.workspace / "sealed.sqlite3"
+            mocks["sealed_stopped_backup"].side_effect = lambda backup: nullcontext((sealed, "a" * 64))
+
+            def changed_binding(source, copy, schema):
+                self.assertEqual((source, copy, schema), (self.installation.database, sealed, 112))
+                with closing(sqlite3.connect(copy)) as db:
+                    db.executescript("""
+                        CREATE TABLE metadata(dataset);
+                        INSERT INTO metadata VALUES('retained');
+                        CREATE TABLE study_card_action_receipts(request,command,receipt);
+                        CREATE TABLE game_puzzle_collection(puzzle,version);
+                        INSERT INTO game_puzzle_collection VALUES('unbound','v');
+                        CREATE TABLE lichess_cards(puzzle,version,card);
+                        CREATE TABLE cards(id,source_game_id,retired,personal_editable,tactic_captured);
+                        CREATE TABLE tactics(id,game_id,retired);
+                        CREATE TABLE game_puzzle_study(puzzle,owned,card,publication_version,bound_puzzle,
+                            bound_version,publication_current,alias_puzzle);
+                    """)
+
+            mocks["migrate"].side_effect = AssertionError("unproved stopped binding reached migration")
+            mocks["compare_database"].side_effect = changed_binding
+            with self.assertRaisesRegex(ValueError, "Unproved game puzzle ownership"):
+                self.cutover()
+            mocks["rehearse"].assert_called_once()
+            mocks["migrate"].assert_not_called()
+            mocks["restore"].assert_not_called()
+            mocks["boot"].assert_called_once_with(self.installation)
+            self.assertEqual(json.loads(self.installation.journal.read_bytes())["phase"], "restored")
 
     def test_schema98_cutover_pins_reconciliation_to_the_stopped_backup_and_sealed_binary(self):
         self.previous = replace(self.previous, schema=97)
