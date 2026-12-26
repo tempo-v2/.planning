@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `7846a9e105fd496c75885878849a5d998b132eb8` on schema 111 with Core 0.2.15. Independent review covered tree `766a7f7519a62091cc4fa075525c714b5b831bb0`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/358) · [Planning selection](https://github.com/tempo-v2/.planning/pull/558).
+
+Opening Study displays personal explanations after the corresponding accepted mistake, including retained corrections. Browse edits the same position-specific notes and transfers conditional PGN comments. The reader measures cold schema setup within the request deadline and VM budget.
+
+All 629 registered checks and the required UI suite passed. Managed cutover verified 3,507,453 predecessor rows across 217 tables. Readback confirmed ready health, the retained dataset, registered services and all three note tables. The stopped predecessor backup is `/Users/andy/Library/Application Support/Tempo Lean/backups/20261226T031852.966996Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (1731ee29)
+
 Tempo runs as `1731ee29de2867de7e60780a325b57d25f3fcc76` on schema 110 with Core 0.2.15. Independent review covered tree `697466a4c95aa00e91f49bef54bd2d00bc1064bf`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/356) · [Planning contract](https://github.com/tempo-v2/.planning/pull/554) · [Planning selection](https://github.com/tempo-v2/.planning/pull/556).
 
 Game tactic discovery and qualification admit games played on or after September 1, 2026. Older and undated games retain saved findings, scores and publications. The stopped predecessor snapshot contained 41,660,036 pending shared Stockfish root searches. Excluding 34,009,975 (81.64%) across 14,406 games left 7,650,061 searches at cutover. The live read found 7,650,057 eligible roots and zero scope mismatches across all affected work. The live worker offered December 22, 2026 for shared work and September 3, 2026 for retained work. All 17 games from September 1 were eligible.
