@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `f31b8da21b07d361ccbdc9272046d755a25139e1` on schema 112 with Core 0.2.15. Independent review covered tree `de6557bc8dc651fe8dc6796c0a5abc32995ceda6`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/361) · [Planning selection](https://github.com/tempo-v2/.planning/pull/568).
+
+Priority gaps now respects scoped exclusions on an opponent reply when every contributor to the preceding move declines it. Unmarked transpositions remain eligible. Retained gaps recheck linked contributors. Confirmation names the selected repertoire.
+
+All 639 registered native checks passed including reruns for two writer tests. The 429 UI checks and 21 Python checks passed. Managed activation preserved 3,524,113 rows across 220 tables and opening run 3899 at revision 0. Health, dataset and 35 installed hashes matched. The live API rejected the predecessor ranking. Refresh on a disposable clone of the stopped backup removed the exact London gap, taking the count from 1,725 to 1,724. The stopped predecessor backup is `/Users/andy/Library/Application Support/Tempo Lean/backups/20261226T105112.169370Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (d5425de6)
+
 Tempo runs as `d5425de6a78418bfa67d8a0ec53300098d78d918` on schema 112 with Core 0.2.15. Independent review covered tree `0d40bdc0770532044f18e326d1583fb74363d43a`. [Tempo PR](https://github.com/tempo-v2/tempo/pull/360) · [Planning selection](https://github.com/tempo-v2/.planning/pull/564).
 
 Daily preparation and forecast ranking use Queue facts independently of selection. Hold expiry restores outstanding captured confirmations even when they become ready during the hold. It commits the reservation, candidate and order changes together. Each turn releases at most 18 holds within the 128-row budget including triggers.
