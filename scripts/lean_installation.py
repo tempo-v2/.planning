@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from ctypes import CDLL, c_float
 from io import BytesIO
 import fcntl
+import gzip
 import hashlib
 import http.client
 import json
@@ -55,6 +56,8 @@ STOCKFISH_DATASET_CACHE_SCHEMA = 101
 STOCKFISH_SEPARATE_CACHE_SCHEMA = 102
 REVIEW_RETENTION_SCHEMA = 108
 GAME_TACTIC_CUTOFF_SCHEMA = 110
+MATERIAL_STORAGE_SCHEMA = 113
+MATERIAL_WORK_TABLES = ("simple_game_tactic_work", "line_tactic_findings")
 GAME_PAYLOAD_CHUNK = 262144
 STUDY_37_RETIRED = frozenset("""
     approved_opening_edit opening_line_receipt opening_line_assessment opening_review_claim
@@ -175,6 +178,9 @@ def identity(path):
 
 
 def require_migration_predecessor(predecessor, schema):
+    if predecessor < MATERIAL_STORAGE_SCHEMA <= schema:
+        require(predecessor == MATERIAL_STORAGE_SCHEMA - 1 and schema == MATERIAL_STORAGE_SCHEMA,
+                "Schema 113 tactical storage requires a qualified schema 112 predecessor")
     if predecessor < REVIEW_RETENTION_SCHEMA <= schema:
         require(predecessor == REVIEW_RETENTION_SCHEMA - 1 and schema == REVIEW_RETENTION_SCHEMA,
                 "Schema 108 review retention requires a qualified schema 107 predecessor")
@@ -2012,6 +2018,146 @@ def verify_game_tactic_cutoff(db):
     return {"excluded_games": len(excluded), "excluded_unfinished_work": counts}
 
 
+def verify_material_retirement(db):
+    """Only the authenticated cutoff set may lose pending work, regardless of stale flags."""
+    equal_rows(db, "SELECT game_id FROM predecessor.game_tactic_cutoff_exclusions",
+               "SELECT game_id FROM main.retired_material_game", "permanent material retirement")
+    excluded = "EXISTS(SELECT 1 FROM predecessor.game_tactic_cutoff_exclusions e WHERE e.game_id=o.game_id)"
+    for child, guard in (("simple_tactic_previous_generation", "o.outcome IS NULL"),
+                         ("game_puzzle_reuse_pending", "1")):
+        equal_rows(db, f"""SELECT p.* FROM predecessor.{child} p
+            JOIN predecessor.simple_game_tactic_work o ON p.work=o.id
+            WHERE NOT ({guard} AND {excluded})""", f"SELECT * FROM main.{child}", child)
+    return {"retired_material_games": db.execute("SELECT count(*) FROM main.retired_material_game").fetchone()[0]}
+
+
+def verify_material_work(db, name, columns, upgrade):
+    """Use two PK probes per record instead of writing GiB of evidence to temporary EXCEPT trees."""
+    require(name in MATERIAL_WORK_TABLES, "Invalid material table")
+    for schema in ("main", "predecessor"):
+        info = db.execute(f"PRAGMA {schema}.table_info({name})").fetchall()
+        require([row[1] for row in info if row[5]] == ["id"]
+                and [row[1] for row in info] == columns,
+                f"Unexpected {name} projection")
+    retired = "0"
+    changes = {}
+    if upgrade:
+        excluded = "EXISTS(SELECT 1 FROM predecessor.game_tactic_cutoff_exclusions e WHERE e.game_id=o.game_id)"
+        retired = f"(o.outcome IS NULL AND {excluded})"
+        maximum, = db.execute(f"SELECT coalesce(max(id),0) FROM predecessor.{name}").fetchone()
+        ddl, = db.execute("SELECT sql FROM main.sqlite_schema WHERE name=? AND type='table'", (name,)).fetchone()
+        require("AUTOINCREMENT" in ddl.upper() and db.execute(
+            "SELECT seq FROM main.sqlite_sequence WHERE name=?", (name,)).fetchall() == [(maximum,)],
+            f"Retired work identities can collide in {name}")
+        if name == "line_tactic_findings":
+            changes["evidence"] = "CASE WHEN o.outcome IS NULL THEN o.evidence END"
+        else:
+            terminal = f"""o.outcome IS NOT NULL AND ({excluded} OR NOT EXISTS(
+                SELECT 1 FROM predecessor.game_puzzle_reuse_pending p WHERE p.work=o.id))"""
+            compact = "json_remove(o.candidates,'$.position','$.fen','$.played','$.ply','$.legal')"
+            for column, empty in (("candidates", "'{}'"), ("legal", "'[]'"), ("scores", "'[]'"),
+                                  ("engine", "NULL"), ("followups", "NULL"), ("exchange_progress", "NULL"),
+                                  ("exchange_variations", "NULL")):
+                surviving = compact if column == "candidates" else f"o.{column}"
+                changes[column] = f"CASE WHEN {terminal} THEN {empty} ELSE {surviving} END"
+    differences = []
+    for column in columns:
+        quoted = '"' + column.replace('"', '""') + '"'
+        prior = changes.get(column, f"o.{quoted}")
+        differences.append(f"n.{quoted} IS NOT ({prior})")
+    mismatch = " OR ".join(differences)
+    require(db.execute(f"""SELECT 1 FROM predecessor.{name} o LEFT JOIN main.{name} n ON n.id=o.id
+        WHERE CASE WHEN {retired} THEN n.id IS NOT NULL
+                   ELSE n.id IS NULL OR {mismatch} END LIMIT 1""").fetchone() is None
+        and db.execute(f"""SELECT 1 FROM main.{name} n
+            WHERE NOT EXISTS (SELECT 1 FROM predecessor.{name} o WHERE o.id=n.id) LIMIT 1""").fetchone() is None,
+        f"Retained rows differ in {name}")
+
+
+def material_storage(path):
+    """Physical SQLite b-tree pages including indexes. Main file bytes are reported separately."""
+    with closing(read_db(path)) as db:
+        result = {}
+        for table in MATERIAL_WORK_TABLES:
+            size, = db.execute("""SELECT sum(pgsize) FROM dbstat WHERE aggregate=1
+                AND name IN (SELECT name FROM sqlite_schema WHERE tbl_name=?)""", (table,)).fetchone()
+            require(size and size > 0, f"Missing page inventory for {table}")
+            result[table] = size
+        result["combined_bytes"] = sum(result.values())
+        result["database_bytes"] = db.execute("PRAGMA page_size").fetchone()[0] * db.execute(
+            "PRAGMA page_count").fetchone()[0]
+        return result
+
+
+def require_material_space(directory, additional_bytes):
+    require(shutil.disk_usage(directory).free >= additional_bytes + 1024**3,
+            f"Insufficient space for tactical migration in {directory} ({additional_bytes} bytes plus reserve)")
+
+
+def material_counts(path):
+    with closing(read_db(path)) as db:
+        return {name: db.execute(f"SELECT count(*) FROM {name}").fetchone()[0]
+                for name in (*MATERIAL_WORK_TABLES, "game_puzzle_reuse_pending", "simple_tactic_previous_generation")}
+
+
+def archive_material_backup(before, directory, revision, fingerprint):
+    """One-time verified full SQLite archive. No runtime path resolves this file."""
+    require(re.fullmatch(r"[0-9a-f]{40}", revision), "Missing predecessor source revision")
+    require_no_backup_overlay(before)
+    previous = identity(before)
+    require(previous["schema"] == MATERIAL_STORAGE_SCHEMA - 1, "Wrong material archive predecessor")
+    counts = material_counts(before)
+    archive = directory / "tactic-predecessor.sqlite3.gz"
+    manifest = directory / "tactic-predecessor.json"
+    size = before.stat().st_size
+    require_material_space(directory, size)
+    with before.open("rb") as source, archive.open("xb") as output:
+        os.fchmod(output.fileno(), 0o600)
+        with gzip.GzipFile(filename="", mode="wb", compresslevel=1, fileobj=output, mtime=0) as encoder:
+            while chunk := source.read(4 * 1024**2):
+                require_material_space(directory, len(chunk))
+                encoder.write(chunk)
+        output.flush()
+        os.fsync(output.fileno())
+    sync_directory(directory)
+    compressed_hash = sha256(archive)
+    require_material_space(directory, size)
+    with TemporaryDirectory(prefix=".tactic-restore-", dir=directory) as work:
+        restored = Path(work) / "restored.sqlite3"
+        with gzip.open(archive, "rb") as reader, restored.open("xb") as destination:
+            while chunk := reader.read(4 * 1024**2):
+                require(destination.tell() + len(chunk) <= size, "Archive expands past the sealed predecessor size")
+                destination.write(chunk)
+        require(sha256(restored) == fingerprint and identity(restored) == previous
+                and material_counts(restored) == counts, "Tactical archive failed independent restoration")
+    require(sha256(archive) == compressed_hash, "Tactical archive changed during restoration")
+    evidence = {"archive": archive.name, "sha256": compressed_hash, "bytes": archive.stat().st_size,
+                "source_commit": revision, "source": previous, "sqlite_sha256": fingerprint,
+                "sqlite_bytes": size, "counts": counts,
+                "restore": "Verify the gzip SHA-256, decompress to a new offline file, verify sqlite_sha256 "
+                           "and inspect with read-only SQLite. Use managed recovery for a live rollback."}
+    write_json(manifest, evidence)
+    require(json.loads(regular_file(directory, manifest.name).read_bytes()) == evidence,
+            "Tactical archive manifest changed during verification")
+    return evidence
+
+
+def migrate_material_storage(binary, database, before, archive_dir, revision, fingerprint, *, prior_size=0):
+    archive = archive_material_backup(before, archive_dir, revision, fingerprint)
+    source_usage = material_storage(before)
+    require_material_space(database.parent, max(before.stat().st_size, prior_size * 3))
+    require_no_backup_overlay(before)
+    require(sha256(before) == fingerprint, "Tactical migration predecessor changed after archival")
+    command(binary, "migrate-tactic-storage", database, before, timeout=1800)
+    require_no_backup_overlay(before)
+    require(sha256(before) == fingerprint, "Tactical migration modified the sealed predecessor")
+    result_usage = material_storage(database)
+    after_counts = material_counts(database)
+    retired = {table: count - after_counts[table] for table, count in archive["counts"].items()}
+    return {"material_archive": archive, "retired_material_rows": retired, "material_storage_before": source_usage,
+            "material_storage_after": result_usage}
+
+
 def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payoffs=None,
                           game_reconciliation=None):
     predecessor = identity(before)
@@ -2051,6 +2197,17 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
         tables = db.execute(
             "SELECT name FROM predecessor.sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'"
         ).fetchall()
+        material_upgrade = predecessor["schema"] < MATERIAL_STORAGE_SCHEMA <= schema
+        material_evidence = verify_material_retirement(db) if material_upgrade else {}
+        if material_upgrade:
+            equal_rows(db, "SELECT rowid,name,seq FROM predecessor.sqlite_sequence",
+                       """SELECT rowid,name,seq FROM main.sqlite_sequence
+                          WHERE name NOT IN ('simple_game_tactic_work','line_tactic_findings')""",
+                       "retained autoincrement sequences")
+            require({name for name, in tables} | {"retired_material_game"} == {
+                name for name, in db.execute(
+                    "SELECT name FROM main.sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'")},
+                "Unexpected schema 113 table additions or retirements")
         cutoff_upgrade = predecessor["schema"] < GAME_TACTIC_CUTOFF_SCHEMA <= schema
         cutoff_evidence = verify_game_tactic_cutoff(db) if cutoff_upgrade else {}
         cache_evidence = {}
@@ -2198,7 +2355,20 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
             column_names = [col[1] for col in db.execute(f"PRAGMA predecessor.table_info({table})")]
             quoted = ['"' + name.replace('"', '""') + '"' for name in column_names]
             columns = ", ".join(quoted)
+            # The compact image must preserve implicit receipt watermarks too.
+            if material_upgrade and db.execute(
+                    "SELECT wr FROM pragma_table_list WHERE schema='predecessor' AND name=?", (name,)
+            ).fetchone() == (0,):
+                columns = "rowid, " + columns
             old = f"SELECT {columns} FROM predecessor.{table}"
+            if name in MATERIAL_WORK_TABLES and predecessor["schema"] >= MATERIAL_STORAGE_SCHEMA - 1:
+                verify_material_work(db, name, column_names, material_upgrade)
+                count += db.execute(f"SELECT count(*) FROM ({old})").fetchone()[0]
+                continue
+            if material_upgrade and name in ("simple_tactic_previous_generation", "game_puzzle_reuse_pending"):
+                # Compared against their exact predecessor work in verify_material_retirement.
+                count += db.execute(f"SELECT count(*) FROM ({old})").fetchone()[0]
+                continue
             if name in transformed:
                 count += db.execute(f"SELECT count(*) FROM ({old})").fetchone()[0]
                 continue
@@ -2433,7 +2603,7 @@ def compare_database_rows(before, after, schema, *, capture_fens=None, fork_payo
             require(actual == capture_fens and actual.keys() == source_keys
                     and all(isinstance(fen, str) and fen for fen in actual.values()),
                     "Archived capture FENs differ from the addressed disposable migration")
-    result = {**payload_evidence, **coverage_receipt_evidence, **game_fork_evidence, **cache_evidence, **cutoff_evidence,
+    result = {**material_evidence, **payload_evidence, **coverage_receipt_evidence, **game_fork_evidence, **cache_evidence, **cutoff_evidence,
               "predecessor_tables": len(tables), "predecessor_rows": count,
               "retained_study_attempt": expected["active"]}
     if "opening_line" in expected:
@@ -2777,6 +2947,8 @@ def stop_rehearsal_server(server, output, diagnostics):
 def rehearse(installation, binary, schema, directory, *, reconciliation_binary=None):
     before = directory / "before.sqlite3"
     trial = directory / "trial.sqlite3"
+    if schema == MATERIAL_STORAGE_SCHEMA:
+        require_material_space(directory, installation.database.stat().st_size)
     rehearsal_backup(installation.database, before, before.with_suffix(".uploads"))
     predecessor = identity(before)["schema"]
     require_migration_predecessor(predecessor, schema)
@@ -2789,13 +2961,23 @@ def rehearse(installation, binary, schema, directory, *, reconciliation_binary=N
     reconciliation = {"reconciliation_binary": reconciliation_binary} if reconciles_games else {}
     disposable_migration_copy(before, trial)
     enable_wal(trial)
-    migrate(reconciliation_binary.verified_path() if reconciles_games else binary, trial)
+    material_evidence = {}
+    if predecessor < MATERIAL_STORAGE_SCHEMA <= schema:
+        revision = json.loads(installation.receipt.read_bytes())["commit"]
+        material_evidence = migrate_material_storage(binary, trial, before, directory, revision, sha256(before))
+    else:
+        migrate(reconciliation_binary.verified_path() if reconciles_games else binary, trial)
     result = compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs,
                               material_withdrawals=material_withdrawals, **reconciliation)
     migrate(reconciliation_binary.verified_path() if reconciles_games else binary, trial)
     require(compare_database(before, trial, schema, capture_fens=capture_fens, fork_payoffs=fork_payoffs,
                              material_withdrawals=material_withdrawals, **reconciliation) == result,
             "Repeated migration did not preserve the snapshot")
+    if material_evidence:
+        source = material_evidence["material_storage_before"]["combined_bytes"]
+        target = material_evidence["material_storage_after"]["combined_bytes"]
+        require(target * 10 <= source * 3, "Tactical storage rehearsal missed the 70% reduction target")
+        result.update(material_evidence)
     seed_stockfish_cache(binary, trial, before, predecessor, schema)
     expected = identity(trial)
     local_env = {key: value for key, value in os.environ.items()

@@ -790,6 +790,12 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
     material_withdrawals = None
     started = monotonic()
     host.verify_database_file(installation, database_file)
+    material_upgrade = installed.schema < host.MATERIAL_STORAGE_SCHEMA <= candidate.schema
+    if material_upgrade:
+        projected = rehearsal["material_storage_after"]["database_bytes"]
+        host.require_material_space(directory, installation.database.stat().st_size
+                                    + rehearsal["material_archive"]["bytes"]
+                                    + max(installation.database.stat().st_size, projected * 3))
     record("stopping")
     try:
         host.stop(installation, old_specs, old_path)
@@ -813,11 +819,19 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
             candidate.verify(installation)
             host.verify_database_file(installation, database_file)
             migration_attempted = True
-            host.migrate(binary, installation.database)
+            material_evidence = {}
+            if material_upgrade:
+                material_evidence = host.migrate_material_storage(
+                    binary, installation.database, sealed, directory, installed.commit, fingerprint,
+                    prior_size=projected)
+            else:
+                host.migrate(binary, installation.database)
             host.verify_database_file(installation, database_file)
             preserved = host.compare_database(sealed, installation.database, candidate.schema,
                                               capture_fens=capture_fens, fork_payoffs=fork_payoffs,
                                               material_withdrawals=material_withdrawals, **reconciliation)
+            if material_evidence:
+                preserved.update(material_evidence)
             activated_identity = host.migration_identity(sealed, candidate.schema)
             host.seed_stockfish_cache(binary, installation.database, sealed, installed.schema, candidate.schema)
         require(host.upload_inventory(installation.database.with_suffix(".uploads")) == inventory,

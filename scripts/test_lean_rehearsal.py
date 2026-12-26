@@ -91,6 +91,127 @@ class CaptureRecallPreservationTest(unittest.TestCase):
                 host.stage_capture_recall_upgrade(db)
 
 
+class MaterialStorageTest(unittest.TestCase):
+    def setUp(self):
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name).resolve()
+        self.before = self.root / "sealed.sqlite3"
+        with closing(sqlite3.connect(self.before)) as db:
+            db.executescript("""
+                PRAGMA application_id=0x544D5032;
+                PRAGMA user_version=112;
+                CREATE TABLE metadata(dataset); INSERT INTO metadata VALUES ('test');
+                CREATE TABLE study(active); INSERT INTO study VALUES (77);
+                CREATE TABLE opening_session_current(singleton,run);
+                CREATE TABLE opening_session_run(id INTEGER PRIMARY KEY AUTOINCREMENT,state);
+                INSERT INTO opening_session_run VALUES (1, '{}');
+                CREATE TABLE cards(id,kind,answer_version);
+                CREATE TABLE prepared_queue(card_id,opening_due_at);
+                CREATE TABLE opening_next_study_day(card,version,due_at);
+                CREATE TABLE game_tactic_cutoff_exclusions(game_id TEXT PRIMARY KEY);
+                INSERT INTO game_tactic_cutoff_exclusions VALUES ('old');
+                CREATE TABLE line_tactic_findings(id INTEGER PRIMARY KEY, game_id, outcome, evidence, cutoff_excluded);
+                INSERT INTO line_tactic_findings VALUES
+                    (1,'old','kept','engine evidence',1),(2,'current',NULL,NULL,1),(3,'old',NULL,NULL,0);
+                CREATE TABLE simple_game_tactic_work(id INTEGER PRIMARY KEY, game_id, outcome, candidates,
+                    legal, scores, engine, followups, exchange_progress, exchange_variations, generation);
+                INSERT INTO simple_game_tactic_work VALUES
+                    (1,'old','kept','{"fen":"old"}','[1]','[2]','e',1,2,3,1),
+                    (2,'current',NULL,'{"fen":"here","lines":[1]}','[1]','[2]','e',1,2,3,1),
+                    (3,'current','published','{"legal":[],"captures":[2]}','[1]','[2]','e',1,2,3,2),
+                    (4,'old',NULL,'{}','[]','[]',NULL,NULL,NULL,NULL,0);
+                CREATE TABLE simple_tactic_previous_generation(work, generation, cursor);
+                INSERT INTO simple_tactic_previous_generation VALUES (1,0,3),(4,0,1);
+                CREATE TABLE game_puzzle_reuse_pending(work);
+                INSERT INTO game_puzzle_reuse_pending VALUES (1),(3),(4);
+            """)
+        self.hash = host.sha256(self.before)
+
+    def test_archive_must_restore_before_destructive_command(self):
+        database = self.root / "trial.sqlite3"
+        host.sqlite_backup(self.before, database)
+        with patch.object(host, "command") as invoke:
+            evidence = host.migrate_material_storage("tempo", database, self.before, self.root, "a"*40, self.hash)
+            invoke.assert_called_once_with("tempo", "migrate-tactic-storage", database, self.before, timeout=1800)
+        archive = evidence["material_archive"]
+        self.assertEqual(archive["source"], {"schema":112, "dataset":"test", "active":77})
+        self.assertEqual(archive["counts"]["line_tactic_findings"], 3)
+        self.assertEqual(archive["sqlite_sha256"], self.hash)
+        self.assertEqual(archive["sha256"], host.sha256(self.root / archive["archive"]))
+
+    def test_invalid_archive_or_low_disk_never_starts_migration(self):
+        with patch.object(host, "command") as invoke:
+            with patch.object(host.shutil, "disk_usage", return_value=SimpleNamespace(free=500)):
+                with self.assertRaisesRegex(ValueError, "Insufficient space"):
+                    host.migrate_material_storage("tempo", None, self.before, self.root, "a"*40, self.hash)
+            with self.assertRaisesRegex(ValueError, "independent restoration"):
+                host.migrate_material_storage("tempo", None, self.before, self.root, "a"*40, "0"*64)
+            invoke.assert_not_called()
+
+    def test_retained_inputs_and_exact_work_survivors(self):
+        target = self.root / "trial.sqlite3"
+        host.sqlite_backup(self.before, target)
+        with closing(sqlite3.connect(target)) as db:
+            db.execute("ATTACH ? AS predecessor", (str(self.before),))
+            db.executescript("""
+                PRAGMA user_version=113;
+                DROP TABLE main.simple_tactic_previous_generation;
+                DROP TABLE main.game_puzzle_reuse_pending;
+                DROP TABLE main.simple_game_tactic_work;
+                DROP TABLE main.line_tactic_findings;
+                CREATE TABLE retired_material_game(game_id TEXT PRIMARY KEY);
+                INSERT INTO retired_material_game VALUES ('old');
+                CREATE TABLE line_tactic_findings(id INTEGER PRIMARY KEY AUTOINCREMENT, game_id, outcome,
+                                                 evidence, cutoff_excluded);
+                INSERT INTO line_tactic_findings VALUES (1,'old','kept',NULL,1),(2,'current',NULL,NULL,1);
+                UPDATE sqlite_sequence SET seq=3 WHERE name='line_tactic_findings';
+                CREATE TABLE simple_game_tactic_work(id INTEGER PRIMARY KEY AUTOINCREMENT, game_id, outcome,
+                    candidates, legal, scores, engine, followups, exchange_progress, exchange_variations, generation);
+                INSERT INTO simple_game_tactic_work VALUES
+                    (1,'old','kept','{}','[]','[]',NULL,NULL,NULL,NULL,1),
+                    (2,'current',NULL,'{"lines":[1]}','[1]','[2]','e',1,2,3,1),
+                    (3,'current','published','{"captures":[2]}','[1]','[2]','e',1,2,3,2);
+                UPDATE sqlite_sequence SET seq=4 WHERE name='simple_game_tactic_work';
+                CREATE TABLE simple_tactic_previous_generation(work, generation, cursor);
+                INSERT INTO simple_tactic_previous_generation VALUES (1,0,3);
+                CREATE TABLE game_puzzle_reuse_pending(work); INSERT INTO game_puzzle_reuse_pending VALUES (3);
+            """)
+
+            def verify():
+                host.verify_material_retirement(db)
+                for table in host.MATERIAL_WORK_TABLES:
+                    columns = [r[1] for r in db.execute(f"PRAGMA predecessor.table_info({table})")]
+                    host.verify_material_work(db, table, columns, True)
+
+            verify()
+            for damage in (
+                "DELETE FROM retired_material_game",
+                "DELETE FROM game_puzzle_reuse_pending",
+                "DELETE FROM simple_tactic_previous_generation",
+                "DELETE FROM line_tactic_findings WHERE id=2",
+                "UPDATE line_tactic_findings SET evidence='leaked' WHERE id=1",
+                "UPDATE simple_game_tactic_work SET scores='[]' WHERE id=3",
+                "UPDATE simple_game_tactic_work SET generation=0 WHERE id=1",
+                "UPDATE simple_game_tactic_work SET candidates='{}' WHERE id=2",
+                "UPDATE sqlite_sequence SET seq=2 WHERE name='line_tactic_findings'",
+                "INSERT INTO line_tactic_findings(id) VALUES(3)",
+            ):
+                with self.subTest(damage=damage):
+                    db.execute("SAVEPOINT fault")
+                    db.execute(damage)
+                    with self.assertRaises(ValueError):
+                        verify()
+                    db.execute("ROLLBACK TO fault")
+                    db.execute("RELEASE fault")
+            verify()
+        self.assertEqual(host.compare_database(self.before, target, 113)["retired_material_games"], 1)
+        with closing(sqlite3.connect(target)) as db:
+            db.executescript("UPDATE study SET rowid=9")
+        with self.assertRaisesRegex(ValueError, "Retained rows differ in study"):
+            host.compare_database(self.before, target, 113)
+
+
 class GameTacticCutoffPreservationTest(unittest.TestCase):
     def test_only_cutoff_predecessor_gets_the_longer_migration_deadline(self):
         with TemporaryDirectory() as directory:
