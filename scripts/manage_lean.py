@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import fcntl
@@ -805,6 +806,11 @@ def cutover(installation, receipt, installed, candidate, old_specs, expected, co
                 require(host.backup_uploads(backup, sealed) == inventory, "Sealed upload inventory differs")
             backup_sha = fingerprint
             backup_entry = record("backup_verified")
+            if host.game_puzzle_upgrade(installed.schema, candidate.schema):
+                # A new binding can arrive after online rehearsal. Refuse before
+                # live writes if the stopped snapshot cannot prove recovery.
+                with closing(host.read_db(sealed)) as db:
+                    host.validate_game_puzzle_predecessor(db)
             candidate.verify(installation)
             capture_fens = host.capture_expectation(binary, sealed, installed.schema, candidate.schema)
             fork_payoffs = host.fork_payoff_expectation(binary, sealed, installed.schema, candidate.schema)

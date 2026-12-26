@@ -1779,8 +1779,8 @@ def cleanup_receipts(db):
     return [item for item in candidates if removals[item[0]] == 1]
 
 
-def project_game_puzzles(db, interrupted):
-    """Independent first-miss oracle. Only the stopped predecessor's triggers derive Queue effects."""
+def validate_game_puzzle_predecessor(db):
+    """Require the same proof inputs for stopped cutover, verification and recovery."""
     holds = cleanup_receipts(db)
     # The selected predecessor uses exact, non-owned Catalog addresses. A different
     # binding model needs its own independently reviewed preservation proof.
@@ -1799,6 +1799,12 @@ def project_game_puzzles(db, interrupted):
     equal_rows(db, "SELECT game,ply,puzzle,version,played_day FROM game_puzzle_collection",
                "SELECT game,ply,puzzle,version,played_day FROM game_puzzle_study_occurrences",
                "predecessor game puzzle membership")
+    return holds
+
+
+def project_game_puzzles(db, interrupted):
+    """Independent first-miss oracle. Only the stopped predecessor's triggers derive Queue effects."""
+    holds = validate_game_puzzle_predecessor(db)
     cursor = None
     if interrupted:
         progress = db.execute("SELECT singleton,game,ply FROM observed.puzzle_cleanup_progress").fetchall()
