@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `bd7f200edc235d2d6187b325d95918ff91fd910d` on schema 117 with Core 0.2.17. [Tempo #381](https://github.com/tempo-v2/tempo/pull/381) · [Managed selection #608](https://github.com/tempo-v2/.planning/pull/608)
+
+The test extraction preserved all 937 test names. The managed rehearsal covered 2,908,752 predecessor rows. Activation retained the registered dataset and opening prompt.
+
+## Previous release (12302758)
+
 Tempo runs as `12302758b1de84c49c6968f08051b0dc6d0bd911` on schema 117 with Core 0.2.17. [Tempo #379](https://github.com/tempo-v2/tempo/pull/379) · [Managed selection](https://github.com/tempo-v2/.planning/pull/604).
 
 Pasted-game review resumes interrupted Stockfish checks from temporary browser progress. The presentation switch preserved the registered dataset and schema.
