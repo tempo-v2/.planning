@@ -2,6 +2,14 @@
 
 ## Current recorded installation
 
+Tempo runs as `b93dcce58cac9a6d9225efbccc705d71c59471f1` on schema 116 with Core 0.2.15. [Tempo #368](https://github.com/tempo-v2/tempo/pull/368) · [Managed selection](https://github.com/tempo-v2/.planning/pull/582).
+
+Daily comparisons can issue after Queue releases an opening lease even when the pass remains. The disposable Daily regression verified blind issuance after restart and receipt replay. The installed read showed tactic 8961 still active and one comparison prepared. No live comparison delivery was observed.
+
+All 35 artifacts matched. Cutover preserved 2,903,724 rows across 235 tables and retained attempt 8961. The backup is `/Users/andy/Library/Application Support/Tempo Lean/backups/20261227T090720.216565Z-before-managed-cutover/tempo.sqlite3`.
+
+## Previous release (df93f59c)
+
 Tempo runs as `df93f59c65ccd65d4f530087a229b98ec4ae8ceb` on schema 116 with Core 0.2.15. [Tempo #367](https://github.com/tempo-v2/tempo/pull/367) · [Managed selection](https://github.com/tempo-v2/.planning/pull/580).
 
 Review similar positions now seeks active replies by position. Two installed checks each returned all 197 published cross-repertoire offers across 12 scopes, including all 24 in the scope that previously returned HTTP 503. The prepared Daily projection held 77 reciprocal mix-ups, 453 one-way mix-ups and 173 frequent-miss pairs. Readback issued no questions and changed no schedules.
