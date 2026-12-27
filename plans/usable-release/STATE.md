@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `ad59e844123c642ba93f54e3d7b16197bb97102f` on schema 118 with Core 0.2.17. [Tempo #383](https://github.com/tempo-v2/tempo/pull/383) · [Managed selection #613](https://github.com/tempo-v2/.planning/pull/613) · [Optional writer contract #612](https://github.com/tempo-v2/.planning/pull/612)
+
+Priority Gaps keeps its last published generation when a refresh expires. Optional writes yield to queued Study and reject late commits. Disposable tests exercised contention, retry and replay. Managed activation retained the dataset and all three services passed readiness.
+
+## Previous release (ff27f222)
+
 Tempo runs as `ff27f2223fa1f70fa99cf00a7d5454861e73c9f6` on schema 118 with Core 0.2.17. [Tempo #382](https://github.com/tempo-v2/tempo/pull/382) · [Managed selection #610](https://github.com/tempo-v2/.planning/pull/610) · [Daily policy #607](https://github.com/tempo-v2/.planning/pull/607)
 
 Personalized Daily openings rank recent learner positions across colors. Maia settles ties and orders unseen positions. The managed upgrade preserved the dataset, opening prompt, daily slots, saved order, attempts and Learning. All three registered services passed readiness. Personal ranking begins on the next Study day. Publication was exercised on a disposable database copy.
