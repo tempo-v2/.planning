@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `df50b2c0734d8ee751eb1479accf66456849b84a` on schema 117 with Core 0.2.17. [Tempo #378](https://github.com/tempo-v2/tempo/pull/378) · [Managed selection](https://github.com/tempo-v2/.planning/pull/602).
+
+Pasted games offer side selection immediately. An interrupted scan keeps completed turns for Resume. Capture confirmations remain bound to the issued attempt. The opening guide now describes saved retry spacing.
+
+## Previous release (bfe0a176)
+
 Tempo runs as `bfe0a176fc88cf23b5695a5da0686449e54f44d6` on schema 117 with Core 0.2.17. [Tempo #369](https://github.com/tempo-v2/tempo/pull/369) · [Managed selection](https://github.com/tempo-v2/.planning/pull/600).
 
 Capture confirmation belongs to its issued attempt. Provider recovery checks the saved window and progress before advancing. Optional analysis rejects expired work. Managed cutover preserved 2,906,688 predecessor rows across 235 tables and the opening prompt at run 4203, revision 8. Readback verified the served UI, all 35 artifact hashes, the three registered processes, health, dataset and Study continuity. The installed receipt records the stopped backup. No candidate remains pending.
