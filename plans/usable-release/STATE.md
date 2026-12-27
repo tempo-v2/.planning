@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `72495766e81ca4bf1830933df9ff1a52b15f2a48` on schema 116 with Core 0.2.16. [Tempo #371](https://github.com/tempo-v2/tempo/pull/371) · [Core #20](https://github.com/tempo-v2/tempo-core-components/pull/20) · [Managed selection](https://github.com/tempo-v2/.planning/pull/584).
+
+Hold one finger on an editable annotation board and use another to circle or draw. The managed presentation switch retained the database and dataset. All 35 artifacts matched. Chrome and WebKit exercised synthetic touches. No physical phone was tested.
+
+## Previous release (b93dcce5)
+
 Tempo runs as `b93dcce58cac9a6d9225efbccc705d71c59471f1` on schema 116 with Core 0.2.15. [Tempo #368](https://github.com/tempo-v2/tempo/pull/368) · [Managed selection](https://github.com/tempo-v2/.planning/pull/582).
 
 Daily comparisons can issue after Queue releases an opening lease even when the pass remains. The disposable Daily regression verified blind issuance after restart and receipt replay. The installed read showed tactic 8961 still active and one comparison prepared. No live comparison delivery was observed.
