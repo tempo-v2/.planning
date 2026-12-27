@@ -24,6 +24,10 @@ At a new task baseline, the coordinator also checks the current Planning integra
 
 Name the operation being changed. State its semantic owner, permitted input facts, read/write set, maximum work, relevant version/day/obligation identity, failure behavior and freshness rule in the operation contract. Use existing contracts when unchanged. Do not derive a product rule from a display field, identifier spelling, optional metadata, a fixture, or an available database column.
 
+### Retrieve source by operation
+
+After required guidance and baseline checks, start with the addressed operation and its owner. Search tracked paths at the selected revision (for example, `git -C tempo grep -n -F "$symbol" "$sha" -- src ui/src`), then read matching ranges with `git -C tempo show "$sha:$file" | sed -n '80,130p'`. Check local changes and new files separately. Locate inline test boundaries and sibling test modules before reading large files. Open relevant tests by name. Expand through real callers, storage, recovery and guards until the required trace is complete. Keep long output in local evidence and surface exact failures and locations.
+
 ## 2. Give each operation only its own capabilities
 
 Pure domain code receives values and returns decisions; it cannot obtain storage, browser, process or network handles. Application handlers receive the smallest coherent storage capability they need. No universal application context, full Snapshot, complete Catalog or all-purpose Store handle in an interactive helper.
@@ -117,6 +121,10 @@ Missing, stale, contradictory or materially unverified evidence blocks approval 
 One coordinator owns scope, task state, contracts, interface releases, shared-file reservations, integration and heavy test scheduling. Workers receive one bounded packet with exact files/symbols, prerequisites, first change, forbidden shortcuts, tests and handoff. Workers cannot silently broaden an interface, invent policy, edit another reservation or waive acceptance to finish.
 
 An independent reviewer checks the actual consumer, declared work/failure boundary and deletion of the old path. Confirmed architectural violations follow section 0 immediately, including findings outside the original packet. Their only closure is repaired with evidence or disproved with evidence; an unresolved access/authority blocker remains blocked. A backlog issue, accepted risk or promised later refactor does not permit approval. Other findings receive an explicit disposition without inventing a new framework. If blocked, state the missing contract/source/capability and complete only independent authorized work.
+
+### Keep worker handoffs small
+
+When delegating, default to a fresh context where supported. Send one bounded packet with operation and owner, baseline and local changes, reserved paths and symbols, contract and prerequisite pointers, first change, forbidden shortcuts, checks and expected return. Link shared guidance and evidence once. Return changed symbols, dependency changes, tested revision, commands and outcomes, evidence paths and unresolved blockers. Include enough detail to reproduce failures. Preserve required independent review and verification.
 
 ## 8. Completion means the chosen outcome is verified
 
