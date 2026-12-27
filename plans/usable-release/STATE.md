@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `12302758b1de84c49c6968f08051b0dc6d0bd911` on schema 117 with Core 0.2.17. [Tempo #379](https://github.com/tempo-v2/tempo/pull/379) · [Managed selection](https://github.com/tempo-v2/.planning/pull/604).
+
+Pasted-game review resumes interrupted Stockfish checks from temporary browser progress. The presentation switch preserved the registered dataset and schema.
+
+## Previous release (df50b2c0)
+
 Tempo runs as `df50b2c0734d8ee751eb1479accf66456849b84a` on schema 117 with Core 0.2.17. [Tempo #378](https://github.com/tempo-v2/tempo/pull/378) · [Managed selection](https://github.com/tempo-v2/.planning/pull/602).
 
 Pasted games offer side selection immediately. An interrupted scan keeps completed turns for Resume. Capture confirmations remain bound to the issued attempt. The opening guide now describes saved retry spacing.
