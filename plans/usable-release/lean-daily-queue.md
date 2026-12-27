@@ -256,6 +256,37 @@ timestamps. That migration rule does not require retaining the old tables or
 controllers. Schema 37 preserves their accepted effects and retained work through
 its finite conversion, then drops the retired execution tables.
 
+### Personal opening order (schema 118)
+
+The existing Settings choice `maia` means Personalized for ordinary new
+openings. Standard and explicit focus keep their own order. Queue applies
+explicit goals first, then stable-sorts ordinary candidates by descending
+personal weight with the existing Maia or fallback ordinal breaking ties.
+Existing prerequisite, allowance, grouping, charge and review rules still
+apply. Use the same comparison for initial preparation, additional slots,
+manual rebuild, restart and late model delivery. Neither colour nor repertoire
+has a quota. The Maia worker contract below is unchanged.
+
+A separate optional daily application task requests Games encounter evidence
+for active opening positions. Chess identifies legal positions before actual
+learner moves in the first 30 plies from a standard start. Count each position
+once per accepted game, including wrong replies and transpositions. Use local
+played dates 1–450 days before the Study day. Sum 2^(-age/14) per encounter.
+Shared positions give equal evidence to distinct cards without merging them.
+Later games and date corrections enter the following daily capture.
+
+One physical job, no backlog. Capture dataset, day, authored revision and
+archive revision with the inputs. Seek ordered 16-game pages with at most
+32,768 games including date margins, 32 MiB per input projection and 32 MiB
+score output. Apply a 60-second deadline including admission and cleanup.
+Stage in 64-row batches with at most 128 affected rows per transaction.
+Store changes the complete evidence head, uncommitted slots and prepared
+order together against the original basis and current commitments. A race
+must retry within budget or keep the published order. Ignore incomplete
+scores and mismatched authored revisions. Preserve the existing cutover day.
+Do not wait for either optional input to serve Study. No interactive archive
+read, model call or evidence of completed practice arises from ranking.
+
 ### Optional ranking publication
 
 Required preparation owns day rollover, due work, tactics, and opening eligibility using a complete saved order or Standard. Optional ranking has its own worker and application admission. Its private protocol accepts one authored/model claim per study day and returns scores for exactly those cards. Titles, Learning, Games, and currently issued work do not enter model input. The application derives the ranking and Queue uses its own selection rule. Store only publishes against the original dataset, day, authored revision, complete evidence and a currently ready opening lane with matching commitments. Failure or expiry leaves the published fallback usable. Publication can reorder only uncommitted openings and never establishes eligibility or replaces a Learning effect.
