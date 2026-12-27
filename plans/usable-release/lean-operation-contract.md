@@ -122,6 +122,42 @@ When crossing schema 52 from schema 50 or 51, remove only active opening Queue p
 from the current catalog in a repertoire and color with a saved replacement
 generation. Preserve every projection with outstanding pending or issued work.
 
+## Priority Gaps refresh and optional writer isolation
+
+Coverage owns a single preparation permit shared by manual refresh and the
+nightly job. Manual refresh checks the dataset. Nightly scheduling consumes
+Queue's published-day fact through application composition. Neither path
+can make Study depend on Coverage readiness. The 600-second monotonic
+deadline starts at admission and includes dispatch, capture, model and
+archive work, staging, publication and cleanup. Shutdown or expiry stops
+new work. Hold the permit until physical work exits. Bound model retries
+by the original deadline. Preserve the previous complete generation on
+failure. An interrupted nightly claim remains recoverable on a later turn.
+
+Perform model work, replay, ranking and encoding outside the writer.
+Keep the 32 MiB output limit and at most 96 gap rows per staging or
+reclamation turn. Coverage may write only its staged generation, rows,
+published head and nightly state. Publish only the complete staged count
+against the original dataset, local day, opening, archive, variant,
+exclusion and model input basis. Commit nightly success with the head.
+An expired turn cannot switch heads or start a new cleanup budget.
+Reclaim unpublished rows on a subsequent bounded turn. Preserve retained
+addresses and accepted Save receipts under the existing authoring rules.
+
+Store admits at most one pending optional proposal behind ordinary work.
+Bound admission by the original deadline and two seconds at most.
+Each claimed optional write uses zero SQLite lock wait and at most 25 ms
+of execution before commit, capped by its operation deadline. Preserve
+the archive lane's tighter 15 ms admission and 10 ms execution limits.
+Check cancellation and expiry during SQL and at the SQLite commit hook.
+Restore the connection's ordinary policies before yielding. A claimed
+transaction retains physical ownership through rollback or completion.
+A caller timeout never revokes an accepted durable command. Preserve job
+checkpoints and retry rules. A blocked provider, model or report must
+never hold the writer. Queued Study precedes the next optional turn.
+The bound governs authorization to commit. It cannot bound an operating
+system stall during physical I/O.
+
 ## Bounded interactive reads
 
 Study counts, opening labels, opening playback settings, Games status and the
