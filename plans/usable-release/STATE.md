@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `bfe0a176fc88cf23b5695a5da0686449e54f44d6` on schema 117 with Core 0.2.17. [Tempo #369](https://github.com/tempo-v2/tempo/pull/369) · [Managed selection](https://github.com/tempo-v2/.planning/pull/600).
+
+Capture confirmation belongs to its issued attempt. Provider recovery checks the saved window and progress before advancing. Optional analysis rejects expired work. Managed cutover preserved 2,906,688 predecessor rows across 235 tables and the opening prompt at run 4203, revision 8. Readback verified the served UI, all 35 artifact hashes, the three registered processes, health, dataset and Study continuity. The installed receipt records the stopped backup. No candidate remains pending.
+
+## Previous release (401e3290)
+
 Tempo runs as `401e3290fd6c0db1d4b55af6ea5b37c4da16f5c6` on schema 116 with Core 0.2.17. [Tempo #377](https://github.com/tempo-v2/tempo/pull/377) · [Managed selection](https://github.com/tempo-v2/.planning/pull/598).
 
 Openings can rehearse a saved continuation from a chosen move without changing review dates. The managed presentation switch retained the database and dataset. The served practice controls and packaged hashes matched the reviewed build.
