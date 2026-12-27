@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `a9f2a7f69097d54ee547d8a97e4b29840a548d0c` on schema 116 with Core 0.2.17. [Tempo #375](https://github.com/tempo-v2/tempo/pull/375) · [Core #21](https://github.com/tempo-v2/tempo-core-components/pull/21) · [Managed selection](https://github.com/tempo-v2/.planning/pull/592).
+
+Two-finger drawing now defaults on across playable and viewing boards. Chrome and WebKit checks used simulated touch input. All 35 artifacts matched and the presentation switch retained the database and dataset.
+
+## Previous release (5c9908a6)
+
 Tempo runs as `5c9908a6cc69ac5652d5d9319e00a0e36f0ad5b1` on schema 116 with Core 0.2.16. [Tempo #373](https://github.com/tempo-v2/tempo/pull/373) · [Managed selection](https://github.com/tempo-v2/.planning/pull/590).
 
 Daily Study and practice keep both comparison boards visible until Continue after a pass or the final correction. Ordinary Study timing is unchanged. The managed presentation switch retained the database and dataset. Chromium exercised the packaged UI with simulated replies.
