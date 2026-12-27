@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `2cadac0b0e30212503f6ba960cdccd1c6717a828` on schema 116 with Core 0.2.16. [Tempo #370](https://github.com/tempo-v2/tempo/pull/370) · [Managed selection](https://github.com/tempo-v2/.planning/pull/586).
+
+Mobile move notes keep the editor and its actions above the keyboard. A compact board appears when space permits and expands for two-finger drawing. The managed presentation switch retained the database and dataset. Browser checks simulated keyboard geometry.
+
+## Previous release (72495766)
+
 Tempo runs as `72495766e81ca4bf1830933df9ff1a52b15f2a48` on schema 116 with Core 0.2.16. [Tempo #371](https://github.com/tempo-v2/tempo/pull/371) · [Core #20](https://github.com/tempo-v2/tempo-core-components/pull/20) · [Managed selection](https://github.com/tempo-v2/.planning/pull/584).
 
 Hold one finger on an editable annotation board and use another to circle or draw. The managed presentation switch retained the database and dataset. All 35 artifacts matched. Chrome and WebKit exercised synthetic touches. No physical phone was tested.
