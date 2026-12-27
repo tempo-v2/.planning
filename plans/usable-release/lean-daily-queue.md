@@ -278,7 +278,7 @@ Later games and date corrections enter the following daily capture.
 
 One physical job, no backlog. Capture dataset, day, authored revision and
 archive revision with the inputs. Seek ordered 16-game pages with at most
-32,768 games including date margins, 32 MiB per input projection and 32 MiB
+32,768 games including date margins, 32 MiB combined input and 32 MiB
 score output. Apply a 60-second deadline including admission and cleanup.
 Stage in 64-row batches with at most 128 affected rows per transaction.
 Store changes the complete evidence head, uncommitted slots and prepared
@@ -287,7 +287,10 @@ must retry within budget or keep the published order. Ignore incomplete
 scores and mismatched authored revisions. During explicit focus publish evidence alone under the same scope fence.
 Ordinary preparation uses it on leaving focus. Suppress personal capture on
 the actual local migration day even with a missing day or stale clock.
-Reserve before archive reads. A failed or interrupted capture consumes
+Reserve before archive reads. A live producer can recapture once after a
+stale basis within the same aggregate game, byte and time limits. Retry
+transient writer contention within that deadline using captured evidence.
+A terminal failure or an interrupted process consumes
 that day’s claim and cannot restart a partial generation.
 Do not wait for either optional input to serve Study. No interactive archive
 read, model call or evidence of completed practice arises from ranking.
