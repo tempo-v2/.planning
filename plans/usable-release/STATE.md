@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `ca70b460c60b51afd46eba3e1a2ae49cfc2ce122` on schema 116 with Core 0.2.17. [Tempo #376](https://github.com/tempo-v2/tempo/pull/376) · [Managed selection](https://github.com/tempo-v2/.planning/pull/596).
+
+Games now previews pasted PGNs without grading. Live Chromium verified a blind correction, a repertoire extension draft, a later mate finding and a 20-turn scan that opened an endgame Capture draft. A separate depth-20 timeout retained progress on Resume. The managed cutover preserved the dataset and opening prompt.
+
+## Previous release (8e040ece)
+
 Tempo runs as `8e040ece05ea1ae1e671315a283b2de5d6e5a86c` on schema 116 with Core 0.2.17. [Tempo #374](https://github.com/tempo-v2/tempo/pull/374) · [Managed selection](https://github.com/tempo-v2/.planning/pull/594).
 
 Study opens the current or last completed card in shared analysis. Giving up records a miss and preserves the required correction. Verification covered the installed service, retained dataset, opening replay and both Study controls. Grading checks used disposable databases.
