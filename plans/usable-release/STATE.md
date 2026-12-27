@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `5c9908a6cc69ac5652d5d9319e00a0e36f0ad5b1` on schema 116 with Core 0.2.16. [Tempo #373](https://github.com/tempo-v2/tempo/pull/373) · [Managed selection](https://github.com/tempo-v2/.planning/pull/590).
+
+Daily Study and practice keep both comparison boards visible until Continue after a pass or the final correction. Ordinary Study timing is unchanged. The managed presentation switch retained the database and dataset. Chromium exercised the packaged UI with simulated replies.
+
+## Previous release (f0ac82f6)
+
 Tempo runs as `f0ac82f66c7c3b62f3ff17b20b439b5e50640ba5` on schema 116 with Core 0.2.16. [Tempo #372](https://github.com/tempo-v2/tempo/pull/372) · [Managed selection](https://github.com/tempo-v2/.planning/pull/588).
 
 Opening saves now lead to focused learning and recall. The managed update retained the dataset and database. Verified all packaged hashes and served UX.
