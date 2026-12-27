@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `f0ac82f66c7c3b62f3ff17b20b439b5e50640ba5` on schema 116 with Core 0.2.16. [Tempo #372](https://github.com/tempo-v2/tempo/pull/372) · [Managed selection](https://github.com/tempo-v2/.planning/pull/588).
+
+Opening saves now lead to focused learning and recall. The managed update retained the dataset and database. Verified all packaged hashes and served UX.
+
+## Previous release (2cadac0b)
+
 Tempo runs as `2cadac0b0e30212503f6ba960cdccd1c6717a828` on schema 116 with Core 0.2.16. [Tempo #370](https://github.com/tempo-v2/tempo/pull/370) · [Managed selection](https://github.com/tempo-v2/.planning/pull/586).
 
 Mobile move notes keep the editor and its actions above the keyboard. A compact board appears when space permits and expands for two-finger drawing. The managed presentation switch retained the database and dataset. Browser checks simulated keyboard geometry.
