@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `8e040ece05ea1ae1e671315a283b2de5d6e5a86c` on schema 116 with Core 0.2.17. [Tempo #374](https://github.com/tempo-v2/tempo/pull/374) · [Managed selection](https://github.com/tempo-v2/.planning/pull/594).
+
+Study opens the current or last completed card in shared analysis. Giving up records a miss and preserves the required correction. Verification covered the installed service, retained dataset, opening replay and both Study controls. Grading checks used disposable databases.
+
+## Previous release (a9f2a7f6)
+
 Tempo runs as `a9f2a7f69097d54ee547d8a97e4b29840a548d0c` on schema 116 with Core 0.2.17. [Tempo #375](https://github.com/tempo-v2/tempo/pull/375) · [Core #21](https://github.com/tempo-v2/tempo-core-components/pull/21) · [Managed selection](https://github.com/tempo-v2/.planning/pull/592).
 
 Two-finger drawing now defaults on across playable and viewing boards. Chrome and WebKit checks used simulated touch input. All 35 artifacts matched and the presentation switch retained the database and dataset.
