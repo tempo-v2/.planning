@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `ff27f2223fa1f70fa99cf00a7d5454861e73c9f6` on schema 118 with Core 0.2.17. [Tempo #382](https://github.com/tempo-v2/tempo/pull/382) · [Managed selection #610](https://github.com/tempo-v2/.planning/pull/610) · [Daily policy #607](https://github.com/tempo-v2/.planning/pull/607)
+
+Personalized Daily openings rank recent learner positions across colors. Maia settles ties and orders unseen positions. The managed upgrade preserved the dataset, opening prompt, daily slots, saved order, attempts and Learning. All three registered services passed readiness. Personal ranking begins on the next Study day. Publication was exercised on a disposable database copy.
+
+## Previous release (bd7f200e)
+
 Tempo runs as `bd7f200edc235d2d6187b325d95918ff91fd910d` on schema 117 with Core 0.2.17. [Tempo #381](https://github.com/tempo-v2/tempo/pull/381) · [Managed selection #608](https://github.com/tempo-v2/.planning/pull/608)
 
 The test extraction preserved all 937 test names. The managed rehearsal covered 2,908,752 predecessor rows. Activation retained the registered dataset and opening prompt.
