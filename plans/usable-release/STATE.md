@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `c3db301cd47215be93aff0a8c2e78c87989392cc` on schema 119 with Core 0.2.18. [Tempo #387](https://github.com/tempo-v2/tempo/pull/387) · [Core #22](https://github.com/tempo-v2/tempo-core-components/pull/22) · [Managed selection #621](https://github.com/tempo-v2/.planning/pull/621)
+
+Puzzle and opening practice shuffle five board palettes and five piece sets. Settings can restore the original appearance. Presentation activation retained the registered database and dataset.
+
+## Previous release (210105bb)
+
 Tempo runs as `210105bbfa54e86931d7161750c69ba7843c7aad` on schema 119 with Core 0.2.17. [Tempo #385](https://github.com/tempo-v2/tempo/pull/385) · [Managed selection](https://github.com/tempo-v2/.planning/pull/619).
 
 Mobile Study places Actions at the bottom right to keep Continue clear. The managed presentation switch retained the database and dataset. The served Actions layout and packaged hashes matched the reviewed build.
