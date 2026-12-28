@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `0ff4c0b126a0ab818e5798aa57cdb2d81d268cdc` on schema 120 with Core 0.2.20. [Tempo #390](https://github.com/tempo-v2/tempo/pull/390) · [Core #23](https://github.com/tempo-v2/tempo-core-components/pull/23) · [Managed selection](https://github.com/tempo-v2/.planning/pull/629)
+
+Practice now pairs 12 boards, including wood grain and marble, with 10 piece sets. The managed presentation upgrade retained the registered database and dataset.
+
+## Previous release (9427b74c)
+
 Tempo runs as `9427b74c3e35d18a79e5e29940f37857588e5f26` on schema 120 with Core 0.2.18. [Tempo #389](https://github.com/tempo-v2/tempo/pull/389) · [Managed selection #627](https://github.com/tempo-v2/.planning/pull/627)
 
 Study now checks the selected destination before issuing a card after a saved line. A change from another tab stops the handoff. Daily Study can continue even when the focus status panel is unavailable.
