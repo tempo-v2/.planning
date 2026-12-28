@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `9427b74c3e35d18a79e5e29940f37857588e5f26` on schema 120 with Core 0.2.18. [Tempo #389](https://github.com/tempo-v2/tempo/pull/389) · [Managed selection #627](https://github.com/tempo-v2/.planning/pull/627)
+
+Study now checks the selected destination before issuing a card after a saved line. A change from another tab stops the handoff. Daily Study can continue even when the focus status panel is unavailable.
+
+## Previous release (8e98fd00)
+
 Tempo runs as `8e98fd003ea8315dca4bdf601d8da3df5953c9b3` on schema 120 with Core 0.2.18. [Tempo #388](https://github.com/tempo-v2/tempo/pull/388) · [Managed selection #625](https://github.com/tempo-v2/.planning/pull/625)
 
 When a saved line is waiting for a retry, Study explains the wait. You can continue with that repertoire or Daily Study from a waiting or completed line.
