@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `3c37391f4f12cc5d54c85b3c51c5c52b467d98c4` on schema 118 with Core 0.2.17. [Tempo #380](https://github.com/tempo-v2/tempo/pull/380) · [Managed selection #615](https://github.com/tempo-v2/.planning/pull/615)
+
+HTTP binds Drill commands to dedicated session and ranking operations. Store owns the interactive SQLite callbacks. Managed activation retained the dataset and all three services passed readiness.
+
+## Previous release (ad59e844)
+
 Tempo runs as `ad59e844123c642ba93f54e3d7b16197bb97102f` on schema 118 with Core 0.2.17. [Tempo #383](https://github.com/tempo-v2/tempo/pull/383) · [Managed selection #613](https://github.com/tempo-v2/.planning/pull/613) · [Optional writer contract #612](https://github.com/tempo-v2/.planning/pull/612)
 
 Priority Gaps keeps its last published generation when a refresh expires. Optional writes yield to queued Study and reject late commits. Disposable tests exercised contention, retry and replay. Managed activation retained the dataset and all three services passed readiness.
