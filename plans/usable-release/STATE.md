@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `8e98fd003ea8315dca4bdf601d8da3df5953c9b3` on schema 120 with Core 0.2.18. [Tempo #388](https://github.com/tempo-v2/tempo/pull/388) · [Managed selection #625](https://github.com/tempo-v2/.planning/pull/625)
+
+When a saved line is waiting for a retry, Study explains the wait. You can continue with that repertoire or Daily Study from a waiting or completed line.
+
+## Previous release (21bb8efb)
+
 Tempo runs as `21bb8efb40fb6cf4347942e957bf2c81bc215588` on schema 120 with Core 0.2.18. [Tempo #386](https://github.com/tempo-v2/tempo/pull/386) · [Managed selection #623](https://github.com/tempo-v2/.planning/pull/623)
 
 Game review now continues on the Mac while the phone is closed. An independent Stockfish slot handles the latest review per browser, with 24 hours of retention after progress. Schema 120 adds review storage without importing pasted games into Games or Study.
