@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `210105bbfa54e86931d7161750c69ba7843c7aad` on schema 119 with Core 0.2.17. [Tempo #385](https://github.com/tempo-v2/tempo/pull/385) · [Managed selection](https://github.com/tempo-v2/.planning/pull/619).
+
+Mobile Study places Actions at the bottom right to keep Continue clear. The managed presentation switch retained the database and dataset. The served Actions layout and packaged hashes matched the reviewed build.
+
+## Previous release (e4d725a3)
+
 Tempo runs as `e4d725a373ef85be7ef95eb9084da09078f5588e` on schema 119 with Core 0.2.17. [Tempo #384](https://github.com/tempo-v2/tempo/pull/384) · [Managed selection #617](https://github.com/tempo-v2/.planning/pull/617)
 
 Games shows rolling tactical accuracy by motif and overall. The first chance in each uninterrupted sequence counts. Equivalent alternatives sit outside the accuracy denominator. Verified history is visible while the existing worker fills gaps from September 1, 2026 onward. The managed upgrade preserved predecessor records and the registered dataset.
