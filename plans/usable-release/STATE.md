@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `21bb8efb40fb6cf4347942e957bf2c81bc215588` on schema 120 with Core 0.2.18. [Tempo #386](https://github.com/tempo-v2/tempo/pull/386) · [Managed selection #623](https://github.com/tempo-v2/.planning/pull/623)
+
+Game review now continues on the Mac while the phone is closed. An independent Stockfish slot handles the latest review per browser, with 24 hours of retention after progress. Schema 120 adds review storage without importing pasted games into Games or Study.
+
+## Previous release (c3db301c)
+
 Tempo runs as `c3db301cd47215be93aff0a8c2e78c87989392cc` on schema 119 with Core 0.2.18. [Tempo #387](https://github.com/tempo-v2/tempo/pull/387) · [Core #22](https://github.com/tempo-v2/tempo-core-components/pull/22) · [Managed selection #621](https://github.com/tempo-v2/.planning/pull/621)
 
 Puzzle and opening practice shuffle five board palettes and five piece sets. Settings can restore the original appearance. Presentation activation retained the registered database and dataset.
