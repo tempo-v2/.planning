@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `e4d725a373ef85be7ef95eb9084da09078f5588e` on schema 119 with Core 0.2.17. [Tempo #384](https://github.com/tempo-v2/tempo/pull/384) · [Managed selection #617](https://github.com/tempo-v2/.planning/pull/617)
+
+Games shows rolling tactical accuracy by motif and overall. The first chance in each uninterrupted sequence counts. Equivalent alternatives sit outside the accuracy denominator. Verified history is visible while the existing worker fills gaps from September 1, 2026 onward. The managed upgrade preserved predecessor records and the registered dataset.
+
+## Previous release (3c37391f)
+
 Tempo runs as `3c37391f4f12cc5d54c85b3c51c5c52b467d98c4` on schema 118 with Core 0.2.17. [Tempo #380](https://github.com/tempo-v2/tempo/pull/380) · [Managed selection #615](https://github.com/tempo-v2/.planning/pull/615)
 
 HTTP binds Drill commands to dedicated session and ranking operations. Store owns the interactive SQLite callbacks. Managed activation retained the dataset and all three services passed readiness.
