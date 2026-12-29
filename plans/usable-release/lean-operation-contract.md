@@ -879,6 +879,41 @@ Live qualification work discovery uses the finding and dataset identity.
 Only capture-owned cards can be retired or narrowed by capture qualification.
 The migration preserves retained verdicts, issued answers, and receipts.
 
+### Retained results and puzzle previews
+
+Application delivery checks the issued blind positions against the actual
+pre-move positions of the following retained results. Never treat an earlier
+assessment or a successful command replay as permission to reveal a later
+exercise. Use the same read snapshot for facts and permission. Recheck
+accepted command projections after commit. Fail closed if required facts
+are unavailable. Do not change a receipt, practice effect or Learning grade.
+
+* For pasted games preserve the raw played moves, command identity, expiry
+  and state. Withhold the report boundary and records together if the
+  compared book prefix, departure or an evaluated turn overlaps. The preview
+  returns unavailable for protected book advice. Check at most 1,024 plies.
+  For accepted commands use a separate optional read within the original
+  five seconds, at most 750 ms and two million SQLite steps. The withheld
+  acknowledgment remains usable if this read fails.
+* Personal puzzle pages return at most 100 indexed active puzzles, or one
+  selected personal puzzle. Resolve each published route once, at most
+  1,024 plies apiece, checking cancellation per row and ply. Return just
+  the ID, withheld flag and opaque disclosure basis for an overlapping
+  item. Keep unaffected previews and pagination. Clear stale list and
+  detail on hide or Study invalidation and recheck while visible.
+* Historical feedback uses one settled root. A demonstration uses one
+  selected version and at most 12 proof plies. Practice resume checks the
+  emitted prefix or terminal solution, at most 1,024 plies. Keep the one
+  reader per operation, two million steps, 2 MiB, 250 ms for feedback and
+  demonstration and 750 ms for play reads. Temporarily refuse overlapping
+  historical details and Study replay with opening_answer_withheld.
+  Fresh Study grading never depends on these projections.
+* Practice Moves and Corrections still commit. When the detail is held,
+  acknowledge only the exact dataset, play or activity, step, acceptance
+  and reason. Recover the view separately without issuing another grade.
+  Reauthorize visible results and proofs after invalidation or return.
+  Do not treat a temporary detail refusal as a rejected durable effect.
+
 ### Authorize tactical report details during Study
 
 Application composition owns delivery of Better Captures, Forks, Missed
@@ -1037,7 +1072,7 @@ Core 0.2.2. It reconciles redundant authored lines in one managed cutover.
 | --- | --- | --- |
 | Gap review and picker, Coverage and Openings | An authorized report and gap address supplies the recorded lead-in to the shared position analysis workspace. Legal moves and imported PGN branches can stage a continuation. Malformed or unavailable evidence leaves the existing draft and manual authoring available. A repertoire choice is its saved ID and practice color. | Browse admits one 50-row keyset page at a time. Later pages require an explicit action, and an off-page choice or report label uses an addressed point read. Page and point results are disposable and cannot settle Save or Apply. The separate addressed gap ranking endpoint is retired. The shared Move analysis panel has its own operation budget. |
 | PGN intake, Games and authored Tactics | Give each route one receive permit. Exhaustion returns a typed receive-capacity error on that route before writer admission. | Keep two aggregate durable receive permits. Games keeps its 64 MiB PGN content limit and ten-second receive deadline. Authored Tactics publication uses the quick-input limits in its import contract. Its optional preview owns a separate receive-to-parse slot. Schema 18 reserved each released file against the predecessor four-file and 256 MiB budget. The current SQLite bounds are in Registered game-tactic detectors. Cleanup checks leases and the indexed job reference before unlinking. Startup accounts for crash orphans in batches of at most 32 entries. Quota pressure uses the existing rotation with unchanged checkpoint. |
-| Full-line activity and browser delivery, Study and Tactics | Every nonempty Study Current and Next projection carries the issued activity mode. Invalid or contradictory mode or payload displays recovery and emits no alternative command. Every full-line Move, Reveal and Tactics Start journals its exact immutable intent before delivery. Matching valid replies and typed terminal decisions settle only their own intents. Move replies add the addressed issued position before the submitted step. The browser verifies that the reported transition yields the returned board before accepting it. Full-line live projections carry the complete legal input for the current solver board. Terminal projections carry an empty input list and display the issued solution at the reported step. | Existing request shapes and saved receipts remain readable. The server reconstructs the before-position from the immutable issued route on exact replay. The new journal carries pending intents across tab close, and imports a surviving predecessor tab's exact journal before removing its session entry. A tab already closed before upgrade has no session envelope to import. Acceptance and subsequent reads or Next retry separately. Display titles and optional data do not determine commands. |
+| Full-line activity and browser delivery, Study and Tactics | Every nonempty Study Current and Next projection carries the issued activity mode. Invalid or contradictory mode or payload displays recovery and emits no alternative command. Every full-line Move, Reveal and Tactics Start journals its exact immutable intent before delivery. Matching valid replies and typed terminal decisions settle only their own intents. Move replies add the addressed issued position before the submitted step. The browser verifies that the reported transition yields the returned board before accepting it. Full-line live projections carry the complete legal input for the current solver board. Terminal projections carry an empty input list. Display the issued solution at the reported step subject to the current disclosure rules for retained results. | Existing request shapes and saved receipts remain readable. The server reconstructs the before-position from the immutable issued route on exact replay. The new journal carries pending intents across tab close, and imports a surviving predecessor tab's exact journal before removing its session entry. A tab already closed before upgrade has no session envelope to import. Acceptance and subsequent reads or Next retry separately. Display titles and optional data do not determine commands. |
 | Opening line identity, Chess and catalog | Chess supplies full canonical starting FEN and ordered canonical moves. Existing-line identity uses repertoire, practice color, canonical route and start ply. Equivalent submissions reuse one representative independently of display name. Explicit New creation retries with the same creation name and canonical route reuse the root. Distinct names on New retain deliberate separate repertoire creation. | Keep the root when present, otherwise the earliest saved row. A group with an active member retains one active line even when its representative was archived. Preserve the prior archive flag when transferring that state. Historical alias rows keep their IDs, names and routes and cannot independently authorize writes. Reconciliation does not change the accepted reply set, Learning, queued work, or semantic revisions. A distinct authored route or retirement still changes freshness. Stop managed cutover if inventory requires a cross-repertoire or Learning merge. |
 | Gaps acceptance and batches, Openings and Store | Replay accepted Save, replacement and Apply receipts by original identity. A partially completed predecessor batch resumes from its saved cursor and original completed line IDs. New completed lines contribute the actual resolved IDs. | Keep the old accepted encoding. Progress and line IDs commit together, and the final receipt commits with completion under the existing 128 affected-row limit. A current authoritative repertoire change still fences an unaccepted replacement or batch. |
 
