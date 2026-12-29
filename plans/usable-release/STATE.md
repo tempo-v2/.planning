@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `46aa628bbe68a655be54b374c1c14d4c04338523` on schema 125 with Core 0.2.20. [Tempo #401](https://github.com/tempo-v2/tempo/pull/401) · [Managed selection](https://github.com/tempo-v2/.planning/pull/656)
+
+A correct result stays visible for 1.5 seconds before the next exercise, including two-board comparisons. After a miss or reveal, the learner plays the correction and chooses when to continue. The managed cutover preserved the dataset. The running services and served UI match the verified release.
+
+## Previous release (d4f7ff5c)
+
 Tempo runs as `d4f7ff5c98bec2c9c896714e5d6d9114d2c29702` on schema 125 with Core 0.2.20. [Tempo #402](https://github.com/tempo-v2/tempo/pull/402) · [Managed selection](https://github.com/tempo-v2/.planning/pull/653)
 
 Blind practice misses go to Study. Successful practice leaves scheduling unchanged. Comparisons schedule only the pair. First pack attempts still teach. Guided play and analysis remain ungraded.
