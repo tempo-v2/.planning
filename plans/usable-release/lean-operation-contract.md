@@ -906,8 +906,17 @@ are unavailable. Do not change a receipt, practice effect or Learning grade.
   emitted prefix or terminal solution, at most 1,024 plies. Keep the one
   reader per operation, two million steps, 2 MiB, 250 ms for feedback and
   demonstration and 750 ms for play reads. Temporarily refuse overlapping
-  historical details and Study replay with opening_answer_withheld.
-  Fresh Study grading never depends on these projections.
+  historical detail reads with opening_answer_withheld. Fresh Study
+  grading never depends on these projections.
+* For an authenticated Study replay or committed Practice Start, a blocked
+  or failed detail read returns HTTP 200 with only dataset, accepted=true,
+  code (opening_answer_withheld or view_unavailable) and the exact address.
+  Answer uses attempt, puzzle move uses play and step, both corrections use
+  activity and step, and pack and game Start use request and play. Keep
+  the original command and receipt identities. Resolve only a matching
+  command. Recover Study through Current and Practice through the accepted
+  play. Receipt recovery must not submit a new grade or create a new play.
+  A malformed acknowledgement or transport failure leaves intent unresolved.
 * Practice Moves and Corrections still commit. When the detail is held,
   acknowledge only the exact dataset, play or activity, step, acceptance
   and reason. Recover the view separately without issuing another grade.
