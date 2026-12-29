@@ -3,14 +3,14 @@
   "repository": "tempo-v2/tempo",
   "core_version": "0.2.20",
   "installed": {
-    "commit": "e0e1bfbd9cefe2ccdadf804ae5899674f82a796f",
-    "binary_sha256": "4d0017cbc287935b92393ad30c3ae2ef2fed5b4beab3ee75c564e6f9da190d65",
+    "commit": "5f1d4ff6bdd28094110547bfea9249dc6cc32cca",
+    "binary_sha256": "804ae5ac6d54476604bdb8e47781162be24010c4f7f94383f62f1d3042bbb585",
     "ui_sha256": "a1db4fda8abe29660f3b1632f65134d8c440ed60cbcddae793aaf4e713b1425f",
     "service": "com.tempo-v2.lean",
     "database": "/Users/andy/Library/Application Support/Tempo Lean/tempo.sqlite3",
-    "verified_pid": 22115,
-    "previous_commit": "d36196b26e5fdb335881a1708d321f55cfde4869",
-    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261229T145701.037978Z-before-managed-cutover/tempo.sqlite3",
+    "verified_pid": 59591,
+    "previous_commit": "e0e1bfbd9cefe2ccdadf804ae5899674f82a796f",
+    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261229T160936.534915Z-before-managed-cutover/tempo.sqlite3",
     "opening_order": {
       "count": 7082,
       "source_model": "Maia-2 Rapid",
@@ -43,8 +43,8 @@
       "label": "com.tempo-v2.lean.tactics",
       "binary_sha256": "01bdd79ef5b5d5a892368c54b7f4516ebc814f70b31cc64040d9fd55ddd0fe07",
       "engine": "Stockfish 19 by the Stockfish developers (see AUTHORS file)",
-      "verified_pid": 22117,
-      "release": "e0e1bfbd9cefe2ccdadf804ae5899674f82a796f"
+      "verified_pid": 59593,
+      "release": "5f1d4ff6bdd28094110547bfea9249dc6cc32cca"
     },
     "assets": {
       "index.html": "7de65ad9bdbed8c7739b97297034831337a66df4735aeffdd3892dc850630242",
@@ -58,9 +58,9 @@
     },
     "daily_queue_worker": {
       "label": "com.tempo-v2.lean.daily-queue",
-      "release": "e0e1bfbd9cefe2ccdadf804ae5899674f82a796f",
-      "verified_pid": 22119,
-      "binary_sha256": "4d0017cbc287935b92393ad30c3ae2ef2fed5b4beab3ee75c564e6f9da190d65"
+      "release": "5f1d4ff6bdd28094110547bfea9249dc6cc32cca",
+      "verified_pid": 59595,
+      "binary_sha256": "804ae5ac6d54476604bdb8e47781162be24010c4f7f94383f62f1d3042bbb585"
     },
     "board_audio_assets": {
       "move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
@@ -77,7 +77,7 @@
       "html_sha256": "3b9f5912d6df449d94f324f6e8e0e6564ebcec445eb7febb4e3265808576e44e"
     },
     "artifact_hashes": {
-      "bin/tempo": "4d0017cbc287935b92393ad30c3ae2ef2fed5b4beab3ee75c564e6f9da190d65",
+      "bin/tempo": "804ae5ac6d54476604bdb8e47781162be24010c4f7f94383f62f1d3042bbb585",
       "bin/tempo-tactic-worker": "01bdd79ef5b5d5a892368c54b7f4516ebc814f70b31cc64040d9fd55ddd0fe07",
       "ui/dist/assets/app.css": "7375324928b6973d38e855937a902e1af08323e563c9a2de8e1f36ed840c5d68",
       "ui/dist/assets/app.js": "a1db4fda8abe29660f3b1632f65134d8c440ed60cbcddae793aaf4e713b1425f",
@@ -214,32 +214,17 @@
       "ui/dist/private.html": "3b9f5912d6df449d94f324f6e8e0e6564ebcec445eb7febb4e3265808576e44e"
     },
     "study_readback": {
-      "retained_attempt": null,
-      "observed_active_attempt": null,
-      "retained_opening_line": {
-        "run": 4597,
-        "revision": 8,
-        "phase": "prompt"
-      },
-      "observed_opening_line": {
-        "run": 4597,
-        "revision": 8,
-        "phase": "prompt"
-      }
+      "retained_attempt": 9889,
+      "observed_active_attempt": 9889
     },
     "preservation": {
-      "predecessor_tables": 250,
-      "predecessor_rows": 3076927,
-      "retained_study_attempt": null,
-      "retained_opening_line": {
-        "run": 4597,
-        "revision": 8,
-        "phase": "prompt"
-      }
+      "predecessor_tables": 251,
+      "predecessor_rows": 3077356,
+      "retained_study_attempt": 9889
     },
-    "reviewed_head": "93c212562ac5c287c276cac1c915b7e84a0de70e",
-    "pull_request": 393,
-    "reviewed_tree": "5754da995e2d44573595f4366673c3a1ce118709",
+    "reviewed_head": "3d37bdc3734ac957eec91c48c3bd6263b880335a",
+    "pull_request": 396,
+    "reviewed_tree": "5a8b7ad7c1597da90ac75b86a2c9556d78073429",
     "inputs": {
       "Cargo.lock": "2082eb298c83a3f2f66d9594a3025e4f5949f9c2732df9bfc74056dc609d9e65",
       "ui/package-lock.json": "040a06e67cfe484e963063b5e2caf3d876e3c1672820ac1026a9b0129ae0031d",
