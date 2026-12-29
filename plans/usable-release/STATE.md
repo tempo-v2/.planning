@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `abc371d406922fe3c470433d299699a08f952fe4` on schema 121 with Core 0.2.20. [Tempo #392](https://github.com/tempo-v2/tempo/pull/392) · [Managed selection](https://github.com/tempo-v2/.planning/pull/633)
+
+Priority gaps can suggest the destination from saved opening moves when there is no unique existing recommendation. The managed upgrade retained the registered dataset.
+
+## Previous release (5f820846)
+
 Tempo runs as `5f82084671c5c9401f8eafcee2913e393991ccbb` on schema 120 with Core 0.2.20. [Tempo #391](https://github.com/tempo-v2/tempo/pull/391) · [Managed selection](https://github.com/tempo-v2/.planning/pull/631)
 
 The visible analysis panel retries temporary Maia and Similar moves failures independently. The managed presentation upgrade retained the registered database and dataset.
