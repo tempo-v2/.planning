@@ -158,6 +158,14 @@ never hold the writer. Queued Study precedes the next optional turn.
 The bound governs authorization to commit. It cannot bound an operating
 system stall during physical I/O.
 
+Spar may offer automatic review only for a newly committed move or
+finish. Both a fast receipt lookup and a replay resolved inside the
+transaction return the original result without occupying review capacity.
+Explicit review start or retry by saved generation remains available after
+interruption. A fresh repertoire comparison rechecks disclosure in its
+optional publication transaction before saving. A saved comparison uses
+only its read snapshot. Neither can change a gameplay receipt.
+
 ## Bounded interactive reads
 
 Study counts, opening labels, opening playback settings, Games status and the
