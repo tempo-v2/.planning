@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `d4f7ff5c98bec2c9c896714e5d6d9114d2c29702` on schema 125 with Core 0.2.20. [Tempo #402](https://github.com/tempo-v2/tempo/pull/402) · [Managed selection](https://github.com/tempo-v2/.planning/pull/653)
+
+Blind practice misses go to Study. Successful practice leaves scheduling unchanged. Comparisons schedule only the pair. First pack attempts still teach. Guided play and analysis remain ungraded.
+
+## Previous release (f1b178fc)
+
 Tempo runs as `f1b178fc194dd04f8f09713e438061d90e323631` on schema 124 with Core 0.2.20. [Tempo #400](https://github.com/tempo-v2/tempo/pull/400) · [Managed selection](https://github.com/tempo-v2/.planning/pull/649)
 
 From your games supports motif drills. Correct solves leave Study unchanged. Misses use the game puzzle Again path.
