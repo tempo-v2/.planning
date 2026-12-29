@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `5f82084671c5c9401f8eafcee2913e393991ccbb` on schema 120 with Core 0.2.20. [Tempo #391](https://github.com/tempo-v2/tempo/pull/391) · [Managed selection](https://github.com/tempo-v2/.planning/pull/631)
+
+The visible analysis panel retries temporary Maia and Similar moves failures independently. The managed presentation upgrade retained the registered database and dataset.
+
+## Previous release (0ff4c0b1)
+
 Tempo runs as `0ff4c0b126a0ab818e5798aa57cdb2d81d268cdc` on schema 120 with Core 0.2.20. [Tempo #390](https://github.com/tempo-v2/tempo/pull/390) · [Core #23](https://github.com/tempo-v2/tempo-core-components/pull/23) · [Managed selection](https://github.com/tempo-v2/.planning/pull/629)
 
 Practice now pairs 12 boards, including wood grain and marble, with 10 piece sets. The managed presentation upgrade retained the registered database and dataset.
