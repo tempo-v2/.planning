@@ -902,7 +902,7 @@ are unavailable. Do not change a receipt, practice effect or Learning grade.
   item. Keep unaffected previews and pagination. Clear stale list and
   detail on hide or Study invalidation and recheck while visible.
 * Historical feedback uses one settled root. A demonstration uses one
-  selected version and at most 12 proof plies. Practice resume checks the
+  selected version and at most 12 proof plies. Practice resume and visible refresh check the
   emitted prefix or terminal solution, at most 1,024 plies. Keep the one
   reader per operation, two million steps, 2 MiB, 250 ms for feedback and
   demonstration and 750 ms for play reads. Temporarily refuse overlapping
@@ -913,6 +913,24 @@ are unavailable. Do not change a receipt, practice effect or Learning grade.
   and reason. Recover the view separately without issuing another grade.
   Reauthorize visible results and proofs after invalidation or return.
   Do not treat a temporary detail refusal as a rejected durable effect.
+
+* Reauthorize opening receipts, including archived replies, on a separate
+  250 ms reader after releasing the writer. Check the retained guide,
+  feedback, learner move and opponent playback using issued facts only.
+  Bound feedback to two moves and resolve at most one preceding issued
+  step for the arrow. If blocked or unavailable, return only acceptance,
+  dataset, run, revision and reason. Do not replay the effects.
+* Capture GET and both submission paths retain the request and puzzle ID
+  even when the route is withheld. Recheck the dataset and the immutable
+  puzzle route on a separate personal puzzle reader within the original
+  deadline. Keep stored replies intact. Historical tactic delivery and
+  Practice command projections use a separate 250 ms reader after writer
+  release. Each lane admits one physical read at a time, with two million
+  SQLite steps and a 2 MiB response cap. Check cancellation per disclosed
+  ply. No historical report authorization runs on the writer.
+* Keep pasted review replay, position checks and JSON encoding in the
+  admitted physical projection. If that projection cannot finish, return
+  the bounded accepted identity independently of the optional report.
 
 ### Authorize tactical report details during Study
 
@@ -1490,7 +1508,7 @@ sets the visual direction. Keep the existing accepted operations and receipts.
 | Study availability, Study shell and Queue order | Use the explicit Next outcome. The summary response carries a separate nullable `order_has_work` fact from published order metadata. True indicates a remaining published offer, including a Game-only offer. False indicates a complete exhausted order. Null indicates unconfirmed availability. A fresh true for the same dataset and day or a newer Study day retires the empty message and keeps Check again available. | The shell uses the existing coalesced Next. Temporarily unavailable Next (preparation, writer or delivery failure) retries the same identity while dataset and Focus are current and Study is visible and uncovered, one delivery at a time, with 100/250/750/1500/3000/5000 ms capped backoff and a three-second deadline per delivery. Preserve the accepted result during continuation. A Next response confirming exhaustion produces an empty session. Nontransient failures or scope changes can require explicit recovery. Never replay an accepted Answer or Leave to recover Next. |
 | Browser Study recovery, Study client and its journals | Use the active dataset, each immutable saved command identity and the exact IndexedDB presence of commands with a failed delivery. Park a failed command or local handoff acknowledgement until explicit retry. A peer acknowledgement clears the corresponding local pending notice. | Each visible pass examines at most eight entries per command family across scanning, explicit retry and addressed reconciliation. Continue capped scans or reconciliation in later bounded passes while the same dataset is visible and foreground input is free. A deliberate retry retains parked entries beyond its budget for another explicit retry. Revalidate scope and visibility before delivering. Foreground practice and unrelated receipts continue. No server policy or Learning effects change. |
 | Authored puzzle start preview, Tactics and Chess | An optional request flag extends the existing import-options reply with one or two mechanical start candidates for the submitted PGN. The candidates supply solver side, initial FEN and the setup SAN where applicable. Format and setup selection do not imply verified evidence. | Retain the 1 MiB input limit, one independent preview slot, zero wait and a ten-second receive-to-reply deadline. Admit before reading the request and retain the permit until physical parsing finishes. Bound parsing to the existing authored-puzzle ply and variation work limits. Zero engine calls, catalog reads or publication writes. Stale drafts discard their preview. |
-| Confirm a captured puzzle, Capture and app navigation | An exact accepted receipt supplies the saved puzzle and destination. The UI may open that puzzle in Puzzle library. An inconclusive rejection keeps an editable draft. An unresolved delivery keeps the original immutable command. | No additional write or broad search from the success link. The receipt address and dataset keep their original meaning. Verification limits and the exact replay behavior above still apply. |
+| Confirm a captured puzzle, Capture and app navigation | An exact accepted receipt supplies the saved identity and destination. Return the puzzle detail only when authorized. Puzzle library rechecks the selected preview by ID. An inconclusive rejection keeps an editable draft. An unresolved delivery keeps the original immutable command. | No additional write or broad search from the success link. The receipt address and dataset keep their original meaning. Verification limits and the exact replay behavior above still apply. |
 | Add a line and explain a conflict, Openings and Chess | Use exact selected repertoire and practice color, and the saved and proposed replies at the refused position. A conflicting reply stays a rejection and may include the two moves in legal SAN. An earlier conflicting reply within the submitted line is identified as such. Ambiguous or unavailable moves are omitted. | Reuse the addressed save query and existing online write bound. No Study or Learning reads, extra write, replacement or engine call on rejection. Supported replacements keep their existing preview and confirmation path. |
 | Board mount and keyboard selection, Core | Render the supplied position on its first frame. Opted-in callers use orientation-aware arrows and existing square selection to move. The caller still supplies legal destinations and decides promotion. Choosing the resulting piece requires a new selection after the chooser opens. | Local presentation only. Retain the renderer's identity and revision fence, lock and readonly checks, and pending-input cancellation. No initial glide, command or cue. Accepted local moves still use the existing callbacks. |
 
