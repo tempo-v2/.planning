@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `e0e1bfbd9cefe2ccdadf804ae5899674f82a796f` on schema 122 with Core 0.2.20. [Tempo #393](https://github.com/tempo-v2/tempo/pull/393) · [Managed selection](https://github.com/tempo-v2/.planning/pull/638)
+
+Tactics opens on rolling 7-day and 30-day accuracy. Impact compares missed chances with game results. Focused sets use existing game puzzles and retain ordinary grades and Daily Study review. The managed upgrade preserved the dataset and retained activity.
+
+## Previous release (d36196b2)
+
 Tempo runs as `d36196b26e5fdb335881a1708d321f55cfde4869` on schema 121 with Core 0.2.20. [Tempo #394](https://github.com/tempo-v2/tempo/pull/394) · [Managed selection](https://github.com/tempo-v2/.planning/pull/636)
 
 Study counts, response handling and pasted-game recovery now live in smaller modules. The managed presentation upgrade retained the registered database and dataset.
