@@ -3,14 +3,14 @@
   "repository": "tempo-v2/tempo",
   "core_version": "0.2.20",
   "installed": {
-    "commit": "5f1d4ff6bdd28094110547bfea9249dc6cc32cca",
-    "binary_sha256": "804ae5ac6d54476604bdb8e47781162be24010c4f7f94383f62f1d3042bbb585",
+    "commit": "1ff11cad126e6ccdf91ba04b234bbf8f935c4926",
+    "binary_sha256": "5674e9c90eba4cde63e57d6c321317ffe22b75866d78ebc85f1a99d32c0634b2",
     "ui_sha256": "a1db4fda8abe29660f3b1632f65134d8c440ed60cbcddae793aaf4e713b1425f",
     "service": "com.tempo-v2.lean",
     "database": "/Users/andy/Library/Application Support/Tempo Lean/tempo.sqlite3",
-    "verified_pid": 59591,
-    "previous_commit": "e0e1bfbd9cefe2ccdadf804ae5899674f82a796f",
-    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261229T160936.534915Z-before-managed-cutover/tempo.sqlite3",
+    "verified_pid": 18506,
+    "previous_commit": "5f1d4ff6bdd28094110547bfea9249dc6cc32cca",
+    "previous_database_backup": "/Users/andy/Library/Application Support/Tempo Lean/backups/20261229T174635.438116Z-before-managed-cutover/tempo.sqlite3",
     "opening_order": {
       "count": 7082,
       "source_model": "Maia-2 Rapid",
@@ -43,8 +43,8 @@
       "label": "com.tempo-v2.lean.tactics",
       "binary_sha256": "01bdd79ef5b5d5a892368c54b7f4516ebc814f70b31cc64040d9fd55ddd0fe07",
       "engine": "Stockfish 19 by the Stockfish developers (see AUTHORS file)",
-      "verified_pid": 59593,
-      "release": "5f1d4ff6bdd28094110547bfea9249dc6cc32cca"
+      "verified_pid": 18508,
+      "release": "1ff11cad126e6ccdf91ba04b234bbf8f935c4926"
     },
     "assets": {
       "index.html": "7de65ad9bdbed8c7739b97297034831337a66df4735aeffdd3892dc850630242",
@@ -58,9 +58,9 @@
     },
     "daily_queue_worker": {
       "label": "com.tempo-v2.lean.daily-queue",
-      "release": "5f1d4ff6bdd28094110547bfea9249dc6cc32cca",
-      "verified_pid": 59595,
-      "binary_sha256": "804ae5ac6d54476604bdb8e47781162be24010c4f7f94383f62f1d3042bbb585"
+      "release": "1ff11cad126e6ccdf91ba04b234bbf8f935c4926",
+      "verified_pid": 18511,
+      "binary_sha256": "5674e9c90eba4cde63e57d6c321317ffe22b75866d78ebc85f1a99d32c0634b2"
     },
     "board_audio_assets": {
       "move-self.mp3": "3a2eb75af1334c06dafd735c23388a560285e0df9436a44d27adc95a010a8547",
@@ -77,7 +77,7 @@
       "html_sha256": "3b9f5912d6df449d94f324f6e8e0e6564ebcec445eb7febb4e3265808576e44e"
     },
     "artifact_hashes": {
-      "bin/tempo": "804ae5ac6d54476604bdb8e47781162be24010c4f7f94383f62f1d3042bbb585",
+      "bin/tempo": "5674e9c90eba4cde63e57d6c321317ffe22b75866d78ebc85f1a99d32c0634b2",
       "bin/tempo-tactic-worker": "01bdd79ef5b5d5a892368c54b7f4516ebc814f70b31cc64040d9fd55ddd0fe07",
       "ui/dist/assets/app.css": "7375324928b6973d38e855937a902e1af08323e563c9a2de8e1f36ed840c5d68",
       "ui/dist/assets/app.js": "a1db4fda8abe29660f3b1632f65134d8c440ed60cbcddae793aaf4e713b1425f",
@@ -219,12 +219,12 @@
     },
     "preservation": {
       "predecessor_tables": 251,
-      "predecessor_rows": 3077356,
+      "predecessor_rows": 3078623,
       "retained_study_attempt": 9889
     },
-    "reviewed_head": "3d37bdc3734ac957eec91c48c3bd6263b880335a",
-    "pull_request": 396,
-    "reviewed_tree": "5a8b7ad7c1597da90ac75b86a2c9556d78073429",
+    "reviewed_head": "617e88ffcb27ea87d8963c3ad06aa35fb439fe48",
+    "pull_request": 399,
+    "reviewed_tree": "790811fa5b5ecb866d5185f536f8052bea910e80",
     "inputs": {
       "Cargo.lock": "2082eb298c83a3f2f66d9594a3025e4f5949f9c2732df9bfc74056dc609d9e65",
       "ui/package-lock.json": "040a06e67cfe484e963063b5e2caf3d876e3c1672820ac1026a9b0129ae0031d",
