@@ -1356,6 +1356,12 @@ still apply. Comparison practice uses the pair's normal spacing and pace.
 The comparison Queue discards any stale offer for that pair when refreshing
 the affected slot. All recovery remains scoped to the original dataset.
 
+Comparison issuance stores purpose independently of delivery identity.
+Only migration of predecessor attempts infers practice from the old request
+field. When protected positions prevent redisplay, exact replay confirms an
+accepted Drill or pair miss without disclosing answers. Position Review keeps
+the session until any outstanding submission settles.
+
 ### Introduced repertoire Drill
 
 Both desktop and private mobile Drill start by learner color. In a running
