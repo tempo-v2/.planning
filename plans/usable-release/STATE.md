@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `5f1d4ff6bdd28094110547bfea9249dc6cc32cca` on schema 122 with Core 0.2.20. [Tempo #396](https://github.com/tempo-v2/tempo/pull/396) · [Managed selection](https://github.com/tempo-v2/.planning/pull/640)
+
+Six Rust test modules now live beside their implementations. The pipeline and material intake checks cover their entire source files. The managed cutover preserved the dataset and retained activity.
+
+## Previous release (e0e1bfbd)
+
 Tempo runs as `e0e1bfbd9cefe2ccdadf804ae5899674f82a796f` on schema 122 with Core 0.2.20. [Tempo #393](https://github.com/tempo-v2/tempo/pull/393) · [Managed selection](https://github.com/tempo-v2/.planning/pull/638)
 
 Tactics opens on rolling 7-day and 30-day accuracy. Impact compares missed chances with game results. Focused sets use existing game puzzles and retain ordinary grades and Daily Study review. The managed upgrade preserved the dataset and retained activity.
