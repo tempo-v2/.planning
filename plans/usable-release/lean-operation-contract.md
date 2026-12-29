@@ -755,7 +755,7 @@ explicit recovery.
 | Score one root, Stockfish companion and Tactics | Offer the exact dataset, game, ply, detector revision, legal root, score cursor and engine generation. Accept only a complete exact depth-14 restricted-root result. Each root starts with fresh search state and the same engine configuration. Use every legal root and compare from the learner's perspective. | One physical engine slot, up to five seconds per root, 64 KiB per private frame and two seconds per server delivery. The shared lane examines at most six indexed ready heads. One accepted root advances one durable cursor. Engine changes fence a new generation. Replay has no new effects and incomplete evidence cannot publish. Unfinished Games review and subsequent Study work alternate preference after an addressed state change or a retry that postpones ready work. Within each phase, after eight accepted fresh turns, ready archive work gets preference until an accepted archive turn resets that phase's counter. A retry that postpones ready work gives the opposite origin the next preference within that phase when eligible. An exact accepted Submit replay spends no turn. A repeated Retry within the postponed interval leaves preference unchanged. Started Games qualification keeps priority over untouched positions within the same origin. |
 | Select the miss, Chess and Tactics | Preserve proved shortest-mate precedence. A winning Stockfish mate score also suppresses material qualification. If the played move is within 30 CP of best, no material miss qualifies. Of proved tactics within 30 CP inclusive of best, prefer a safe immediate capture, then fewest plies needed against any legal defense, then score and canonical move order. A causal pin or discovery can explain the safety of a root capture. | One addressed legal position and complete aggregate frame. No provider, archive traversal, Queue, Study or Learning read. Save at most one missed-tactic projection per game and ply. Retain existing fork and better-capture review facts through the same addressed result. |
 | Publish eligible Study content, Tactics and Catalog | Use the accepted root evidence and the existing unique-answer and decisive same-piece capture rules. Prove any required fork continuation separately. Preserve issued versions, accepted grades, holds and receipts. | Accepted review and follow-up scores commit independently of Queue pacing. Study publication or retirement uses the existing writer and 128-row limit. Late predecessor verdicts settle their own receipts without changing a newer owned result. Queue applies its [game puzzle date policy](lean-daily-queue.md#game-puzzle-played-date-window). |
-| Browse missed tactics, Games | Read dataset, saved game headers and confirmed missed-tactic display facts. Selecting a row opens the exact game before the missed move and replays the saved continuation. | One physical optional reader and 25 rows per page, with the existing 250 ms, two-million-step and 2 MiB budgets. The visible page refreshes every five seconds and cancels obsolete requests. Browse performs zero writes and reads no score work, Queue, Study or Learning state. |
+| Browse missed tactics, Games | Read dataset, saved game headers and confirmed missed-tactic display facts. Selecting a row opens the exact game before the missed move and replays the saved continuation. | One physical optional reader and 25 rows per page, with the existing 250 ms, two-million-step and 2 MiB budgets. The visible page refreshes every five seconds and cancels obsolete requests. Games browse performs zero writes and reads no score work, Queue, Study or Learning state. Application delivery follows tactical report authorization. |
 | Recover retained missed mates, Games Runner and Chess | Schema 94 freezes the greatest saved published or duplicate occurrence in a dedicated admission record. After startup the Runner atomically converts that record into one resumable repair when the optional writer is available. The Runner reads up to four indexed occurrences through the frozen key, addresses each learner move, and asks Chess to verify legality, the saved position and shortest mate. | The stopped migration preserves every existing job and its ready order. Admission waits independently of readiness, remains pending on an unavailable writer and can replay without duplicating work. Each subsequent turn uses the existing 60-second deadline and at most four 1,024-ply mainlines. The optional writer commits the Games review projection and exact checkpoint together. A replay adds zero projections. A failed proof leaves the last accepted checkpoint and surfaces as failed. No engine, Catalog, Queue, Study or Learning access. New mate acceptance publishes its own projection, including occurrences behind the cursor. |
 | Read tactic scan status, Games Runner and qualification owner | `GET /api/games/tactic-scan-status` takes dataset. One snapshot reads a repair receipt or pending admission, the mate and material lane status and admitted revisions for the latest explicit scan, and two indexed existence probes for unfinished Games verdicts. The latter cover the current dataset. | Separate one-slot optional reader with the existing 250 ms, two-million-step and 2 MiB limits. Zero writes. Poll on the visible Missed tactics view every five seconds and cancel obsolete delivery. An unavailable status leaves the results list independent. An older revision cannot report a current completed candidate scan. |
 
@@ -879,6 +879,30 @@ Live qualification work discovery uses the finding and dataset identity.
 Only capture-owned cards can be retired or narrowed by capture qualification.
 The migration preserves retained verdicts, issued answers, and receipts.
 
+### Authorize tactical report details during Study
+
+Application composition owns delivery of Better Captures, Forks, Missed
+Tactics and Tactical Opportunities. Use one read snapshot for the addressed
+Games report and, for nonempty recommendations, Study's issued blind
+positions. With protected positions present, Games supplies the legal board
+context from each distinct addressed canonical mainline once (at most 25
+games per page or one game for up to 512 better captures). Use at most 1,024
+plies per game and check before each recommended move, including all moves
+in a missed-tactic continuation of at most 12 plies. Check cancellation per
+game, row and ply within the existing reader, SQL, reply and time budgets.
+No PGN, engine, provider, writes or grading. If any emitted recommendation
+overlaps, return HTTP 409 opening_answer_withheld for that report page.
+Unusable required context makes only the optional detail unavailable.
+Earlier played moves, unrelated results, aggregate charts and plain replay
+remain independent. Empty pages need no Study facts and without protected
+positions no archive decoding is needed.
+
+Bind visible lists, selected examples and hypothetical variations to the
+dataset and exact report query. Clear stale display on Study invalidation,
+hide or refusal, cancel obsolete reads, and revalidate visible reports on
+return and during polling. Reacquire permission after settlement. Retain
+the recorded game and its independent replay controls.
+
 ### Qualified fork review and better captures
 
 Games Forks lists and counts only detector roots with the qualification
@@ -902,8 +926,9 @@ pending work. No additional engine search is required for the migration.
 
 Games reads the explicit facts for one dataset and one archived game, in ply
 order, up to 512 learner turns under an independent single-reader lane and the
-same deadline, SQL and reply limits. The read has no writes, analysis calls,
-mainline decoding or Study reads. The Better captures section reads only while
+same deadline, SQL and reply limits. The Games fact lookup has no writes, analysis calls,
+mainline decoding or Study reads. Application delivery follows the tactical
+report authorization above. The Better captures section reads only while
 open and visible and refreshes every five seconds. The client matches the
 application context, replay snapshot and result dataset, discarding obsolete
 deliveries. A hypothetical branch suppresses archived-position feedback and
