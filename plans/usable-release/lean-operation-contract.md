@@ -1344,7 +1344,7 @@ moves. Analyze uses the displayed board and free analysis sources only.
 It requests no saved replies and needs no repertoire response or revision.
 Saving a card or adding a line remains an explicit separate action.
 
-Opening Drill binds the decision to session, incarnation, revision and
+Opening Drill binds the decision to the issuing dataset, session, incarnation, revision and
 action. The read worker may prepare a miss but only the foreground writer
 can commit it. Recheck disclosure, introduction, route and reply lifetimes.
 Record one external assessment, Learning transition, normal route retry,
@@ -1354,6 +1354,9 @@ the new target gets a spaced card repeat and next-day review. A failed
 transaction cannot advance the cursor. Retry the tab's exact pending move
 or reveal. After session expiry the same accepted command returns
 drill_miss_accepted without disclosing an answer or grading again.
+Both color and selected Drill pin the current dataset at issuance.
+Reidentification invalidates pending commands and prevents acknowledging
+the former dataset’s receipts, including on a copied store.
 
 Game puzzles, dashboard sets and pack repeats use the same rule for all
 new verdicts, including unanswered retained practices. Prior accepted
