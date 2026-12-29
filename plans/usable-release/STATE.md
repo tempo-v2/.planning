@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `d36196b26e5fdb335881a1708d321f55cfde4869` on schema 121 with Core 0.2.20. [Tempo #394](https://github.com/tempo-v2/tempo/pull/394) · [Managed selection](https://github.com/tempo-v2/.planning/pull/636)
+
+Study counts, response handling and pasted-game recovery now live in smaller modules. The managed presentation upgrade retained the registered database and dataset.
+
+## Previous release (abc371d4)
+
 Tempo runs as `abc371d406922fe3c470433d299699a08f952fe4` on schema 121 with Core 0.2.20. [Tempo #392](https://github.com/tempo-v2/tempo/pull/392) · [Managed selection](https://github.com/tempo-v2/.planning/pull/633)
 
 Priority gaps can suggest the destination from saved opening moves when there is no unique existing recommendation. The managed upgrade retained the registered dataset.
