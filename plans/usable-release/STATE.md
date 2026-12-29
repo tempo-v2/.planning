@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `27d131afabdc2fcd49b28a3e7f46fb58ffb911ff` on schema 122 with Core 0.2.20. [Tempo #398](https://github.com/tempo-v2/tempo/pull/398) · [Managed selection](https://github.com/tempo-v2/.planning/pull/645)
+
+Missed tactics now show verified position clues, explanations and move comparisons alongside correction. The managed cutover preserved the dataset and retained activity.
+
+## Previous release (1ff11cad)
+
 Tempo runs as `1ff11cad126e6ccdf91ba04b234bbf8f935c4926` on schema 122 with Core 0.2.20. [Tempo #399](https://github.com/tempo-v2/tempo/pull/399) · [Managed selection](https://github.com/tempo-v2/.planning/pull/643)
 
 Seventeen Rust test modules now live beside their implementations. The Daily guard checks production code after external test declarations. The managed cutover preserved the dataset and retained activity.
