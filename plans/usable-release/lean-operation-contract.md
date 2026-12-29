@@ -1336,6 +1336,11 @@ one joint decision and affects only its pair. Learning includes scheduled
 Study and first pack attempts. Guided walkthroughs, correction moves,
 free analysis and demonstrations have no grade.
 
+Pasted-game review is free analysis. It offers no blind test or guess
+submission. A request for repertoire responses supplies the game, revision
+and ply to the read-only preview. A stale or protected response yields no
+moves. Saving a card or adding a line remains an explicit separate action.
+
 Opening Drill binds the decision to session, incarnation, revision and
 action. The read worker may prepare a miss but only the foreground writer
 can commit it. Recheck disclosure, introduction, route and reply lifetimes.
