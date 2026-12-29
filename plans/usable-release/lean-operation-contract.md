@@ -1334,7 +1334,8 @@ allowance, move a review or discharge pending work. A first wrong answer or
 reveal records Again and routes the issued target to Study. A comparison is
 one joint decision and affects only its pair. Learning includes scheduled
 Study and first pack attempts. Guided walkthroughs, correction moves,
-free analysis and demonstrations have no grade.
+free analysis and demonstrations have no grade. In the chosen-move
+walkthrough the board shows each prescribed move before accepting input.
 
 Pasted-game review is free analysis. It offers no blind test or guess
 submission. A request for repertoire responses supplies the game, revision
@@ -1365,7 +1366,9 @@ Comparison issuance stores purpose independently of delivery identity.
 Only migration of predecessor attempts infers practice from the old request
 field. When protected positions prevent redisplay, exact replay confirms an
 accepted Drill or pair miss without disclosing answers. Position Review keeps
-the session until any outstanding submission settles.
+the session until any outstanding submission settles. Stop retries an
+uncertain submission before disposing of its session. Even after disposal,
+a queued duplicate resolves its exact committed receipt first.
 
 ### Introduced repertoire Drill
 
