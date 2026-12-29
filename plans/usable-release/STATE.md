@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `61a95e5cd1a53d7dae4ade614db2d5c733c7356c` on schema 123 with Core 0.2.20. [Tempo #397](https://github.com/tempo-v2/tempo/pull/397) · [Managed selection](https://github.com/tempo-v2/.planning/pull/647)
+
+Background verification prioritizes upcoming winning exchanges. Daily Study and new game practice pause disputed and inconclusive puzzles. The managed cutover preserved the dataset and retained activity.
+
+## Previous release (27d131af)
+
 Tempo runs as `27d131afabdc2fcd49b28a3e7f46fb58ffb911ff` on schema 122 with Core 0.2.20. [Tempo #398](https://github.com/tempo-v2/tempo/pull/398) · [Managed selection](https://github.com/tempo-v2/.planning/pull/645)
 
 Missed tactics now show verified position clues, explanations and move comparisons alongside correction. The managed cutover preserved the dataset and retained activity.
