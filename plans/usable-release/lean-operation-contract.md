@@ -277,7 +277,7 @@ Published edits remain published. The migration reports the number of
 unpublished commands it closes. Preserving this evidence does not authorize
 resuming the old editing worker or its oversized-publication exception.
 
-## Study and pack continuation after a correct result
+## Exercise continuation after a correct result
 
 Study presentation advances a server-confirmed correct completion using its
 dataset and attempt address. Opening lines use their existing run revision
@@ -287,9 +287,31 @@ play before starting a new one. A completed pack returns to its own progress
 view. Practice returns to browsing. Titles, game context and optional
 analysis do not participate.
 
-Each visible exercise has at most one 800 ms completion timer and one
-continuation in flight. Capture and hidden tabs suspend
-timers. Navigation cancels them. While Next is temporarily unavailable (preparation, writer or delivery failure),
+Every desktop and phone exercise with a successor uses one shared 1,500 ms
+visible pause for a confirmed correct completion. Start after the final
+staged move settles and include the check mark and fade within the interval.
+Intermediate playback keeps its own pace. Keep at most one timer and one
+continuation in flight for the issued result. Cancel on navigation, scope or
+identity change. Restart the full pause after hiding, Capture, an open action
+menu, a note editor, analysis or solution review. A pending or failed command
+retains its own recovery. A miss or Reveal waits for explicit continuation
+after the required correction. Preserve the first assessment.
+
+A passed comparison shows both verdicts then submits Finish for the same
+dataset, mode, pair and revision. Daily continues to Next. Practice returns
+to the comparison. Game puzzles and motif drills use the verified current
+collection, row revision and cursor for the next Start. Focused sets consume
+one result per practice request and finish at the summary. Never infer a
+successor for a stale list, a standalone exercise or a user choice.
+
+Drill supplies `had_miss_or_reveal` from the addressed disposable session.
+Set it for any miss or Reveal on the current line and preserve it through
+correction, replay and resume. Reset on a new line. Only explicit false
+on a complete line in a sequence permits automatic Restart at the current
+session, incarnation and revision. A standalone line keeps Practice again.
+No new persistent data or background reads are required for this fact.
+
+While Next is temporarily unavailable (preparation, writer or delivery failure),
 Study retries the same addressed Next at 100, 250, 750, 1500, 3000 and then 5000 ms
 between attempts. Each delivery has its own three-second deadline. It keeps at
 most one Next in flight, pauses while hidden, covered or an action menu is open,
@@ -353,8 +375,9 @@ receipt confirms the displayed move or delivery state changes. One pending
 timer or frame belongs to the current playback. Hiding the page or opening
 Capture holds playback. Leaving the activity cancels its timer, and a
 superseded view has no effect. Study owns its sound cues, continuation
-commands, grades and receipts. Once the final glide settles, Study sends
-Leave and follows its receipt to Next without a presentation delay. Hidden
+commands, grades and receipts. After the final glide, a correct completion uses the shared visible pause.
+A corrected miss waits for Next card. Both send Leave and follow its receipt
+to Next. Hidden
 or covered Study and an open Study actions menu hold automatic continuation.
 
 Desktop and private Settings also own a piece glide duration per browser
