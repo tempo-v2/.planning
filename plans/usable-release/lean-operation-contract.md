@@ -642,7 +642,8 @@ qualification contract in the next section.
 | Admit and scan, Games Runner and Chess | New archive acceptance and a new explicit archive scan schedule capture, fork, mate, skewer, pin and discovery through one registry. Chess receives legal learner decisions for one addressed canonical mainline. Its output supplies versioned observation values. | The current descriptor selects the revision on acceptance. An explicit scan saves up to 16 detector and revision pairs, then installs those lanes under its first frozen cutoff. Apply and Retry use the saved revision, occurrence, seal and byte offset. The legacy v1 mate seal carries v1 capture evidence. Schema 90 adds job roles and storage and pins unexpanded accepted scans to their predecessor lane set. It creates no archive backfill. |
 | Finish or retry one scan, Games Runner and Store | Apply a bounded batch and update the exact checkpoint in the same transaction. Release the producer after the addressed game and physical reclamation, then rotate the job through admission. A failed unsealed turn relinquishes its capacity after reclaim. A complete failed seal parks at its original address. | One active detector produces up to 32 MiB in a 60-second turn over at most 1,024 plies. Apply up to 40 material or four mate observations within 128 affected rows including triggers. Park at most one 32 MiB seal per family and six seals in total. Each parked seal affects admission for its own family. Retry consumes that exact seal, and physical reclaim releases its charge. |
 | Qualify and publish a new material motif, Chess and Tactics | A pin, skewer, discovered attack or discovered check needs a legal connected payoff against every defense within the bounded material proof. A later motif conversion must itself pay for the material lost after the root. A root capture that exploits a pin or revealed check must improve the guaranteed gain by denying the claimed recapture. Use the existing complete root frame and closer-capture comparison. | An already-played move, ambiguity or failed payoff retains the finding. Incomplete evidence retries. Proven misses share one card per game and ply. Short mates, hanging pieces and forks keep precedence over the new motifs. Resolve competing new motifs by shortest proved route, UCI order and the preference for identical routes of skewer, pin, discovered check, then discovered attack. |
-| Issue and disclose, Study and Catalog | Study uses the existing game-tactic backlog and issued exercise version. The comparison reader supplies saved positions, scores and explicit proof arrow origins after a settled miss. | Revisions preserve issued versions, grades and receipts. The [Queue game puzzle date policy](lean-daily-queue.md#game-puzzle-played-date-window) governs future eligibility. Detector, engine and feedback availability have no influence on Study acceptance or selection. |
+| Issue and disclose, Study and Catalog | Study uses the existing game-tactic backlog and issued exercise version. After a settled result the optional game comparison reader supplies saved moves, scores and related glyphs for the issued root. Archived target and arrow fields have no authority over comparison publication, rebinding or delivery. Keep the existing archive intact. | Revisions preserve issued versions, grades and receipts. The [Queue game puzzle date policy](lean-daily-queue.md#game-puzzle-played-date-window) governs future eligibility. Detector, engine and feedback availability have no influence on Study acceptance or selection. |
+| Explain a disclosed tactical miss, Study and Tactics presentation | A visible correction after an accepted miss or Reveal can request a lesson for an issued single answer or full line, including games, packs and captures. The optional reader validates the dataset, surface, activity and missed ply, then obtains the accepted decision and its immutable correction from the owning stores. Chess verifies the missed position, issued branch suffix and optional trial. Presentation draws clues beside the green correction and explains the move, contrasting a trial only with verified evidence. | One read snapshot, at most six addressed selects and no writes. Release it before proof. One admitted delivery per reader, no queue, 250 ms total, at most 50,000 proof visits, 12 demonstrated plies and 16 KiB of output. Bind every frame to the displayed position and ply. Blind, unsupported, stale and failed reads supply no lesson. Neither explanation nor game comparison can gate grading, correction, replay, continuation or recovery. |
 
 Archive and saved comparison computation share a 100 ms cooldown between
 eligible turns. Other Games jobs can claim during the cooldown. Archive
@@ -1701,9 +1702,10 @@ frame and at most two payoff frames within 30 seconds, using the existing
 one-slot Stockfish admission, five-second engine deadline and 64 KiB
 worker frame limit. Authority stays with tactic publication. Study, Games
 acceptance, and Queue continue through their existing interfaces while
-analysis is absent or waiting. Publication commits the versioned exercise,
-immutable root scores and verified fork targets with the verdict within
-the existing 128-row write budget.
+analysis is absent or waiting. Qualification verifies the fork targets.
+Publication commits the verdict, versioned exercise and immutable root
+scores within the existing 128-row write budget. Publishing or rebinding a
+comparison leaves the legacy target array empty and preserves prior rows.
 
 Schema 68 holds currently active, published game-derived forks from future
 issuance and requeues them through the existing addressed fork recheck.
@@ -1736,10 +1738,11 @@ facts or a missing comparison return empty. A blind attempt, partial
 solution, or pending command supplies no disclosure.
 
 The comparison read returns saved scores and their display glyphs, with
-game and attempted moves distinguished by exact root and UCI. Existing
-root-miss target arrows require the learner's accepted root miss and a
-matching displayed answer. Requests key on dataset and accepted attempt
-identity, use one optional reader with the 250 ms and 2 million SQLite-step
+game and attempted moves distinguished by exact root and UCI. It neither
+reads nor reconstructs archived annotations. The independent lesson supplies
+board clues only for the accepted miss and matching correction or review
+frame. Score requests key on dataset and accepted attempt identity,
+use one optional reader with the 250 ms and 2 million SQLite-step
 limits, and discard obsolete responses. Neither glyphs nor comparisons
 change the accepted outcome or hold continuation. Their reads do not
 consult Games jobs, the engine, Queue or Learning.
