@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `33816081c904ce7bc72c4d87c97f18354f95a995` on schema 126 with Core 0.2.20. [Tempo #407](https://github.com/tempo-v2/tempo/pull/407) · [Managed selection](https://github.com/tempo-v2/.planning/pull/661)
+
+Mate clues show blue coverage arrows from the guarding pieces. Presentation activation preserved the registered dataset and schema.
+
+## Previous release (aa457904)
+
 Tempo runs as `aa45790452b3625ad5f27511daa50af590663feb` on schema 126 with Core 0.2.20. [Tempo #406](https://github.com/tempo-v2/tempo/pull/406) · [Managed selection](https://github.com/tempo-v2/.planning/pull/659)
 
 Random game practice weights motifs by the last 30 days of misses and draws from eligible puzzles across game history. It continues after a solve or completed correction. The managed upgrade preserved the dataset.
