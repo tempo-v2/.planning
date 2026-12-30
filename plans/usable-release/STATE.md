@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `aa45790452b3625ad5f27511daa50af590663feb` on schema 126 with Core 0.2.20. [Tempo #406](https://github.com/tempo-v2/tempo/pull/406) · [Managed selection](https://github.com/tempo-v2/.planning/pull/659)
+
+Random game practice weights motifs by the last 30 days of misses and draws from eligible puzzles across game history. It continues after a solve or completed correction. The managed upgrade preserved the dataset.
+
+## Previous release (46aa628b)
+
 Tempo runs as `46aa628bbe68a655be54b374c1c14d4c04338523` on schema 125 with Core 0.2.20. [Tempo #401](https://github.com/tempo-v2/tempo/pull/401) · [Managed selection](https://github.com/tempo-v2/.planning/pull/656)
 
 A correct result stays visible for 1.5 seconds before the next exercise, including two-board comparisons. After a miss or reveal, the learner plays the correction and chooses when to continue. The managed cutover preserved the dataset. The running services and served UI match the verified release.
