@@ -2,6 +2,12 @@
 
 ## Current recorded installation
 
+Tempo runs as `42164bd6c4169f7bde0d5370bd49a8b46ce57a90` on schema 126 with Core 0.2.20. [Tempo #408](https://github.com/tempo-v2/tempo/pull/408) · [Managed selection](https://github.com/tempo-v2/.planning/pull/663)
+
+Blue arrows preview tactical attacks during correction. Checking moves show legal defenses and verified follow-ups. Managed activation preserved the dataset.
+
+## Previous release (33816081)
+
 Tempo runs as `33816081c904ce7bc72c4d87c97f18354f95a995` on schema 126 with Core 0.2.20. [Tempo #407](https://github.com/tempo-v2/tempo/pull/407) · [Managed selection](https://github.com/tempo-v2/.planning/pull/661)
 
 Mate clues show blue coverage arrows from the guarding pieces. Presentation activation preserved the registered dataset and schema.
