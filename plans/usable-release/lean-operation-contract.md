@@ -376,6 +376,24 @@ on a complete line in a sequence permits automatic Restart at the current
 session, incarnation and revision. A standalone line keeps Practice again.
 No new persistent data or background reads are required for this fact.
 
+Browser delivery limits include unresolved fetches and decoders, even when the
+client deadline, an abort or a remount ends a visible request. Current, required
+Context, counts, opening corrections, Games job status and the automatic Next
+and Add more commands each have one independent physical slot per page.
+Admission waiting counts against the read timeout. A cancelled waiter leaves
+without sending. A superseded result cannot update the current scope. A held
+scan may not block navigation, a separate disclosure check, or use of an
+already loaded gap. A stale scan must settle before another scan can send.
+Background recovery of saved Answer, puzzle and opening commands uses one
+shared slot separate from foreground play. A busy recovery slot keeps the
+original envelopes available for explicit retry. Never enqueue an automatic
+command for later dispatch after its scope or visibility could have changed.
+For Add more, preserve dataset, day, request, kind and quantity through a
+five-second submission deadline. Once acknowledged, read the addressed
+receipt with a one-second deadline. A missing receipt retries the original
+command. Retry transient failures only while visible and mounted at 300, 750,
+1,500, 3,000 and then 5,000 ms. Reconfirm the original profile on mismatch.
+
 While Next is temporarily unavailable (preparation, writer or delivery failure),
 Study retries the same addressed Next at 100, 250, 750, 1500, 3000 and then 5000 ms
 between attempts. Each delivery has its own three-second deadline. It keeps at
@@ -1016,7 +1034,10 @@ are unavailable. Do not change a receipt, practice effect or Learning grade.
   even when the route is withheld. Confirm Capture against command and
   card ID, checking the submitted fingerprint on redelivery. Confirm Start
   against the original request, puzzle, practice intent, revision and play,
-  including game Drill intent. Authenticate Move and Correction by their
+  including game Drill intent. A pre-13 Start with an unknown revision cannot
+  authenticate a modern command. Return submission conflict, keep the saved
+  play independently resumable and never substitute a current pack revision.
+  Authenticate Move and Correction by their
   exact surface, activity, step and submitted action. Verify Answer against
   its saved submission and accepted result. Refuse a mismatch. Read archived
   move details, boards, corrections and retained replies only on the
