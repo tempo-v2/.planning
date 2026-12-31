@@ -2,9 +2,11 @@
 
 ## Current recorded installation
 
-Tempo runs as `42164bd6c4169f7bde0d5370bd49a8b46ce57a90` on schema 126 with Core 0.2.20. [Tempo #408](https://github.com/tempo-v2/tempo/pull/408) · [Managed selection](https://github.com/tempo-v2/.planning/pull/663)
+Tempo runs as `5592cc885fae00cc5e6d13ab04b7e98b4f3402e8` on schema 126 with Core 0.2.20. [Games #403](https://github.com/tempo-v2/tempo/pull/403) · [Queue #404](https://github.com/tempo-v2/tempo/pull/404) · [Reports #405](https://github.com/tempo-v2/tempo/pull/405) · [Contract #655](https://github.com/tempo-v2/.planning/pull/655) · [Managed selection](https://github.com/tempo-v2/.planning/pull/665)
 
-Blue arrows preview tactical attacks during correction. Checking moves show legal defenses and verified follow-ups. Managed activation preserved the dataset.
+Local game uploads remain available when a remote provider client fails. An eligible tactic miss records a retry without reading the next exercise. Optional reports require commit authorization within their original deadlines. Managed activation preserved the dataset and retained Study state.
+
+[Previous installation at `42164bd6`](https://github.com/tempo-v2/.planning/blob/451074bfb188cd2b9409472c7c15025f24736bb5/plans/usable-release/STATE.md#current-recorded-installation)
 
 ## Previous release (33816081)
 
