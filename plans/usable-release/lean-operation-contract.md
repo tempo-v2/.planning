@@ -307,7 +307,24 @@ continuation in flight for the issued result. Cancel on navigation, scope or
 identity change. Restart the full pause after hiding, Capture, an open action
 menu, a note editor, analysis or solution review. A pending or failed command
 retains its own recovery. A miss or Reveal waits for explicit continuation
-after the required correction. Preserve the first assessment.
+after the required correction, except in continuous random game practice.
+There the same visible pause follows the completed correction. Preserve the first assessment.
+
+Random game puzzle starts from the Tactics dashboard independently of saved
+sets and chart filters. Games freezes the current local 30-day Trends missed
+counts for this session, including verified partial history. Each disposable
+draw chooses an available family in proportion to its misses and samples
+uniformly across distinct published game puzzles in that family across history.
+Exclude verification holds and avoid repeating the previous puzzle when possible
+within that family. Return an empty result if no weighted family is available.
+Schema 126 maintains indexed family slots and seeds retained history in resumable
+128-row background pages. Until ready, return unavailable. One read worker and
+two admitted deliveries share a 250 ms deadline and two million VM steps.
+Read at most 270 daily totals, nine slot maxima and addressed previous and
+selected rows. Draw has zero writes. Only ordinary versioned game practice
+Start, answer and correction commands can change play or Learning. Retry the
+same immutable request after uncertain delivery. Back to dashboard ends the
+session and cancels automatic continuation.
 
 A passed comparison shows both verdicts then submits Finish for the same
 dataset, mode, pair and revision. Daily continues to Next. Practice returns

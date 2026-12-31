@@ -2,6 +2,30 @@
 
 ## Current recorded installation
 
+Tempo runs as `42164bd6c4169f7bde0d5370bd49a8b46ce57a90` on schema 126 with Core 0.2.20. [Tempo #408](https://github.com/tempo-v2/tempo/pull/408) · [Managed selection](https://github.com/tempo-v2/.planning/pull/663)
+
+Blue arrows preview tactical attacks during correction. Checking moves show legal defenses and verified follow-ups. Managed activation preserved the dataset.
+
+## Previous release (33816081)
+
+Tempo runs as `33816081c904ce7bc72c4d87c97f18354f95a995` on schema 126 with Core 0.2.20. [Tempo #407](https://github.com/tempo-v2/tempo/pull/407) · [Managed selection](https://github.com/tempo-v2/.planning/pull/661)
+
+Mate clues show blue coverage arrows from the guarding pieces. Presentation activation preserved the registered dataset and schema.
+
+## Previous release (aa457904)
+
+Tempo runs as `aa45790452b3625ad5f27511daa50af590663feb` on schema 126 with Core 0.2.20. [Tempo #406](https://github.com/tempo-v2/tempo/pull/406) · [Managed selection](https://github.com/tempo-v2/.planning/pull/659)
+
+Random game practice weights motifs by the last 30 days of misses and draws from eligible puzzles across game history. It continues after a solve or completed correction. The managed upgrade preserved the dataset.
+
+## Previous release (46aa628b)
+
+Tempo runs as `46aa628bbe68a655be54b374c1c14d4c04338523` on schema 125 with Core 0.2.20. [Tempo #401](https://github.com/tempo-v2/tempo/pull/401) · [Managed selection](https://github.com/tempo-v2/.planning/pull/656)
+
+A correct result stays visible for 1.5 seconds before the next exercise, including two-board comparisons. After a miss or reveal, the learner plays the correction and chooses when to continue. The managed cutover preserved the dataset. The running services and served UI match the verified release.
+
+## Previous release (d4f7ff5c)
+
 Tempo runs as `d4f7ff5c98bec2c9c896714e5d6d9114d2c29702` on schema 125 with Core 0.2.20. [Tempo #402](https://github.com/tempo-v2/tempo/pull/402) · [Managed selection](https://github.com/tempo-v2/.planning/pull/653)
 
 Blind practice misses go to Study. Successful practice leaves scheduling unchanged. Comparisons schedule only the pair. First pack attempts still teach. Guided play and analysis remain ungraded.
