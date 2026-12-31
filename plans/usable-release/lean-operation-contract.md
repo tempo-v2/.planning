@@ -181,6 +181,24 @@ and expiry with 503 before handing off new work. Release the reservation
 on parse failure or cancellation. Keep a dispatched reader until physical
 completion. A later attempt cannot extend an earlier publication deadline.
 
+The opening replacement preview reserves its existing removal preview
+reader for two seconds including the 2 KiB body. Variant preview and comparison
+reserve their respective readers for the first 250 ms including the body.
+Comparison has 5.5 seconds total from receipt through the final disclosure
+and version check. Engine work receives at most five seconds of the
+remainder. The existing 128 KiB variant request limits remain in force.
+
+Coverage preview and correction each admit one request immediately. They
+accept at most 800 KiB in two seconds. Preparation and the final freshness
+check share ten seconds from admission. Each reservation follows its
+physical worker through return or cancellation. Waiting for the body holds
+no shared command preparation capacity. Replace and Save retain their
+existing command and receipt rules. A browser scan reserves the actual
+Coverage scan slot with 750 ms for up to 16 KiB of input, counted within
+its 300-second budget. It transfers that reservation to the physical scan.
+Busy or expired intake returns 503 before dispatch. Malformed input or
+abandoned receipt releases the reservation without publishing anything.
+
 Spar's visible browser opponent loop owns one physical delivery per page
 through fetch and decode, even across remount or a 12-second timeout.
 Reconcile interrupted work through a separate addressed game read before
@@ -416,6 +434,13 @@ has no durable effect. The ordinary visible Changed flow owns Leave. An unavaila
 projection stays concealed until a successful read. Preserve unrelated
 Focus controls, drafts and exact unresolved commands. The check never
 submits Answer, Next, correction or journal recovery.
+
+Show a full-line tactical payoff on its own authorized board only. Do not
+carry solution notation into a notification on another exercise. A hint
+or loss of visibility retires permission to play answer and opponent cues
+even during the first move or Reveal. Settle the exact accepted reply
+independently. An uninterrupted Reveal keeps its ordinary feedback and
+sound. The existing success pause and automatic Next are unchanged.
 
 While Next is temporarily unavailable (preparation, writer or delivery failure),
 Study retries the same addressed Next at 100, 250, 750, 1500, 3000 and then 5000 ms
