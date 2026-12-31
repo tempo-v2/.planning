@@ -402,6 +402,18 @@ receipt with a one-second deadline. A missing receipt retries the original
 command. Retry transient failures only while visible and mounted at 300, 750,
 1,500, 3,000 and then 5,000 ms. Reconfirm the original profile on mismatch.
 
+The Study page treats a peer disclosure hint, hide or return as a loss
+of permission to show an issued guide, played prefix, comparison or
+assessment, including one still in delivery. Retire feedback, playback,
+analysis links and continuation until GET Current verifies the exercise.
+Use the same two-second Current slot across mounts. Recheck every five
+seconds of visible idle time in case a hint is lost. Keep the same issued
+view for the same attempt, decision, correction and version. Adopt a new
+current activity or clear an ended one. An unavailable or inconsistent
+projection stays concealed until a successful read. Preserve unrelated
+Focus controls, drafts and exact unresolved commands. The check never
+submits Answer, Next, correction or journal recovery.
+
 While Next is temporarily unavailable (preparation, writer or delivery failure),
 Study retries the same addressed Next at 100, 250, 750, 1500, 3000 and then 5000 ms
 between attempts. Each delivery has its own three-second deadline. It keeps at
@@ -441,6 +453,15 @@ leaving Pack stop automatic replay before any new delivery and cancel pending
 play and context reads. Returning resumes the bounded scan and checks the
 addressed play before enabling input. An already sent command can settle its own
 journal and is available for exact recovery across Pack mounts.
+
+Pack keeps one selected and one unrelated physical delivery. Game
+puzzles reserve two foreground Start slots and one saved Start slot.
+Their Moves have one selected and one recovery slot. Retain the exact
+command exclusion across lanes, timeout, hide and remount through physical
+fetch and decoding. Use a five-second delivery deadline. An unresolved
+transport cannot start a duplicate or apply a late board. Exact retry
+remains available after it settles. Start and Move recovery do not gate
+each other in the game collection.
 
 ## Board motion
 
@@ -1040,6 +1061,11 @@ are unavailable. Do not change a receipt, practice effect or Learning grade.
   acknowledge only the exact dataset, play or activity, step, acceptance
   and reason. Recover the view separately without issuing another grade.
   Reauthorize visible results and proofs after invalidation or return.
+  Capture permission at the beginning of a Start, resume, Move or
+  correction delivery. A disclosure hint or visibility change through
+  first presentation retires it. An old reply can settle the matching
+  receipt. Recheck the addressed play before exposing its answer,
+  correction guide, annotations, demonstration or automatic continuation.
   The mounted play, game-puzzle restore and pack restore share one browser
   slot for addressed play reads, including manual retries. Hold the slot
   through fetch and decoding even across remounts. Keep journal delivery
