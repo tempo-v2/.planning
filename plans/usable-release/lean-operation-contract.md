@@ -408,8 +408,11 @@ assessment, including one still in delivery. Retire feedback, playback,
 analysis links and continuation until GET Current verifies the exercise.
 Use the same two-second Current slot across mounts. Recheck every five
 seconds of visible idle time in case a hint is lost. Keep the same issued
-view for the same attempt, decision, correction and version. Adopt a new
-current activity or clear an ended one. An unavailable or inconsistent
+view only for the same attempt, decision, correction, phase, role and
+version. Adopt a new current activity or clear an ended one. An expired
+opening can retain its run and revision to address Leave. The Changed
+projection drops legal input, guide, role, nudge and feedback. Reading it
+has no durable effect. The ordinary visible Changed flow owns Leave. An unavailable or inconsistent
 projection stays concealed until a successful read. Preserve unrelated
 Focus controls, drafts and exact unresolved commands. The check never
 submits Answer, Next, correction or journal recovery.
@@ -2096,6 +2099,18 @@ On repertoire cards, a badge requires the opening owner's settled learner
 play or reveal at the exact revision, never automatic replay or a
 still-blind next step. This disclosure distinction survives a retained
 Current read. Previous serialized command receipts stay unchanged.
+
+Move judgments for Study attempts, puzzle plies and opening revisions
+also require current permission. Within the same reader transaction,
+resolve the exact settled move and check its pre-move position against
+Study's blind positions before reading glyph or sacrifice evidence.
+Return opening_answer_withheld (409) for overlap. An unresolved or
+ungraded address returns no glyphs. Preserve nonoverlapping judgments.
+The optional reader retains its 250 ms, two-million-step and 2 MiB
+limits. The visible board clears the optional badges on a disclosure
+hint or hide, then rechecks on return and at five-second intervals.
+All addresses share a browser slot with a one-second deadline through actual decoding.
+No judgment can affect grading, legal input, continuation or recovery.
 
 Checkmate is a deterministic chess fact and needs no engine. Engine
 judgments are optional and use one complete comparable root frame.
