@@ -235,8 +235,11 @@ abandoned receipt releases the reservation without publishing anything.
 Spar's visible browser opponent loop owns one physical delivery per page
 through fetch and decode, even across remount or a 12-second timeout.
 Reconcile interrupted work through a separate addressed game read before
-retrying the same dataset, game, revision and request. A busy slot cannot
-queue a late send. Check scope again after visible backoff. Evidence uses
+retrying the same dataset, game, revision and request. Every return to
+visibility reloads that game first, including during a retry delay. Keep
+the original deadline for an unchanged turn. A changed turn ends that
+retry, and a failed reload stops it for explicit saved game recovery.
+A busy slot cannot queue a late send. Check scope again after backoff. Evidence uses
 a distinct three-second physical slot and drops offers while busy. A held
 opponent or evidence delivery cannot delay a learner command or Finish.
 
