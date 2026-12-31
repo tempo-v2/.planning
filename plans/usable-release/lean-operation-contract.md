@@ -125,7 +125,12 @@ generation. Preserve every projection with outstanding pending or issued work.
 ## Priority Gaps refresh and optional writer isolation
 
 Coverage owns a single preparation permit shared by manual refresh and the
-nightly job. Manual refresh checks the dataset. Nightly scheduling consumes
+nightly job. Manual refresh and a confirmed Priority Save may each offer
+one preparation independently of navigation. Take a Coverage reader
+before receiving the body, retain its deadline through dataset verification,
+and charge intake against the original 600-second preparation deadline.
+A changed basis, status poll, journal observation or return to the page
+cannot admit work. Manual refresh checks the dataset. Nightly scheduling consumes
 Queue's published-day fact through application composition. Neither path
 can make Study depend on Coverage readiness. The 600-second monotonic
 deadline starts at admission and includes dispatch, capture, model and
@@ -168,7 +173,9 @@ POST bodies. Spar comparison, evidence and review intake share one reader
 and a 2 KiB input limit. Each receives 250 ms for the initial snapshot
 including receipt. The review job's 180 seconds include that reception.
 Opening miss preview has one 250 ms reader. Opening Patterns preparation
-has one 750 ms reader. Keep their existing request size limits. Admission
+has one 750 ms reader. Only Prepare patterns offers a worker turn.
+The first page, status, visibility, day rollover and dataset changes perform
+reads only, including when a previous preparation has expired. Keep their existing request size limits. Admission
 has no waiting room for a second body on the same reader. Reject saturation
 and expiry with 503 before handing off new work. Release the reservation
 on parse failure or cancellation. Keep a dispatched reader until physical
@@ -177,8 +184,11 @@ completion. A later attempt cannot extend an earlier publication deadline.
 Spar may offer automatic review only for a newly committed move or
 finish. Both a fast receipt lookup and a replay resolved inside the
 transaction return the original result without occupying review capacity.
-Explicit review start or retry by saved generation remains available after
-interruption. A fresh repertoire comparison rechecks disclosure in its
+The browser offers evidence only after a newly confirmed learner move.
+Replaying a saved move reconciles the current revision with no new evidence.
+Opening a saved game or polling a missing or pending generation cannot
+start analysis. Explicit start and retry by saved generation remain available
+after interruption. A fresh repertoire comparison rechecks disclosure in its
 optional publication transaction before saving. If another proposal wins,
 read and authorize the stored winner within the original deadline.
 A saved comparison uses only its read snapshot. Neither can change a
@@ -993,15 +1003,27 @@ are unavailable. Do not change a receipt, practice effect or Learning grade.
 * Reauthorize opening receipts, including archived replies, on a separate
   250 ms reader after releasing the writer. Check the retained guide,
   feedback, learner move and opponent playback using issued facts only.
-  Authenticate the submitted opening action on the writer. Read and encode the retained reply on its reader, limiting each stored action and reply to 32 KiB before parsing. Bound feedback to two moves and resolve at most one preceding issued
-  each. If blocked or unavailable, return only acceptance,
+  Authenticate the submitted opening action on the writer. Read and encode
+  the retained reply on its reader, limiting each stored action and reply
+  to 32 KiB before parsing. Bound feedback to two moves and resolve at most
+  one preceding issued step per feedback move or arrival. If blocked or unavailable, return only acceptance,
   dataset, run, revision and reason. Do not replay the effects.
   A matching acceptance without a view settles the exact submitted command.
   For Leave, commit the usual handoff once. Recovery checks the stored action
   and current identities without decoding a retained board. Retry only Next
   after acknowledged Leave. A mismatch cannot settle the saved intent.
 * Capture GET and both submission paths retain the request and puzzle ID
-  even when the route is withheld. Recheck the dataset and the immutable
+  even when the route is withheld. Confirm Capture against command and
+  card ID, checking the submitted fingerprint on redelivery. Confirm Start
+  against the original request, puzzle, practice intent, revision and play,
+  including game Drill intent. Authenticate Move and Correction by their
+  exact surface, activity, step and submitted action. Verify Answer against
+  its saved submission and accepted result. Refuse a mismatch. Read archived
+  move details, boards, corrections and retained replies only on the
+  addressed reader after authentication. Limit stored Move, Correction
+  and Capture detail to 2 MiB each before parsing. A malformed optional
+  detail returns only the matching confirmation. Keep the original stored
+  bytes and perform no new writes. Recheck the dataset and the immutable
   puzzle route on a separate personal puzzle reader within the original
   deadline. Keep stored replies intact. Historical tactic delivery and
   Practice command projections use a separate 250 ms reader after writer
