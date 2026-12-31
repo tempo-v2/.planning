@@ -181,6 +181,12 @@ and expiry with 503 before handing off new work. Release the reservation
 on parse failure or cancellation. Keep a dispatched reader until physical
 completion. A later attempt cannot extend an earlier publication deadline.
 
+When stopping Daily preparation, a Store read stopped by that caller
+during connection setup has the same cancellation outcome as an
+interrupted query. Store reports this explicitly. A broken database or
+independent setup budget error remains a failure. Cancellation grants
+no permission to publish an incomplete plan.
+
 The opening replacement preview reserves its existing removal preview
 reader for two seconds including the 2 KiB body. Variant preview and comparison
 reserve their respective readers for the first 250 ms including the body.
@@ -188,11 +194,30 @@ Comparison has 5.5 seconds total from receipt through the final disclosure
 and version check. Engine work receives at most five seconds of the
 remainder. The existing 128 KiB variant request limits remain in force.
 
+For a linked variant comparison, the application checks the pre-move
+positions of both returned continuations as well as the authored draft
+against the final disclosure snapshot. Chess validates the legal route.
+Require the two requested roots and at most five plies per line at depth
+eight. A protected decision withholds the entire response with 409
+opening_answer_withheld. A malformed frame makes comparison unavailable.
+Busy and unavailable replies carry no generated moves. A final position
+with no suggested move from it is not disclosed by that continuation.
+
+A Study hint or loss of visibility retires variant previews, engine lines,
+removal confirmations and the visible Coverage report. Cancel their
+disposable requests. The visible replacement list and report recheck
+their addresses on return, on a hint and every five seconds. Authorize
+the selected page separately. Keep entered PGN and ply and any outstanding
+Save. Only an explicit Preview or Compare may rerun the corresponding
+operation. A refresh cannot start an engine or accept a command.
+
 Coverage preview and correction each admit one request immediately. They
 accept at most 800 KiB in two seconds. Preparation and the final freshness
 check share ten seconds from admission. Each reservation follows its
-physical worker through return or cancellation. Waiting for the body holds
-no shared command preparation capacity. Replace and Save retain their
+physical worker through return or cancellation. Each read transfers its
+original permit into both its preparation and its final snapshot. Neither
+takes a command preparation slot at any stage. On shutdown the database
+owner waits for both physical permits. Replace and Save retain their
 existing command and receipt rules. A browser scan reserves the actual
 Coverage scan slot with 750 ms for up to 16 KiB of input, counted within
 its 300-second budget. It transfers that reservation to the physical scan.
@@ -419,6 +444,21 @@ five-second submission deadline. Once acknowledged, read the addressed
 receipt with a one-second deadline. A missing receipt retries the original
 command. Retry transient failures only while visible and mounted at 300, 750,
 1,500, 3,000 and then 5,000 ms. Reconfirm the original profile on mismatch.
+
+The Study note text and address queries check a settled tactic attempt,
+its Catalog occurrence and original decision against current blind Study
+positions in one read snapshot. Return 409 opening_answer_withheld for
+a match before reading text. Include either board of a Daily comparison
+until both guesses settle. Compare canonical positions regardless of
+clocks. Games keeps its separate archived game and ply access. Neither
+Study progression nor grading requires the optional note.
+
+An open Study note pauses progression but permits Current verification.
+Immediately conceal note contents and the game shortcut on hide or a
+peer change. Recheck the address without reading private text on a hint,
+return and every five seconds while available. Keep the unrelated editor
+and draft. Close a matching editor without reopening it after grading.
+Keep outstanding saves under their original request and revision.
 
 The Study page treats a peer disclosure hint, hide or return as a loss
 of permission to show an issued guide, played prefix, comparison or
@@ -1172,6 +1212,15 @@ Unusable required context makes only the optional detail unavailable.
 Earlier played moves, unrelated results, aggregate charts and plain replay
 remain independent. Empty pages need no Study facts and without protected
 positions no archive decoding is needed.
+
+Analysis of a suggested tactical alternative stays within its live report
+authorization. Games cannot pass such a branch or a nested comparison to
+Library as an ordinary game draft. Analysis of recorded play keeps its
+repertoire actions independently. New ordinary game drafts explicitly
+declare a null analysisRef. A predecessor game draft with no such
+declaration might include a suggestion. Use the existing conservative
+draft check until no blind decision remains. Preserve its addressed
+draft and any exact pending Save, including retry while concealed.
 
 Bind visible lists, selected examples and hypothetical variations to the
 dataset and exact report query. Clear stale display on Study invalidation,
