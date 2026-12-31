@@ -181,6 +181,14 @@ and expiry with 503 before handing off new work. Release the reservation
 on parse failure or cancellation. Keep a dispatched reader until physical
 completion. A later attempt cannot extend an earlier publication deadline.
 
+Spar's visible browser opponent loop owns one physical delivery per page
+through fetch and decode, even across remount or a 12-second timeout.
+Reconcile interrupted work through a separate addressed game read before
+retrying the same dataset, game, revision and request. A busy slot cannot
+queue a late send. Check scope again after visible backoff. Evidence uses
+a distinct three-second physical slot and drops offers while busy. A held
+opponent or evidence delivery cannot delay a learner command or Finish.
+
 Spar may offer automatic review only for a newly committed move or
 finish. Both a fast receipt lookup and a replay resolved inside the
 transaction return the original result without occupying review capacity.
@@ -525,6 +533,26 @@ response cancels outstanding analysis. An unread response cannot retain
 the slot past the deadline.
 Any cache reuse is for the exact search. The browser fences obsolete positions and bounds Stockfish
 delivery to 91 seconds.
+
+Browser operation limits apply across unmount, repeated disclosure hints,
+changes of selection and page visibility. Each disposable operation below
+holds one physical slot through actual fetch, decoding and stream cleanup.
+Cancellation retires the waiter and fences the result. It cannot release
+an unresolved transport. The admission wait counts against each attempt.
+Only a current caller may proceed when the slot becomes free. Never cache
+authorization in the slot.
+
+* Repertoire Consistency gives all route callers one three-second slot.
+  Offers and edit previews each have their own three-second slot. The
+  optional engine comparison has its own 10.5-second slot.
+* Move analysis uses independent Stockfish, Maia, similar moves, rated
+  explorer and Masters deliveries. Their browser budgets per attempt are
+  91, 9, 1.5, 5.5 and 5 seconds respectively. Nearby positions have their
+  own 1.5-second query. A disclosure check never requires a provider.
+* A user-requested continuation has a separate 12-second total limit and
+  stops dispatch after seven seconds. Tactics import preview has ten
+  seconds, opening replacement preview three. Games archive page reads
+  have one second independently of job status.
 
 Maia, repertoire distance, and explorer results are independent reads.
 Each source may arrive, be empty or fail independently. The selected
