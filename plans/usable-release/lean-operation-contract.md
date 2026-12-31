@@ -163,6 +163,17 @@ and Spar report publication use this optional writer limit. Admission
 and execution share the originating deadline. A rejected publication
 preserves the prior result and leaves accepted gameplay intact.
 
+The HTTP adapter reserves the addressed reader before parsing optional
+POST bodies. Spar comparison, evidence and review intake share one reader
+and a 2 KiB input limit. Each receives 250 ms for the initial snapshot
+including receipt. The review job's 180 seconds include that reception.
+Opening miss preview has one 250 ms reader. Opening Patterns preparation
+has one 750 ms reader. Keep their existing request size limits. Admission
+has no waiting room for a second body on the same reader. Reject saturation
+and expiry with 503 before handing off new work. Release the reservation
+on parse failure or cancellation. Keep a dispatched reader until physical
+completion. A later attempt cannot extend an earlier publication deadline.
+
 Spar may offer automatic review only for a newly committed move or
 finish. Both a fast receipt lookup and a replay resolved inside the
 transaction return the original result without occupying review capacity.
@@ -973,14 +984,22 @@ are unavailable. Do not change a receipt, practice effect or Learning grade.
   acknowledge only the exact dataset, play or activity, step, acceptance
   and reason. Recover the view separately without issuing another grade.
   Reauthorize visible results and proofs after invalidation or return.
+  The mounted play, game-puzzle restore and pack restore share one browser
+  slot for addressed play reads, including manual retries. Hold the slot
+  through fetch and decoding even across remounts. Keep journal delivery
+  independent. A page cannot reuse the preceding view's permission.
   Do not treat a temporary detail refusal as a rejected durable effect.
 
 * Reauthorize opening receipts, including archived replies, on a separate
   250 ms reader after releasing the writer. Check the retained guide,
   feedback, learner move and opponent playback using issued facts only.
   Authenticate the submitted opening action on the writer. Read and encode the retained reply on its reader, limiting each stored action and reply to 32 KiB before parsing. Bound feedback to two moves and resolve at most one preceding issued
-  step for the arrow. If blocked or unavailable, return only acceptance,
+  each. If blocked or unavailable, return only acceptance,
   dataset, run, revision and reason. Do not replay the effects.
+  A matching acceptance without a view settles the exact submitted command.
+  For Leave, commit the usual handoff once. Recovery checks the stored action
+  and current identities without decoding a retained board. Retry only Next
+  after acknowledged Leave. A mismatch cannot settle the saved intent.
 * Capture GET and both submission paths retain the request and puzzle ID
   even when the route is withheld. Recheck the dataset and the immutable
   puzzle route on a separate personal puzzle reader within the original
@@ -1280,7 +1299,9 @@ after activation.
 
 Store validates the required paste, impact, exchange, motif drill, practice, random slot and coverage layouts by SQL tokens and
 index metadata and checks the eight tactical trigger definitions before
-serving. Check schema metadata only. Reject a changed predicate or trigger
+serving. Check schema metadata only. The random draw alone requires a
+ready cursor. If its row is absent, return unavailable for that draw. Neither
+startup nor the draw recreates or infers a cursor. Reject a changed predicate or trigger
 effect. The stopped upgrade through schema 126 preserves the random practice index, practice purpose, Drill receipts, drill markers where present, exchange checks, tactical impact rows, saved defaults, attempts and receipts. A missing drill table on 124, exchange layout from 123 or impact table from 122 aborts the transaction. Older predecessors install the impact layout before activation.
 For failed tactical projections Games coalesces completed lanes and candidate
 plies by game in the accepting transaction, up to 1,024 plies and 5 KiB.
