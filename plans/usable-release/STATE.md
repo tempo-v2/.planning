@@ -2,11 +2,11 @@
 
 ## Current recorded installation
 
-Tempo runs as `5592cc885fae00cc5e6d13ab04b7e98b4f3402e8` on schema 126 with Core 0.2.20. [Games #403](https://github.com/tempo-v2/tempo/pull/403) · [Queue #404](https://github.com/tempo-v2/tempo/pull/404) · [Reports #405](https://github.com/tempo-v2/tempo/pull/405) · [Contract #655](https://github.com/tempo-v2/.planning/pull/655) · [Managed selection](https://github.com/tempo-v2/.planning/pull/665)
+Tempo runs as `8ae87efbdff45800e359596bfeee97984de9a412` on schema 127 with Core 0.2.20. [Tempo #409](https://github.com/tempo-v2/tempo/pull/409) and [Planning #667](https://github.com/tempo-v2/.planning/pull/667) separate command recovery from the current permission to show study detail and isolate optional work. Games retains repertoire authoring from played moves. Hypothetical report branches remain available for analysis only.
 
-Local game uploads remain available when a remote provider client fails. An eligible tactic miss records a retry without reading the next exercise. Optional reports require commit authorization within their original deadlines. Managed activation preserved the dataset and retained Study state.
+The stopped migration verified 3,103,595 rows across 258 tables. The previous database and uploads remain in the managed backup.
 
-[Previous installation at `42164bd6`](https://github.com/tempo-v2/.planning/blob/451074bfb188cd2b9409472c7c15025f24736bb5/plans/usable-release/STATE.md#current-recorded-installation)
+[Previous installation at 5592cc88](https://github.com/tempo-v2/.planning/blob/ac28a5197b70703751b2f5aea70f9122519fb9e5/plans/usable-release/STATE.md)
 
 ## Previous release (33816081)
 
