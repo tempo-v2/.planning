@@ -2,13 +2,9 @@
 
 ## Current recorded installation
 
-Tempo runs as `1390bd430e30bfd0917e0e96cb928c7ad1859cbf` on schema 127 with Core 0.2.20. [Tempo #411](https://github.com/tempo-v2/tempo/pull/411) explains conditional tactical gains after a disclosed miss. Background analysis uses a separate Stockfish slot. The managed cutover preserved the registered dataset.
+Tempo runs as `c2d9fa0dd3aed91b3690c66e7f7026ef5d705be8` on schema 127 with Core 0.2.20. [Tempo #412](https://github.com/tempo-v2/tempo/pull/412) keeps comparison boards stationary and shows played corrections. The managed presentation switch retained the registered dataset and verified the served UI.
 
-[Tempo #410](https://github.com/tempo-v2/tempo/pull/410) fits Daily Study comparison boards into laptop viewports. [Planning #670](https://github.com/tempo-v2/.planning/pull/670) selected the combined build.
-
-The stopped comparison verified 3,093,530 rows across 258 tables. The managed backup retains the predecessor database.
-
-[Previous installation at 8ae87efb](https://github.com/tempo-v2/.planning/blob/a06c032dbcb322d0e3ab8c082092bbaffd3e176f/plans/usable-release/STATE.md)
+[Previous installation at 1390bd43](https://github.com/tempo-v2/.planning/blob/a04776428faaf574b2d7e78b22bcebf2fab62347/plans/usable-release/STATE.md)
 
 ## Previous release (33816081)
 
