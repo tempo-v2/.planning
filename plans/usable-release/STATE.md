@@ -2,11 +2,13 @@
 
 ## Current recorded installation
 
-Tempo runs as `8ae87efbdff45800e359596bfeee97984de9a412` on schema 127 with Core 0.2.20. [Tempo #409](https://github.com/tempo-v2/tempo/pull/409) and [Planning #667](https://github.com/tempo-v2/.planning/pull/667) separate command recovery from the current permission to show study detail and isolate optional work. Games retains repertoire authoring from played moves. Hypothetical report branches remain available for analysis only.
+Tempo runs as `1390bd430e30bfd0917e0e96cb928c7ad1859cbf` on schema 127 with Core 0.2.20. [Tempo #411](https://github.com/tempo-v2/tempo/pull/411) explains conditional tactical gains after a disclosed miss. Background analysis uses a separate Stockfish slot. The managed cutover preserved the registered dataset.
 
-The stopped migration verified 3,103,595 rows across 258 tables. The previous database and uploads remain in the managed backup.
+[Tempo #410](https://github.com/tempo-v2/tempo/pull/410) fits Daily Study comparison boards into laptop viewports. [Planning #670](https://github.com/tempo-v2/.planning/pull/670) selected the combined build.
 
-[Previous installation at 5592cc88](https://github.com/tempo-v2/.planning/blob/ac28a5197b70703751b2f5aea70f9122519fb9e5/plans/usable-release/STATE.md)
+The stopped comparison verified 3,093,530 rows across 258 tables. The managed backup retains the predecessor database.
+
+[Previous installation at 8ae87efb](https://github.com/tempo-v2/.planning/blob/a06c032dbcb322d0e3ab8c082092bbaffd3e176f/plans/usable-release/STATE.md)
 
 ## Previous release (33816081)
 
